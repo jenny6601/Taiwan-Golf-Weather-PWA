@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'scripts/split_forecast_cache.py'
+      - 'scripts/audit_16_day_source_coverage.py'
       - 'scripts/push_cache_snapshot.py'
       - '.github/workflows/publish-course-cache.yml'
       - '.github/workflows/controlled-course-cache-validation.yml'
@@ -65,6 +66,10 @@ jobs:
         env:
           COURSE_CACHE_DIR: ${{ runner.temp }}/course-cache
         run: python scripts/audit_live_sources.py
+      - name: Audit 16-day eight-source coverage across all 57 courses
+        env:
+          COURSE_CACHE_DIR: ${{ runner.temp }}/course-cache
+        run: python scripts/audit_16_day_source_coverage.py
       - name: Preserve dry-run output as artifact (never publish)
         uses: actions/upload-artifact@v4
         with:
