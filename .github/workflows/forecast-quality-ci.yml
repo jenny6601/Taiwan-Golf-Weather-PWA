@@ -12,6 +12,7 @@ on:
       - 'scripts/split_forecast_cache.py'
       - 'scripts/push_cache_snapshot.py'
       - '.github/workflows/publish-course-cache.yml'
+      - '.github/workflows/controlled-course-cache-validation.yml'
       - 'tests/**'
       - '.github/workflows/forecast-quality-ci.yml'
   workflow_dispatch:
