@@ -99,6 +99,10 @@ class ForecastVerificationGateTests(unittest.TestCase):
         self.assertEqual(wet_result["probability_wet_sample_count"], 1)
         self.assertEqual(wet_result["hit"], 1)
 
+        pwa_source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+        self.assertIn("if(Number(x.mm)>0.1)", pwa_source)
+        self.assertNotIn("if(Number(x.mm)>=0.1)", pwa_source)
+
     def test_probability_weights_require_wet_probability_samples(self):
         rows = self.eligible_rows(probability_wet_sample_count=0)
         self.assertIsNone(
