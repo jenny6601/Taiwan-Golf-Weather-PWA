@@ -64,7 +64,7 @@ jobs:
       - name: Preserve dry-run output as artifact (never publish)
         uses: actions/upload-artifact@v4
         with:
-          name: controlled-course-cache-\${{ github.sha }}
-          path: \${{ runner.temp }}/course-cache
+          name: controlled-course-cache-${{ github.sha }}
+          path: ${{ runner.temp }}/course-cache
           if-no-files-found: error
           retention-days: 3
