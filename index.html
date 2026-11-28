@@ -2911,7 +2911,7 @@ async function fetchDailyForecast(lat,lon,courseName=""){
   for(const [date,v] of byDate){
    const counts={};v.codes.forEach(n=>counts[n]=(counts[n]||0)+1);
    const code=Object.keys(counts).length?Number(Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]):null;
-   daily[date]={hi:v.temp.length?Math.max(...v.temp):null,lo:v.temp.length?Math.min(...v.temp):null,feel:dailyMedian(v.feel),rain:v.rain.length?v.rain.reduce((a,b)=>a+b,0):null,prob:v.prob.length?Math.max(...v.prob):null,code,wind:dailyMedian(v.wind),gust:v.gust.length?Math.max(...v.gust):null};
+   daily[date]={hi:v.temp.length>=9?Math.max(...v.temp):null,lo:v.temp.length>=9?Math.min(...v.temp):null,feel:v.feel.length>=9?dailyMedian(v.feel):null,rain:v.rain.length>=9?v.rain.reduce((a,b)=>a+b,0):null,prob:v.prob.length>=9?Math.max(...v.prob):null,code:v.codes.length>=9?code:null,wind:v.wind.length>=9?dailyMedian(v.wind):null,gust:v.gust.length>=9?Math.max(...v.gust):null};
   }
   return {name:m[0],daily};
  }));
@@ -2936,7 +2936,7 @@ async function fetchDailyForecast(lat,lon,courseName=""){
     hi:temp.length>=9?Math.max(...temp):null,lo:temp.length>=9?Math.min(...temp):null,
     feel:feel.length>=9?dailyMedian(feel):null,rain:rain.length>=9?rain.reduce((a,b)=>a+b,0):null,
     prob:prob.length>=9?Math.max(...prob):null,code,
-    wind:wind.length>=9?dailyMedian(wind):null,gust:gust.length>=6?Math.max(...gust):null
+    wind:wind.length>=9?dailyMedian(wind):null,gust:gust.length>=9?Math.max(...gust):null
    };
   });
   return {name,daily};
