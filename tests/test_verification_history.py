@@ -90,6 +90,13 @@ class ForecastVerificationGateTests(unittest.TestCase):
         self.assertIn("低於3個氣溫來源的日期：", source)
         self.assertIn("降雨機率來源數：", source)
 
+    def test_external_provider_sources_require_valid_hourly_rows(self):
+        source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+        self.assertIn("available:hasNumericValue(x.temperature_2m)&&hasNumericValue(x.precipitation)&&hasNumericValue(x.wind_speed_10m)", source)
+        self.assertIn("rows.filter(row=>row.available!==false)", source)
+        self.assertIn("usable:rows.length>=9", source)
+        self.assertIn("filter(name=>active.v2ProviderStatus[name]?.usable)", source)
+
     def test_hourly_cache_does_not_count_null_only_rows(self):
         source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
         self.assertIn('["temp","mm","wind","rh","code"].every(k=>hasNumericValue(x[k]))', source)
