@@ -9,6 +9,9 @@ on:
       - 'index.html'
       - 'scripts/verification_history.py'
       - 'scripts/audit_live_sources.py'
+      - 'scripts/split_forecast_cache.py'
+      - 'scripts/push_cache_snapshot.py'
+      - '.github/workflows/publish-course-cache.yml'
       - 'tests/**'
       - '.github/workflows/forecast-quality-ci.yml'
   workflow_dispatch:
