@@ -65,11 +65,10 @@ def main() -> int:
             previous_time = timestamp(old)
             if candidate_time <= previous_time:
                 print(
-                    f"Refusing stale cache publication: candidate={candidate_time.isoformat()} "
-                    f"existing={previous_time.isoformat()} branch={branch}",
-                    file=sys.stderr,
+                    f"No newer cache snapshot; skipping publish: candidate={candidate_time.isoformat()} "
+                    f"existing={previous_time.isoformat()} branch={branch}"
                 )
-                return 1
+                return 0
 
         lease = f"--force-with-lease={destination}:{expected_sha}"
         pushed = run(["git", "push", lease, "origin", f"HEAD:{destination}"], check=False)
