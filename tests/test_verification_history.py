@@ -96,6 +96,8 @@ class ForecastVerificationGateTests(unittest.TestCase):
         self.assertIn("rows.filter(row=>row.available!==false)", source)
         self.assertIn("usable:rows.length>=9", source)
         self.assertIn("filter(name=>active.v2ProviderStatus[name]?.usable)", source)
+        self.assertIn("vcRows=(await loadVisualCrossingRainRows(p.name,date)).filter(row=>row.available!==false)", source)
+        self.assertIn("if(vcRows.length>=9)", source)
 
     def test_hourly_cache_does_not_count_null_only_rows(self):
         source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
