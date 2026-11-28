@@ -30,6 +30,14 @@ class ForecastVerificationGateTests(unittest.TestCase):
         self.assertIn("age_hours > MAX_CACHE_AGE_HOURS", source)
         self.assertIn("Source forecast cache is stale or future-dated", source)
 
+    def test_live_source_audit_accepts_local_dry_run_course_cache(self):
+        source = (Path(__file__).resolve().parents[1] / "scripts" / "audit_live_sources.py").read_text(encoding="utf-8")
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "controlled-course-cache-validation.yml").read_text(encoding="utf-8")
+        self.assertIn('os.environ.get("COURSE_CACHE_DIR")', source)
+        self.assertIn("load_course_cache_index()", source)
+        self.assertIn("fetch_course_cache_payload(rel)", source)
+        self.assertIn("COURSE_CACHE_DIR: ${{ runner.temp }}/course-cache", workflow)
+
     def test_controlled_course_cache_validation_is_read_only(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "controlled-course-cache-validation.yml").read_text(encoding="utf-8")
         self.assertIn("contents: read", workflow)
