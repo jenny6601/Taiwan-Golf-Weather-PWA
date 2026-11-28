@@ -57,11 +57,18 @@ def main() -> None:
     course_path = course_index["courses"][sample_name]
     course_file = fetch_json(COURSE_BASE + course_path)
     course_entry = course_file["courses"][sample_name]
-    course_date = max(course_entry["dates"])
-    model_rows = course_entry["dates"][course_date]["modelRows"]
-    present_core = [model for model in CORE_MODEL_SOURCES if model in model_rows]
-    if len(present_core) < 5:
-        raise SystemExit(f"Core model coverage below 5/6 for {sample_name} at {course_date}: {present_core}")
+    # Forecast horizons differ by model. Audit the latest date with at least
+    # five core models instead of incorrectly requiring all models on the
+    # single farthest date (where short-horizon models may have ended).
+    core_candidates = []
+    for candidate_date, candidate_day in course_entry.get("dates", {}).items():
+        candidate_rows = candidate_day.get("modelRows") or {}
+        candidate_present = [model for model in CORE_MODEL_SOURCES if model in candidate_rows]
+        if len(candidate_present) >= 5:
+            core_candidates.append((candidate_date, candidate_rows, candidate_present))
+    if not core_candidates:
+        raise SystemExit(f"No date has at least 5/6 core models for {sample_name}")
+    course_date, model_rows, present_core = max(core_candidates, key=lambda item: item[0])
     core_row = next(
         row for model in present_core
         for row in model_rows.get(model, [])
