@@ -54,6 +54,9 @@ class ForecastVerificationGateTests(unittest.TestCase):
         self.assertIn('const dailyRain=weightDoc?.daily_variables?.rain_mm', source)
         self.assertIn('const amountWeights=hasThreeSources(localRain?.amount_weights)?localRain.amount_weights:globalRain?.amount_weights', source)
         self.assertIn('fetchDailyForecast(p.lat,p.lon,p.name)', source)
+        self.assertIn('const externalResults=await Promise.allSettled(["Visual Crossing","Foreca"]', source)
+        self.assertIn('const pairs=good.concat(externalGood)', source)
+        self.assertIn('可用來源數：', source)
 
     def test_forecast_archive_contains_weather_variables_and_vc_hour_alignment(self):
         source = (Path(__file__).resolve().parents[1] / "scripts" / "verification_history.py").read_text(encoding="utf-8")
