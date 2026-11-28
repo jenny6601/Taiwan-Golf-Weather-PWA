@@ -2601,7 +2601,7 @@ function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,exte
   if(codes.length){const counts={};codes.forEach(v=>counts[v]=(counts[v]||0)+1);code=Number(Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]);}
   const amounts=rs.map(x=>x.mm).filter(v=>hasNumericValue(v)).map(Number);
   const weightedAmount=weightedRainValue(pairs,amountWeights,"mm");
-  const weightedProbability=weightedRainValue(pairs,probabilityWeights,"rain",1);
+  const weightedProbability=weightedRainValue(pairs,probabilityWeights,"rain");
   const weightedTemp=weightedRainValue(pairs,variableWeights.temperature_c,"temp");
   const weightedWind=weightedRainValue(pairs,variableWeights.wind_speed_kmh,"wind");
   const weightedGust=weightedRainValue(pairs,variableWeights.wind_gust_kmh,"gust");
@@ -3093,8 +3093,8 @@ async function loadForecast(p,date,forceRefresh=false){
   else{const detail="快取、六組模式及 Best Match 均無法提供資料："+modelErrors.join("｜")+"；Best Match："+(fallback.error?.message||"未知錯誤");const box=$("apiDiagnosticsText");if(box)box.textContent="球場："+p.name+"\n日期："+date+"\n\n"+detail;throw Error(detail);}
  }
 
- // V2：讀取 Visual Crossing 與 Foreca 獨立逐時快取；外部來源與六個核心模式分開保存。
- // 外部來源只可進入具備歷史權重的降雨融合，不得混入核心氣溫／風場中位數。
+ // V2：讀取 Visual Crossing 與 Foreca 獨立逐時快取；通過各自新鮮度檢查後，納入八來源逐欄位融合。
+ // 歷史權重只套用於已達樣本門檻的變數；即時有效來源不足三個時，一律回退可用來源中位數。
  const providerResults=await Promise.allSettled([
   loadV2ProviderRows("Visual Crossing",p.name,date),
   loadV2ProviderRows("Foreca",p.name,date)
