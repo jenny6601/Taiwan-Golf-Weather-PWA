@@ -54,8 +54,8 @@ class ForecastVerificationGateTests(unittest.TestCase):
 
     def test_live_audit_requires_five_core_models_per_course(self):
         rows = {
-            model: [{"time": f"{hour:02d}:00", "temp": 22, "mm": 0,
-                     "wind": 3, "rh": 60, "code": 1} for hour in range(6, 19)]
+            model: [{"time": f"{hour:02d}:00", "temp": 22, "feel": 22, "mm": 0,
+                     "wind": 3, "dir": 180, "rh": 60, "code": 1} for hour in range(6, 19)]
             for model in vh.CORE_MODEL_SOURCES[:5]
         }
         entry = {"dates": {"2026-11-29": {"modelRows": rows}}}
@@ -73,8 +73,8 @@ class ForecastVerificationGateTests(unittest.TestCase):
     def test_live_audit_does_not_count_null_only_horizon_rows(self):
         rows = {
             model: [{
-                "time": f"{hour:02d}:00", "temp": 22, "mm": 0,
-                "wind": 3, "rh": 60, "code": 1,
+                "time": f"{hour:02d}:00", "temp": 22, "feel": 22, "mm": 0,
+                "wind": 3, "dir": 180, "rh": 60, "code": 1,
             } for hour in range(6, 19)]
             for model in vh.CORE_MODEL_SOURCES[:5]
         }
@@ -108,7 +108,7 @@ class ForecastVerificationGateTests(unittest.TestCase):
 
     def test_hourly_cache_does_not_count_null_only_rows(self):
         source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
-        self.assertIn('["temp","mm","wind","rh","code"].every(k=>hasNumericValue(x[k]))', source)
+        self.assertIn('["temp","feel","mm","wind","dir","rh","code"].every(k=>hasNumericValue(x[k]))', source)
         self.assertIn("if(usable.length>=9)", source)
 
     def test_old_six_lead_vintage_is_not_treated_as_complete(self):
