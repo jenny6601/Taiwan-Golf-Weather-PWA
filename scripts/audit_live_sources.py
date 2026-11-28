@@ -30,6 +30,7 @@ PROVIDER_MAX_AGE_HOURS = 36
 MIN_PROVIDER_COURSES = 50
 MIN_CWA_COURSES = 50
 MIN_DAY_ROWS = 9
+CORE_VALID_FIELDS = ("temp", "mm", "wind", "rh", "code")
 
 
 def fetch_json(url: str, attempts: int = 3) -> dict:
@@ -77,13 +78,21 @@ def course_entry_from_payload(payload: dict, course_name: str) -> dict:
     return match
 
 
+def valid_core_rows(rows: list[dict]) -> list[dict]:
+    return [
+        row for row in rows
+        if isinstance(row, dict)
+        and all(row.get(field) is not None for field in CORE_VALID_FIELDS)
+    ]
+
+
 def validate_core_course_coverage(course_name: str, entry: dict, forecast_date: str) -> list[str]:
     rows_by_model = (
         (entry.get("dates") or {}).get(forecast_date, {}).get("modelRows") or {}
     )
     available = [
         model for model in CORE_MODEL_SOURCES
-        if len(rows_by_model.get(model, [])) >= MIN_DAY_ROWS
+        if len(valid_core_rows(rows_by_model.get(model, []))) >= MIN_DAY_ROWS
     ]
     if len(available) < 5:
         raise RuntimeError(
@@ -92,7 +101,7 @@ def validate_core_course_coverage(course_name: str, entry: dict, forecast_date: 
         )
     required = {"temp", "mm", "wind", "rh"}
     for model in available:
-        rows = rows_by_model[model]
+        rows = valid_core_rows(rows_by_model[model])
         sample = next((row for row in rows if row.get("time") == "10:00"), None)
         if not sample or any(sample.get(field) is None for field in required):
             raise RuntimeError(
