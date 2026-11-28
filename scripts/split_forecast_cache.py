@@ -13,7 +13,7 @@ CORE_MODELS = (
     "ECMWF IFS", "NOAA GFS", "DWD ICON",
     "JMA GSM", "Canada GEM", "ECMWF AIFS",
 )
-CORE_VALID_FIELDS = ("temp", "mm", "wind", "rh", "code")
+CORE_VALID_FIELDS = ("temp", "feel", "mm", "wind", "dir", "rh", "code")
 
 
 def valid_core_rows(rows):
