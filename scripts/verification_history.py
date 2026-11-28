@@ -360,7 +360,9 @@ def archive_forecast_vintage(now: datetime) -> dict:
                         "weather_code": r.get("code"),
                     }
                     for r in rows
-                    if r.get("available") and str(r.get("time", ""))[:5] in {f"{h:02d}:00" for h in range(6, 19)}
+                    if r.get("available")
+                    and str(r.get("time", ""))[:5] in {f"{h:02d}:00" for h in range(6, 19)}
+                    and any(r.get(field) is not None for field in ("temp", "mm", "wind", "rh", "code"))
                 ]
             vc_day = vc_entry.get(valid_date, {})
             vc_provider = (vc_day.get("providers") or {}).get("Visual Crossing", {})
