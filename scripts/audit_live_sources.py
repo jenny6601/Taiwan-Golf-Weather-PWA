@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import json
+import os
 import sys
 import time
 from datetime import datetime, timezone
@@ -49,6 +50,20 @@ def fetch_json(url: str, attempts: int = 3) -> dict:
             if attempt + 1 < attempts:
                 time.sleep(2 ** attempt)
     raise RuntimeError(f"Unable to read {url}: {last_error}")
+
+
+def load_course_cache_index() -> dict:
+    local_root = os.environ.get("COURSE_CACHE_DIR")
+    if local_root:
+        return json.loads((Path(local_root) / "index.json").read_text(encoding="utf-8"))
+    return fetch_json(COURSE_INDEX_URL)
+
+
+def fetch_course_cache_payload(relative_path: str) -> dict:
+    local_root = os.environ.get("COURSE_CACHE_DIR")
+    if local_root:
+        return json.loads((Path(local_root) / relative_path).read_text(encoding="utf-8"))
+    return fetch_json(COURSE_BASE + relative_path)
 
 
 def validate_index_freshness(index: dict, label: str, max_age_hours: float, now=None) -> float:
@@ -165,7 +180,7 @@ def audit_provider_coverage(
 
 
 def main() -> None:
-    course_index = fetch_json(COURSE_INDEX_URL)
+    course_index = load_course_cache_index()
     vc_index = fetch_json(VC_INDEX_URL)
     foreca_index = fetch_json(FORECA_INDEX_URL)
     live = fetch_json(LIVE_URL)
@@ -200,7 +215,7 @@ def main() -> None:
 
     def audit_core_course(course_name: str) -> list[str]:
         rel = course_index["courses"][course_name]
-        payload = fetch_json(COURSE_BASE + rel)
+        payload = fetch_course_cache_payload(rel)
         entry = course_entry_from_payload(payload, course_name)
         return validate_core_course_coverage(course_name, entry, forecast_date)
 
@@ -253,6 +268,7 @@ def main() -> None:
         )
 
     print("LIVE SOURCE SCHEMA AUDIT: PASS")
+    print("Core cache input: " + ("local controlled dry-run artifact" if os.environ.get("COURSE_CACHE_DIR") else "course-cache branch"))
     print(f"Forecast cache freshness: {course_age:.1f}h / {COURSE_MAX_AGE_HOURS}h")
     print(f"Forecast date: {forecast_date}; course mapping: {len(matched_names)}/57")
     print("Core model coverage: " + ", ".join(
