@@ -238,6 +238,10 @@ class ForecastVerificationGateTests(unittest.TestCase):
             row["distinct_vintage_count"] = 19
         self.assertIsNone(vh.normalized_continuous_weights(rows, 200, 20, 2000))
 
+    def test_forecast_archive_excludes_null_only_model_rows(self):
+        source = (Path(__file__).resolve().parents[1] / "scripts" / "verification_history.py").read_text(encoding="utf-8")
+        self.assertIn('any(r.get(field) is not None for field in ("temp", "mm", "wind", "rh", "code"))', source)
+
     def test_daily_verification_pairs_align_vc_rain_period_and_weather_hour(self):
         valid_date = "2026-11-21"
         course_key = vh.name_key("Test Course")
