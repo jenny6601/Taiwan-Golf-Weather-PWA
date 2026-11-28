@@ -30,6 +30,12 @@ class ForecastVerificationGateTests(unittest.TestCase):
         self.assertIn("if len(available) < 5:", source)
         self.assertIn("validate_core_model_coverage(courses, model_names, forecast_date)", source)
 
+    def test_hourly_probability_weights_require_three_current_sources(self):
+        source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+        self.assertIn("function weightedRainValue(pairs,weights,key,minSources=3)", source)
+        self.assertIn('weightedRainValue(pairs,probabilityWeights,"rain")', source)
+        self.assertNotIn('weightedRainValue(pairs,probabilityWeights,"rain",1)', source)
+
     def test_all_sixteen_lead_days_are_archived(self):
         self.assertEqual(tuple(range(1, 17)), vh.LEADS)
 
