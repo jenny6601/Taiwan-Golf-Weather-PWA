@@ -28,6 +28,8 @@ class ForecastVerificationGateTests(unittest.TestCase):
         source = (Path(__file__).resolve().parents[1] / "scripts" / "split_forecast_cache.py").read_text(encoding="utf-8")
         self.assertIn("def validate_core_model_coverage(courses, model_names, forecast_date):", source)
         self.assertIn("if len(courses) != 57:", source)
+        self.assertIn("CORE_VALID_FIELDS = (\"temp\", \"mm\", \"wind\", \"rh\", \"code\")", source)
+        self.assertIn("len(valid_core_rows(rows_by_model.get(model, []))) >= 9", source)
         self.assertIn("if len(available) < 5:", source)
         self.assertIn("validate_core_model_coverage(courses, model_names, forecast_date)", source)
 
@@ -53,7 +55,7 @@ class ForecastVerificationGateTests(unittest.TestCase):
     def test_live_audit_requires_five_core_models_per_course(self):
         rows = {
             model: [{"time": f"{hour:02d}:00", "temp": 22, "mm": 0,
-                     "wind": 3, "rh": 60} for hour in range(6, 19)]
+                     "wind": 3, "rh": 60, "code": 1} for hour in range(6, 19)]
             for model in vh.CORE_MODEL_SOURCES[:5]
         }
         entry = {"dates": {"2026-11-29": {"modelRows": rows}}}
@@ -67,6 +69,25 @@ class ForecastVerificationGateTests(unittest.TestCase):
 
     def test_all_sixteen_lead_days_are_archived(self):
         self.assertEqual(tuple(range(1, 17)), vh.LEADS)
+
+    def test_live_audit_does_not_count_null_only_horizon_rows(self):
+        rows = {
+            model: [{
+                "time": f"{hour:02d}:00", "temp": 22, "mm": 0,
+                "wind": 3, "rh": 60, "code": 1,
+            } for hour in range(6, 19)]
+            for model in vh.CORE_MODEL_SOURCES[:5]
+        }
+        for row in rows[vh.CORE_MODEL_SOURCES[0]]:
+            row["temp"] = None
+        entry = {"dates": {"2026-11-29": {"modelRows": rows}}}
+        with self.assertRaisesRegex(RuntimeError, "only 4/6"):
+            audit.validate_core_course_coverage("Test Course", entry, "2026-11-29")
+
+    def test_hourly_cache_does_not_count_null_only_rows(self):
+        source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+        self.assertIn('["temp","mm","wind","rh","code"].every(k=>hasNumericValue(x[k]))', source)
+        self.assertIn("if(usable.length>=9)", source)
 
     def test_old_six_lead_vintage_is_not_treated_as_complete(self):
         source = (Path(__file__).resolve().parents[1] / "scripts" / "verification_history.py").read_text(encoding="utf-8")
