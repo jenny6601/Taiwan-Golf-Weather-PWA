@@ -84,6 +84,13 @@ class ForecastVerificationGateTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "only 4/6"):
             audit.validate_core_course_coverage("Test Course", entry, "2026-11-29")
 
+    def test_daily_forecast_requires_nine_valid_hours_per_source_field(self):
+        source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+        self.assertIn("hi:v.temp.length>=9?Math.max(...v.temp):null", source)
+        self.assertIn("feel:v.feel.length>=9?dailyMedian(v.feel):null", source)
+        self.assertIn("prob:v.prob.length>=9?Math.max(...v.prob):null", source)
+        self.assertIn("gust:v.gust.length>=9?Math.max(...v.gust):null", source)
+
     def test_daily_forecast_reports_low_source_count_dates(self):
         source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
         self.assertIn("lowSourceDates=rows.filter(x=>(Number(x.modelCount)||0)<3)", source)
