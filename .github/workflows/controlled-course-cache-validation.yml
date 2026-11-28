@@ -61,6 +61,10 @@ jobs:
           print(f"Models: {', '.join(index.get('model_names', []))}")
           print(f"Generated at: {index['generated_at']}")
           PY
+      - name: Audit live VC, Foreca and CWA against dry-run core cache
+        env:
+          COURSE_CACHE_DIR: ${{ runner.temp }}/course-cache
+        run: python scripts/audit_live_sources.py
       - name: Preserve dry-run output as artifact (never publish)
         uses: actions/upload-artifact@v4
         with:
