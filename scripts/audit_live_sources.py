@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Read-only schema audit for the live forecast caches and CWA observations."""
+"""Read-only, 57-course freshness and schema audit for forecast and CWA sources."""
 from __future__ import annotations
 
+import concurrent.futures
 import json
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -18,15 +20,27 @@ from verification_history import (
     LIVE_URL,
     VC_BASE,
     VC_INDEX_URL,
+    local_date,
     name_key,
+    parse_dt,
 )
+
+COURSE_MAX_AGE_HOURS = 4
+PROVIDER_MAX_AGE_HOURS = 36
+MIN_PROVIDER_COURSES = 50
+MIN_CWA_COURSES = 50
+MIN_DAY_ROWS = 9
 
 
 def fetch_json(url: str, attempts: int = 3) -> dict:
     last_error = None
     for attempt in range(attempts):
         try:
-            request = Request(url, headers={"User-Agent": "Taiwan-Golf-Weather-Source-Audit/1.0"})
+            request = Request(url, headers={
+                "User-Agent": "Taiwan-Golf-Weather-Source-Audit/2.0",
+                "Accept": "application/json",
+                "Cache-Control": "no-cache",
+            })
             with urlopen(request, timeout=45) as response:
                 return json.loads(response.read().decode("utf-8"))
         except Exception as exc:
@@ -36,11 +50,126 @@ def fetch_json(url: str, attempts: int = 3) -> dict:
     raise RuntimeError(f"Unable to read {url}: {last_error}")
 
 
+def validate_index_freshness(index: dict, label: str, max_age_hours: float, now=None) -> float:
+    generated = parse_dt(index.get("generated_at"))
+    if not generated:
+        raise RuntimeError(f"{label} index is missing a valid generated_at")
+    current = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
+    age_hours = (current - generated).total_seconds() / 3600
+    if age_hours < -0.083 or age_hours > max_age_hours:
+        raise RuntimeError(
+            f"{label} index is stale or future-dated: age={age_hours:.1f}h; "
+            f"limit={max_age_hours:.1f}h; generated_at={index.get('generated_at')}"
+        )
+    return age_hours
+
+
+def course_entry_from_payload(payload: dict, course_name: str) -> dict:
+    courses = payload.get("courses") or {}
+    if course_name in courses:
+        return courses[course_name]
+    match = next(
+        (entry for name, entry in courses.items() if name_key(name) == name_key(course_name)),
+        None,
+    )
+    if match is None:
+        raise RuntimeError(f"Course entry missing: {course_name}")
+    return match
+
+
+def validate_core_course_coverage(course_name: str, entry: dict, forecast_date: str) -> list[str]:
+    rows_by_model = (
+        (entry.get("dates") or {}).get(forecast_date, {}).get("modelRows") or {}
+    )
+    available = [
+        model for model in CORE_MODEL_SOURCES
+        if len(rows_by_model.get(model, [])) >= MIN_DAY_ROWS
+    ]
+    if len(available) < 5:
+        raise RuntimeError(
+            f"{course_name} on {forecast_date}: only {len(available)}/6 core models "
+            f"have at least {MIN_DAY_ROWS} daytime rows"
+        )
+    required = {"temp", "mm", "wind", "rh"}
+    for model in available:
+        rows = rows_by_model[model]
+        sample = next((row for row in rows if row.get("time") == "10:00"), None)
+        if not sample or any(sample.get(field) is None for field in required):
+            raise RuntimeError(
+                f"{course_name} / {model}: required 10:00 fields missing "
+                f"({', '.join(sorted(required))})"
+            )
+    return available
+
+
+def audit_provider_course(
+    course_name: str, index: dict, base: str, provider_name: str, forecast_date: str
+) -> bool:
+    rel = (index.get("courses") or {}).get(course_name)
+    if not rel:
+        return False
+    payload = fetch_json(base + rel)
+    entry = course_entry_from_payload(payload, course_name)
+    provider = (
+        ((entry.get(forecast_date) or {}).get("providers") or {}).get(provider_name) or {}
+    )
+    if provider.get("status") != "ok":
+        return False
+    hourly = provider.get("hourly") or []
+    usable = []
+    for row in hourly:
+        stamp = str(row.get("time") or "")
+        if stamp[:10] != forecast_date or len(stamp) < 16:
+            continue
+        hour = int(stamp[11:13])
+        # Visual Crossing timestamps its hourly period at the start; the PWA
+        # shifts 05:00-17:00 to 06:00-18:00 before joining the hourly pool.
+        in_window = 5 <= hour <= 17 if provider_name == "Visual Crossing" else 6 <= hour <= 18
+        if in_window and all(
+            row.get(field) is not None
+            for field in ("temperature_2m", "precipitation", "wind_speed_10m")
+        ):
+            usable.append(row)
+    return len(usable) >= MIN_DAY_ROWS
+
+
+def audit_provider_coverage(
+    label: str, index: dict, base: str, provider_name: str, forecast_date: str
+) -> int:
+    names = list((index.get("courses") or {}).keys())
+    if len(names) != 57:
+        raise RuntimeError(f"{label} index must contain 57 courses; found {len(names)}")
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        checks = pool.map(
+            lambda name: audit_provider_course(
+                name, index, base, provider_name, forecast_date
+            ),
+            names,
+        )
+        coverage = sum(bool(value) for value in checks)
+    if coverage < MIN_PROVIDER_COURSES:
+        raise RuntimeError(
+            f"{label} current-date hourly coverage below threshold: "
+            f"{coverage}/57; required {MIN_PROVIDER_COURSES}/57"
+        )
+    return coverage
+
+
 def main() -> None:
     course_index = fetch_json(COURSE_INDEX_URL)
     vc_index = fetch_json(VC_INDEX_URL)
     foreca_index = fetch_json(FORECA_INDEX_URL)
     live = fetch_json(LIVE_URL)
+
+    course_age = validate_index_freshness(
+        course_index, "Core forecast cache", COURSE_MAX_AGE_HOURS
+    )
+    vc_age = validate_index_freshness(
+        vc_index, "Visual Crossing", PROVIDER_MAX_AGE_HOURS
+    )
+    foreca_age = validate_index_freshness(
+        foreca_index, "Foreca", PROVIDER_MAX_AGE_HOURS
+    )
 
     course_names = list((course_index.get("courses") or {}).keys())
     live_courses = list((live.get("courses") or {}).values())
@@ -49,60 +178,51 @@ def main() -> None:
     matched_names = [name for name in course_names if name_key(name) in normalized_live]
 
     if len(course_names) != 57 or len(live_courses) != 57:
-        raise SystemExit(f"Expected 57 courses; forecast index={len(course_names)}, CWA={len(live_courses)}")
+        raise SystemExit(
+            f"Expected 57 courses; forecast index={len(course_names)}, CWA={len(live_courses)}"
+        )
     if len(matched_names) != 57:
         raise SystemExit(f"Course-name mapping incomplete: {len(matched_names)}/57")
+    if any(model not in (course_index.get("model_names") or []) for model in CORE_MODEL_SOURCES):
+        raise SystemExit("Core forecast index is missing one or more of the six required models")
 
-    sample_name = course_names[0]
-    course_path = course_index["courses"][sample_name]
-    course_file = fetch_json(COURSE_BASE + course_path)
-    course_entry = course_file["courses"][sample_name]
-    # Forecast horizons differ by model. Audit the latest date with at least
-    # five core models instead of incorrectly requiring all models on the
-    # single farthest date (where short-horizon models may have ended).
-    core_candidates = []
-    for candidate_date, candidate_day in course_entry.get("dates", {}).items():
-        candidate_rows = candidate_day.get("modelRows") or {}
-        candidate_present = [model for model in CORE_MODEL_SOURCES if model in candidate_rows]
-        if len(candidate_present) >= 5:
-            core_candidates.append((candidate_date, candidate_rows, candidate_present))
-    if not core_candidates:
-        raise SystemExit(f"No date has at least 5/6 core models for {sample_name}")
-    course_date, model_rows, present_core = max(core_candidates, key=lambda item: item[0])
-    core_row = next(
-        row for model in present_core
-        for row in model_rows.get(model, [])
-        if row.get("time") == "10:00"
-    )
-    required_core = {"temp", "feel", "mm", "wind", "gust", "rh"}
-    if not required_core.issubset(core_row):
-        raise SystemExit(f"Core forecast row fields missing: {sorted(required_core - set(core_row))}")
+    forecast_date = local_date(course_index["generated_at"]).isoformat()
+    core_coverage = {model: 0 for model in CORE_MODEL_SOURCES}
 
-    provider_checks = []
-    for label, index, base, provider_name in (
-        ("Visual Crossing", vc_index, VC_BASE, "Visual Crossing"),
-        ("Foreca", foreca_index, FORECA_BASE, "Foreca"),
-    ):
-        provider_path = index["courses"][sample_name]
-        provider_file = fetch_json(base + provider_path)
-        provider_course = provider_file["courses"][sample_name]
-        usable_dates = []
-        for candidate_date, candidate_day in provider_course.items():
-            candidate_provider = (candidate_day.get("providers") or {}).get(provider_name) or {}
-            candidate_hourly = candidate_provider.get("hourly") or []
-            if candidate_provider.get("status") == "ok" and candidate_hourly:
-                usable_dates.append((candidate_date, candidate_provider, candidate_hourly))
-        if not usable_dates:
-            raise SystemExit(f"{label} provider cache has no usable hourly date for {sample_name}")
-        provider_date, provider, hourly = max(usable_dates, key=lambda item: item[0])
-        required_provider = {
-            "temperature_2m", "apparent_temperature", "precipitation",
-            "precipitation_probability", "wind_speed_10m", "wind_gusts_10m",
-            "relative_humidity_2m",
+    def audit_core_course(course_name: str) -> list[str]:
+        rel = course_index["courses"][course_name]
+        payload = fetch_json(COURSE_BASE + rel)
+        entry = course_entry_from_payload(payload, course_name)
+        return validate_core_course_coverage(course_name, entry, forecast_date)
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
+        futures = {
+            pool.submit(audit_core_course, name): name for name in course_names
         }
-        if not required_provider.issubset(hourly[0]):
-            raise SystemExit(f"{label} fields missing: {sorted(required_provider - set(hourly[0]))}")
-        provider_checks.append(f"{label}: latest usable {provider_date}, {len(hourly)} hourly rows across {len(usable_dates)} usable dates")
+        for future in concurrent.futures.as_completed(futures):
+            name = futures[future]
+            try:
+                for model in future.result():
+                    core_coverage[model] += 1
+            except Exception as exc:
+                raise SystemExit(f"Core cache audit failed: {name}: {exc}") from exc
+
+    provider_checks = [
+        (
+            "Visual Crossing",
+            audit_provider_coverage(
+                "Visual Crossing", vc_index, VC_BASE,
+                "Visual Crossing", forecast_date
+            ),
+        ),
+        (
+            "Foreca",
+            audit_provider_coverage(
+                "Foreca", foreca_index, FORECA_BASE,
+                "Foreca", forecast_date
+            ),
+        ),
+    ]
 
     weather_pass = 0
     for item in live_courses:
@@ -118,14 +238,21 @@ def main() -> None:
             and isinstance(weather.get("wind_speed_ms"), (int, float))
         ):
             weather_pass += 1
-    if weather_pass < 50:
-        raise SystemExit(f"CWA hourly weather observation coverage too low: {weather_pass}/57")
+    if weather_pass < MIN_CWA_COURSES:
+        raise SystemExit(
+            f"CWA hourly weather observation coverage too low: {weather_pass}/57"
+        )
 
     print("LIVE SOURCE SCHEMA AUDIT: PASS")
-    print(f"Course index and CWA names: {len(matched_names)}/57 matched")
-    print(f"Core Open-Meteo models at {course_date}: {len(present_core)}/6 present; required hourly fields present")
-    for result in provider_checks:
-        print(result)
+    print(f"Forecast cache freshness: {course_age:.1f}h / {COURSE_MAX_AGE_HOURS}h")
+    print(f"Forecast date: {forecast_date}; course mapping: {len(matched_names)}/57")
+    print("Core model coverage: " + ", ".join(
+        f"{model} {count}/57" for model, count in core_coverage.items()
+    ))
+    print(f"Visual Crossing freshness: {vc_age:.1f}h / {PROVIDER_MAX_AGE_HOURS}h")
+    print(f"Foreca freshness: {foreca_age:.1f}h / {PROVIDER_MAX_AGE_HOURS}h")
+    for label, coverage in provider_checks:
+        print(f"{label} current-date hourly coverage: {coverage}/57")
     print(f"CWA quality-passed weather stations within 15 km and 90 min: {weather_pass}/57")
     print(f"CWA source generated_at: {live.get('generated_at')}")
 
