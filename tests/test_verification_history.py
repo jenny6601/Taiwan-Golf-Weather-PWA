@@ -84,6 +84,12 @@ class ForecastVerificationGateTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "only 4/6"):
             audit.validate_core_course_coverage("Test Course", entry, "2026-11-29")
 
+    def test_daily_forecast_reports_low_source_count_dates(self):
+        source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
+        self.assertIn("lowSourceDates=rows.filter(x=>(Number(x.modelCount)||0)<3)", source)
+        self.assertIn("低於3個氣溫來源的日期：", source)
+        self.assertIn("降雨機率來源數：", source)
+
     def test_hourly_cache_does_not_count_null_only_rows(self):
         source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
         self.assertIn('["temp","mm","wind","rh","code"].every(k=>hasNumericValue(x[k]))', source)
