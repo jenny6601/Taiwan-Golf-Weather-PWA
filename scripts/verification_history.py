@@ -777,10 +777,10 @@ def normalized_weights(scores: dict, metric_key: str, minimum_n: int, prior_stre
 def normalized_continuous_weights(
     scores: dict, minimum_n: int, minimum_vintages: int, prior_strength: int, cap: float = 0.35
 ):
-    """Create bounded inverse-MAE weights for core models only."""
+    """Create bounded inverse-MAE weights for all eight verified forecast sources."""
     eligible = {
         name: row for name, row in scores.items()
-        if name in CORE_MODEL_SOURCES
+        if name in SOURCES
         and row.get("sample_count", 0) >= minimum_n
         and row.get("distinct_vintage_count", 0) >= minimum_vintages
         and isinstance(row.get("MAE"), (int, float))
