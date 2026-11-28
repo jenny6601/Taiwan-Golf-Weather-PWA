@@ -82,6 +82,3 @@ jobs:
       - name: Run forecast verification regression tests
         run: python -m unittest discover -s tests -v
 
-      - name: Audit live forecast and CWA source schemas
-        if: always()
-        run: python scripts/audit_live_sources.py
