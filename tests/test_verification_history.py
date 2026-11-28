@@ -25,6 +25,12 @@ class ForecastVerificationGateTests(unittest.TestCase):
         base.update(overrides)
         return {f"source-{i}": dict(base) for i in range(3)}
 
+    def test_course_cache_splitter_supports_local_validation_artifact(self):
+        source = (Path(__file__).resolve().parents[1] / "scripts" / "split_forecast_cache.py").read_text(encoding="utf-8")
+        self.assertIn('SOURCE_FILE = os.environ.get("FORECAST_CACHE_PATH")', source)
+        self.assertIn('if SOURCE_FILE:', source)
+        self.assertIn('Path(SOURCE_FILE).read_text(encoding="utf-8")', source)
+
     def test_course_cache_splitter_rejects_stale_source_cache(self):
         source = (Path(__file__).resolve().parents[1] / "scripts" / "split_forecast_cache.py").read_text(encoding="utf-8")
         self.assertIn("MAX_CACHE_AGE_HOURS = 4", source)
