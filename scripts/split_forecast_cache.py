@@ -5,7 +5,7 @@ import hashlib
 import json
 import sys
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -14,6 +14,7 @@ CORE_MODELS = (
     "JMA GSM", "Canada GEM", "ECMWF AIFS",
 )
 CORE_VALID_FIELDS = ("temp", "feel", "mm", "wind", "dir", "rh", "code")
+MAX_CACHE_AGE_HOURS = 4
 
 
 def valid_core_rows(rows):
@@ -69,6 +70,12 @@ except ValueError as exc:
     raise SystemExit(f"Source cache generated_at is invalid: {exc}")
 if generated_dt.tzinfo is None:
     raise SystemExit("Source cache generated_at must include a timezone.")
+age_hours = (datetime.now(timezone.utc) - generated_dt.astimezone(timezone.utc)).total_seconds() / 3600
+if age_hours < -0.083 or age_hours > MAX_CACHE_AGE_HOURS:
+    raise SystemExit(
+        f"Source forecast cache is stale or future-dated: age={age_hours:.1f}h; "
+        f"limit={MAX_CACHE_AGE_HOURS}h; generated_at={generated_at}"
+    )
 forecast_date = generated_dt.astimezone(ZoneInfo("Asia/Taipei")).date().isoformat()
 validate_core_model_coverage(courses, model_names, forecast_date)
 
@@ -110,4 +117,4 @@ coverage = {
     )
     for model in model_names
 }
-print(f"Validated and split {len(courses)} courses; models={model_names}; coverage={coverage}; generated_at={generated_at}")
+print(f"Validated and split {len(courses)} courses; models={model_names}; coverage={coverage}; source_age={age_hours:.1f}h; generated_at={generated_at}")
