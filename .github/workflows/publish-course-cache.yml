@@ -9,7 +9,7 @@ on:
       - 'scripts/split_forecast_cache.py'
       - 'scripts/push_cache_snapshot.py'
   schedule:
-    - cron: "*/20 * * * *"
+    - cron: "55 * * * *"
 
 permissions:
   contents: write
