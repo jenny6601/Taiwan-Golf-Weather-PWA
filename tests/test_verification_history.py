@@ -56,6 +56,8 @@ class ForecastVerificationGateTests(unittest.TestCase):
         self.assertIn('fetchDailyForecast(p.lat,p.lon,p.name)', source)
         self.assertIn('const externalResults=await Promise.allSettled(["Visual Crossing","Foreca"]', source)
         self.assertIn('const pairs=good.concat(externalGood)', source)
+        self.assertIn('result.value.rows.length<9', source)
+        self.assertIn('gust:gust.length>=6?Math.max(...gust):null', source)
         self.assertIn('可用來源數：', source)
 
     def test_forecast_archive_contains_weather_variables_and_vc_hour_alignment(self):
