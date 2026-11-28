@@ -1,0 +1,70 @@
+name: Controlled per-course cache validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/split_forecast_cache.py'
+      - 'scripts/push_cache_snapshot.py'
+      - '.github/workflows/publish-course-cache.yml'
+      - '.github/workflows/controlled-course-cache-validation.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: controlled-per-course-cache-validation
+  cancel-in-progress: true
+
+jobs:
+  split-and-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout PR branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Split and validate live upstream cache (no publishing)
+        run: python scripts/split_forecast_cache.py "$RUNNER_TEMP/course-cache"
+      - name: Audit all 57 per-course files
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          from datetime import datetime, timezone
+
+          root = Path(os.environ["RUNNER_TEMP"]) / "course-cache"
+          index = json.loads((root / "index.json").read_text(encoding="utf-8"))
+          if index.get("course_count") != 57 or len(index.get("courses", {})) != 57:
+              raise SystemExit("Per-course index does not contain exactly 57 courses")
+          stamp = datetime.fromisoformat(index["generated_at"].replace("Z", "+00:00"))
+          age = (datetime.now(timezone.utc) - stamp.astimezone(timezone.utc)).total_seconds() / 3600
+          if age < -0.083 or age > 4:
+              raise SystemExit(f"Split artifact is stale or future-dated: {age:.2f}h")
+          missing = []
+          for name, rel in index["courses"].items():
+              path = root / rel
+              if not path.is_file():
+                  missing.append(name)
+                  continue
+              payload = json.loads(path.read_text(encoding="utf-8"))
+              if payload.get("course_count") != 1 or name not in payload.get("courses", {}):
+                  missing.append(name)
+          if missing:
+              raise SystemExit("Missing or invalid per-course files: " + ", ".join(missing[:10]))
+          print(f"Per-course split audit: PASS; courses=57/57; source_age={age:.2f}h")
+          print(f"Models: {', '.join(index.get('model_names', []))}")
+          print(f"Generated at: {index['generated_at']}")
+          PY
+      - name: Preserve dry-run output as artifact (never publish)
+        uses: actions/upload-artifact@v4
+        with:
+          name: controlled-course-cache-\${{ github.sha }}
+          path: \${{ runner.temp }}/course-cache
+          if-no-files-found: error
+          retention-days: 3
