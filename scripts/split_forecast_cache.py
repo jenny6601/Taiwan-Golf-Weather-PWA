@@ -13,6 +13,16 @@ CORE_MODELS = (
     "ECMWF IFS", "NOAA GFS", "DWD ICON",
     "JMA GSM", "Canada GEM", "ECMWF AIFS",
 )
+CORE_VALID_FIELDS = ("temp", "mm", "wind", "rh", "code")
+
+
+def valid_core_rows(rows):
+    return [
+        row for row in rows
+        if isinstance(row, dict)
+        and all(row.get(field) is not None for field in CORE_VALID_FIELDS)
+    ]
+
 
 def validate_core_model_coverage(courses, model_names, forecast_date):
     missing_models = [name for name in CORE_MODELS if name not in model_names]
@@ -23,7 +33,7 @@ def validate_core_model_coverage(courses, model_names, forecast_date):
         rows_by_model = entry.get("dates", {}).get(forecast_date, {}).get("modelRows", {})
         available = [
             model for model in CORE_MODELS
-            if len(rows_by_model.get(model, [])) >= 9
+            if len(valid_core_rows(rows_by_model.get(model, []))) >= 9
         ]
         if len(available) < 5:
             insufficient.append(f"{course_name}={len(available)}/6")
