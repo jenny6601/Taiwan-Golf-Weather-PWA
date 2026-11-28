@@ -127,7 +127,9 @@ class ForecastVerificationGateTests(unittest.TestCase):
         self.assertIn('const pairs=good.concat(externalGood)', source)
         self.assertIn('result.value.rows.length<9', source)
         self.assertIn('gust:gust.length>=6?Math.max(...gust):null', source)
-        self.assertIn('可用來源數：', source)
+        self.assertIn('氣溫有效來源數：', source)
+        self.assertIn('降雨機率來源數：', source)
+        self.assertIn('低於3個氣溫來源的日期：', source)
 
     def test_forecast_archive_contains_weather_variables_and_vc_hour_alignment(self):
         source = (Path(__file__).resolve().parents[1] / "scripts" / "verification_history.py").read_text(encoding="utf-8")
