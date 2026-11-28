@@ -35,7 +35,7 @@ jobs:
         with:
           node-version: '20'
       - name: Validate Python syntax
-        run: python -m py_compile scripts/verification_history.py scripts/audit_live_sources.py scripts/split_forecast_cache.py
+        run: python -m py_compile scripts/verification_history.py scripts/audit_live_sources.py scripts/split_forecast_cache.py scripts/push_cache_snapshot.py
       - name: Validate inline JavaScript syntax
         run: |
           python - <<'PY'
