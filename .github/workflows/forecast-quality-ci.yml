@@ -72,6 +72,8 @@ jobs:
           Path("/tmp/pwa-inline-files.txt").write_text("\n".join(map(str, parser.files)), encoding="utf-8")
           PY
           while IFS= read -r file; do node --check "$file"; done < /tmp/pwa-inline-files.txt
+      - name: Run eight-source hourly consensus tests
+        run: node tests/consensus-fusion.test.js
       - name: Run forecast verification regression tests
         run: python -m unittest discover -s tests -v
 
