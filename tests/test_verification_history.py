@@ -30,6 +30,14 @@ class ForecastVerificationGateTests(unittest.TestCase):
         self.assertIn("age_hours > MAX_CACHE_AGE_HOURS", source)
         self.assertIn("Source forecast cache is stale or future-dated", source)
 
+    def test_course_cache_publisher_uses_guarded_snapshot_push(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "publish-course-cache.yml").read_text(encoding="utf-8")
+        helper = (Path(__file__).resolve().parents[1] / "scripts" / "push_cache_snapshot.py").read_text(encoding="utf-8")
+        self.assertIn('python "$RUNNER_TEMP/push_cache_snapshot.py" course-cache', workflow)
+        self.assertIn("--force-with-lease=", helper)
+        self.assertIn("candidate_time <= previous_time", helper)
+        self.assertNotIn("git push origin HEAD:refs/heads/course-cache --force", workflow)
+
     def test_course_cache_publisher_refreshes_every_twenty_minutes(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "publish-course-cache.yml").read_text(encoding="utf-8")
         self.assertIn('cron: "*/20 * * * *"', workflow)
