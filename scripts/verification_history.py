@@ -1159,12 +1159,12 @@ def verify_and_weight(now: datetime) -> dict:
         }
     for lead in LEADS:
         key = str(lead)
-        core_rows = {
+        source_rows = {
             source: row for source, row in daily_rain_metrics[key].items()
-            if source in CORE_MODEL_SOURCES
+            if source in SOURCES
         }
         if evaluated_vintages >= MIN_FORECAST_VINTAGES:
-            amount_weights = normalized_weights(core_rows, "Weight_error_mm", MIN_GLOBAL_PAIRS, 2000)
+            amount_weights = normalized_weights(source_rows, "Weight_error_mm", MIN_GLOBAL_PAIRS, 2000)
             probability_scores = {
                 source: {
                     "sample_count": row.get("probability_sample_count", 0),
@@ -1172,7 +1172,7 @@ def verify_and_weight(now: datetime) -> dict:
                     "probability_vintage_count": row.get("probability_vintage_count", 0),
                     "Brier_score": row.get("Brier_score"),
                 }
-                for source, row in core_rows.items()
+                for source, row in source_rows.items()
             }
             probability_weights = normalized_weights(
                 probability_scores, "Brier_score", MIN_GLOBAL_PAIRS, 2000, 0.35
@@ -1191,14 +1191,14 @@ def verify_and_weight(now: datetime) -> dict:
         local_out = {}
         for lead in LEADS:
             key = str(lead)
-            core_rows = {
+            source_rows = {
                 source: row for source, row in course_leads[key].items()
-                if source in CORE_MODEL_SOURCES
+                if source in SOURCES
             }
             if evaluated_vintages < MIN_FORECAST_VINTAGES:
                 continue
             amount_weights = normalized_weights(
-                core_rows, "Weight_error_mm", MIN_DAILY_COURSE_PAIRS, 500,
+                source_rows, "Weight_error_mm", MIN_DAILY_COURSE_PAIRS, 500,
                 minimum_vintages=MIN_COURSE_VINTAGES,
             )
             probability_scores = {
@@ -1208,7 +1208,7 @@ def verify_and_weight(now: datetime) -> dict:
                     "probability_vintage_count": row.get("probability_vintage_count", 0),
                     "Brier_score": row.get("Brier_score"),
                 }
-                for source, row in core_rows.items()
+                for source, row in source_rows.items()
             }
             probability_weights = normalized_weights(
                 probability_scores, "Brier_score", MIN_DAILY_COURSE_PAIRS, 500, 0.35,
