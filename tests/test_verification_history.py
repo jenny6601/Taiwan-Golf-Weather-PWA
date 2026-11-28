@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import verification_history as vh
 import audit_live_sources as audit
+import audit_16_day_source_coverage as horizon
 
 
 class ForecastVerificationGateTests(unittest.TestCase):
@@ -29,6 +30,25 @@ class ForecastVerificationGateTests(unittest.TestCase):
         self.assertIn("MAX_CACHE_AGE_HOURS = 4", source)
         self.assertIn("age_hours > MAX_CACHE_AGE_HOURS", source)
         self.assertIn("Source forecast cache is stale or future-dated", source)
+
+    def test_core_source_count_requires_nine_valid_seven_field_rows(self):
+        valid = [{"temp": 22, "feel": 22, "mm": 0, "wind": 3, "dir": 180, "rh": 60, "code": 1} for _ in range(9)]
+        entry = {"dates": {"2026-11-29": {"modelRows": {"ECMWF IFS": valid, "NOAA GFS": valid[:8]}}}}
+        self.assertEqual(horizon.core_source_count(entry, "2026-11-29"), 1)
+
+    def test_provider_horizon_uses_provider_specific_daylight_windows(self):
+        vc_rows = [
+            {"time": f"2026-11-29T{hour:02d}:00", "temperature_2m": 22, "precipitation": 0, "wind_speed_10m": 3}
+            for hour in range(5, 14)
+        ] + [{"time": "2026-11-29T18:00", "temperature_2m": 22, "precipitation": 0, "wind_speed_10m": 3}]
+        foreca_rows = [
+            {"time": f"2026-11-29T{hour:02d}:00", "temperature_2m": 22, "precipitation": 0, "wind_speed_10m": 3}
+            for hour in range(6, 15)
+        ] + [{"time": "2026-11-29T05:00", "temperature_2m": 22, "precipitation": 0, "wind_speed_10m": 3}]
+        vc_entry = {"2026-11-29": {"providers": {"Visual Crossing": {"status": "ok", "hourly": vc_rows}}}}
+        foreca_entry = {"2026-11-29": {"providers": {"Foreca": {"status": "ok", "hourly": foreca_rows}}}}
+        self.assertEqual(horizon.provider_valid_hour_count(vc_entry, "Visual Crossing", "2026-11-29"), 9)
+        self.assertEqual(horizon.provider_valid_hour_count(foreca_entry, "Foreca", "2026-11-29"), 9)
 
     def test_live_source_audit_accepts_local_dry_run_course_cache(self):
         source = (Path(__file__).resolve().parents[1] / "scripts" / "audit_live_sources.py").read_text(encoding="utf-8")
