@@ -30,17 +30,21 @@ class ForecastVerificationGateTests(unittest.TestCase):
         source = (Path(__file__).resolve().parents[1] / "scripts" / "verification_history.py").read_text(encoding="utf-8")
         self.assertIn('previous_vintage.get("lead_days") == list(LEADS)', source)
 
-    def test_external_providers_are_isolated_from_core_weather_variables(self):
+    def test_vc_and_foreca_join_all_eight_hourly_weather_fields(self):
         source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
-        self.assertIn("const rainPairs=pairs.concat(Object.entries(externalRainRows)", source)
+        self.assertIn("const sourceRows={...modelRows,...externalRainRows}", source)
+        self.assertIn("const pairs=names.map(name=>", source)
         self.assertIn("const rs=pairs.map(x=>x.row)", source)
-        self.assertIn("temp:weightedTemp===null?get('temp'):weightedTemp", source)
-        self.assertIn("wind:weightedWind===null?get('wind'):weightedWind", source)
-        self.assertIn("gust:weightedGust===null?get('gust'):weightedGust", source)
-        self.assertIn("if(hasRainSources(courseWeights)){amountWeights=courseWeights;usedCourseRainWeights=true;}", source)
-        self.assertIn("const candidate=hasCoreSources(local)?local:global", source)
+        self.assertIn('temp:weightedTemp===null?get("temp"):weightedTemp', source)
+        self.assertIn('wind:weightedWind===null?get("wind"):weightedWind', source)
+        self.assertIn('gust:weightedGust===null?get("gust"):weightedGust', source)
         self.assertIn("const weightedTemp=weightedRainValue(pairs,variableWeights.temperature_c", source)
         self.assertIn("const weightedWind=weightedRainValue(pairs,variableWeights.wind_speed_kmh", source)
+        self.assertIn("const weightedHumidity=weightedRainValue(pairs,variableWeights.relative_humidity_pct", source)
+        self.assertIn("const hasWeatherSources=weights=>", source)
+        self.assertIn("const candidate=hasWeatherSources(local)?local:global", source)
+        self.assertIn("ageHours > 36", source)
+        self.assertIn("function hasNumericValue(value)", source)
         self.assertIn("externalRainRows,variableWeights", source)
         self.assertIn("const weightDoc=await loadVerificationWeights()", source)
         self.assertIn('const block=weightDoc?.variables?.[variable]', source)
@@ -116,15 +120,16 @@ class ForecastVerificationGateTests(unittest.TestCase):
         self.assertEqual(result["Bias"], -0.5)
         self.assertAlmostEqual(result["RMSE"], (2.5 ** 0.5), places=3)
 
-    def test_continuous_weights_use_only_qualified_core_models(self):
+    def test_continuous_weights_include_every_qualified_eight_source_provider(self):
         rows = {
             "ECMWF IFS": {"sample_count": 250, "distinct_vintage_count": 25, "MAE": 1.0},
             "NOAA GFS": {"sample_count": 250, "distinct_vintage_count": 25, "MAE": 1.5},
             "DWD ICON": {"sample_count": 250, "distinct_vintage_count": 25, "MAE": 2.0},
             "Visual Crossing": {"sample_count": 500, "distinct_vintage_count": 40, "MAE": 0.1},
+            "Foreca": {"sample_count": 300, "distinct_vintage_count": 30, "MAE": 1.2},
         }
         weights = vh.normalized_continuous_weights(rows, 200, 20, 2000)
-        self.assertEqual(set(weights), {"ECMWF IFS", "NOAA GFS", "DWD ICON"})
+        self.assertEqual(set(weights), set(rows))
         self.assertAlmostEqual(sum(weights.values()), 1.0, places=4)
         self.assertTrue(all(value <= 0.35 for value in weights.values()))
 
