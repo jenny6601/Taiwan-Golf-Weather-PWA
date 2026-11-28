@@ -5,7 +5,35 @@ import hashlib
 import json
 import sys
 import urllib.request
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
+
+CORE_MODELS = (
+    "ECMWF IFS", "NOAA GFS", "DWD ICON",
+    "JMA GSM", "Canada GEM", "ECMWF AIFS",
+)
+
+def validate_core_model_coverage(courses, model_names, forecast_date):
+    missing_models = [name for name in CORE_MODELS if name not in model_names]
+    if missing_models:
+        raise SystemExit("Source forecast cache is missing core models: " + ", ".join(missing_models))
+    insufficient = []
+    for course_name, entry in courses.items():
+        rows_by_model = entry.get("dates", {}).get(forecast_date, {}).get("modelRows", {})
+        available = [
+            model for model in CORE_MODELS
+            if len(rows_by_model.get(model, [])) >= 9
+        ]
+        if len(available) < 5:
+            insufficient.append(f"{course_name}={len(available)}/6")
+    if insufficient:
+        raise SystemExit(
+            "Refusing to publish incomplete source cache: fewer than 5/6 core models "
+            "with at least 9 daytime hourly rows for "
+            + ", ".join(insufficient[:12])
+            + (f"; and {len(insufficient)-12} more courses" if len(insufficient) > 12 else "")
+        )
 
 SOURCE = "https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather/main/data/forecast_cache.json"
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "course-cache")
@@ -22,8 +50,17 @@ if not isinstance(courses, dict) or not courses:
 generated_at = cache.get("generated_at")
 if not generated_at:
     raise SystemExit("Source forecast cache is missing generated_at.")
-if len(courses) < 50:
-    raise SystemExit(f"Source cache unexpectedly contains only {len(courses)} courses; refusing to publish an incomplete snapshot.")
+if len(courses) != 57:
+    raise SystemExit(f"Source cache must contain exactly 57 courses; found {len(courses)}.")
+
+try:
+    generated_dt = datetime.fromisoformat(str(generated_at).replace("Z", "+00:00"))
+except ValueError as exc:
+    raise SystemExit(f"Source cache generated_at is invalid: {exc}")
+if generated_dt.tzinfo is None:
+    raise SystemExit("Source cache generated_at must include a timezone.")
+forecast_date = generated_dt.astimezone(ZoneInfo("Asia/Taipei")).date().isoformat()
+validate_core_model_coverage(courses, model_names, forecast_date)
 
 course_dir = OUT / "courses"
 course_dir.mkdir(parents=True, exist_ok=True)
