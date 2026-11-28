@@ -76,6 +76,22 @@ class ForecastVerificationGateTests(unittest.TestCase):
             vh.normalized_weights(rows, "Weight_error_mm", vh.MIN_GLOBAL_PAIRS, 2000)
         )
 
+    def test_rain_event_threshold_is_strictly_greater_than_point_one_mm(self):
+        boundary = vh.Score()
+        boundary.add(0.1, 0.1, 50, "v1")
+        result = boundary.result()
+        self.assertEqual(result["wet_sample_count"], 0)
+        self.assertEqual(result["probability_wet_sample_count"], 0)
+        self.assertEqual(result["hit"], 0)
+        self.assertEqual(result["correct_negative"], 1)
+
+        wet = vh.Score()
+        wet.add(0.11, 0.11, 50, "v2")
+        wet_result = wet.result()
+        self.assertEqual(wet_result["wet_sample_count"], 1)
+        self.assertEqual(wet_result["probability_wet_sample_count"], 1)
+        self.assertEqual(wet_result["hit"], 1)
+
     def test_probability_weights_require_wet_probability_samples(self):
         rows = self.eligible_rows(probability_wet_sample_count=0)
         self.assertIsNone(
