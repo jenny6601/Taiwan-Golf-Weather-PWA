@@ -2684,7 +2684,8 @@ async function loadVisualCrossingRainRows(courseName,date){
   time:String(Number(String(x.time||"").slice(11,13))+1).padStart(2,"0")+":00",mm:x.precipitation??null,rain:x.precipitation_probability??null,
   temp:x.temperature_2m??null,feel:x.apparent_temperature??null,wind:x.wind_speed_10m??null,
   gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,rh:x.relative_humidity_2m??null,
-  cloud:x.cloud_cover??null,uv:x.uv_index??null,code:null,available:true
+  cloud:x.cloud_cover??null,uv:x.uv_index??null,code:null,
+  available:hasNumericValue(x.temperature_2m)&&hasNumericValue(x.precipitation)&&hasNumericValue(x.wind_speed_10m)
  }));
 }
 let verificationWeightsPromise=null;
@@ -3167,9 +3168,9 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
  let externalRainRows={...(active.externalProviderRows||{})};
  if(!externalRainRows["Visual Crossing"]&&(Number(amountWeights?.["Visual Crossing"]||0)>0||Number(probabilityWeights?.["Visual Crossing"]||0)>0)){
   try{
-   const vcRows=await loadVisualCrossingRainRows(p.name,date);
-   if(vcRows.length){externalRainRows["Visual Crossing"]=vcRows;weightingLabel+="＋Visual Crossing";}
-   else weightingLabel+="（Visual Crossing該日資料缺漏）";
+   const vcRows=(await loadVisualCrossingRainRows(p.name,date)).filter(row=>row.available!==false);
+   if(vcRows.length>=9){externalRainRows["Visual Crossing"]=vcRows;weightingLabel+="＋Visual Crossing";}
+   else weightingLabel+="（Visual Crossing該日有效逐時資料不足）";
   }catch(e){weightingLabel+="（Visual Crossing暫缺，使用可用模式權重）";}
  }
  let base=consensusRows(active.modelRows,amountWeights,probabilityWeights,externalRainRows,variableWeights);
