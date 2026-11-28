@@ -2269,7 +2269,7 @@ function renderV2SpecialReports(rows){
  const maxFeelRow=feel.length?feel.reduce((x,y)=>Number(x.feel)>=Number(y.feel)?x:y):null;
  const maxR=rain.length?rain.reduce((x,y)=>Number(x.mm)>Number(y.mm)?x:y):null;
  let run=0,longest=0,start="",best="";
- a.forEach(x=>{if(Number(x.mm)>=0.1){if(!run)start=x.time;run++;if(run>longest){longest=run;best=start;}}else run=0;});
+ a.forEach(x=>{if(Number(x.mm)>0.1){if(!run)start=x.time;run++;if(run>longest){longest=run;best=start;}}else run=0;});
  const cold=feel.filter(x=>Number(x.feel)<=15),extreme=feel.filter(x=>Number(x.feel)<=10);
  const min=feel.length?feel.reduce((x,y)=>Number(x.feel)<Number(y.feel)?x:y):null;
  const sourceEntries=Object.entries(active?.modelRows||{});
