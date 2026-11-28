@@ -49,7 +49,7 @@ class PushCacheSnapshotTests(unittest.TestCase):
         push_args = mocked.call_args_list[-1].args[0]
         self.assertIn("--force-with-lease=refs/heads/course-cache:abc123", push_args)
 
-    def test_older_or_equal_snapshot_is_rejected_without_push(self):
+    def test_older_or_equal_snapshot_is_skipped_successfully_without_push(self):
         self.write_candidate("2026-11-29T22:00:00+00:00")
         previous = json.dumps({"generated_at": "2026-11-29T22:00:00+00:00"})
         responses = [
@@ -61,7 +61,7 @@ class PushCacheSnapshotTests(unittest.TestCase):
             with patch.object(sys, "argv", ["push_cache_snapshot.py", "course-cache"]):
                 with redirect_stderr(io.StringIO()):
                     result = push_cache_snapshot.main()
-        self.assertEqual(result, 1)
+        self.assertEqual(result, 0)
         self.assertEqual(mocked.call_count, 3)
 
 
