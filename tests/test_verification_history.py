@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import verification_history as vh
+import audit_live_sources as audit
 
 
 class ForecastVerificationGateTests(unittest.TestCase):
@@ -35,6 +36,34 @@ class ForecastVerificationGateTests(unittest.TestCase):
         self.assertIn("function weightedRainValue(pairs,weights,key,minSources=3)", source)
         self.assertIn('weightedRainValue(pairs,probabilityWeights,"rain")', source)
         self.assertNotIn('weightedRainValue(pairs,probabilityWeights,"rain",1)', source)
+
+    def test_live_audit_rejects_stale_forecast_index(self):
+        now = datetime(2026, 11, 29, 12, 0, tzinfo=vh.TZ)
+        with self.assertRaisesRegex(RuntimeError, "stale or future-dated"):
+            audit.validate_index_freshness(
+                {"generated_at": "2026-11-29T06:00:00+08:00"},
+                "Core forecast cache", 4, now=now
+            )
+        age = audit.validate_index_freshness(
+            {"generated_at": "2026-11-29T10:00:00+08:00"},
+            "Core forecast cache", 4, now=now
+        )
+        self.assertAlmostEqual(age, 2.0)
+
+    def test_live_audit_requires_five_core_models_per_course(self):
+        rows = {
+            model: [{"time": f"{hour:02d}:00", "temp": 22, "mm": 0,
+                     "wind": 3, "rh": 60} for hour in range(6, 19)]
+            for model in vh.CORE_MODEL_SOURCES[:5]
+        }
+        entry = {"dates": {"2026-11-29": {"modelRows": rows}}}
+        self.assertEqual(
+            len(audit.validate_core_course_coverage("Test Course", entry, "2026-11-29")),
+            5
+        )
+        entry["dates"]["2026-11-29"]["modelRows"].pop(vh.CORE_MODEL_SOURCES[0])
+        with self.assertRaisesRegex(RuntimeError, "only 4/6"):
+            audit.validate_core_course_coverage("Test Course", entry, "2026-11-29")
 
     def test_all_sixteen_lead_days_are_archived(self):
         self.assertEqual(tuple(range(1, 17)), vh.LEADS)
