@@ -2666,7 +2666,8 @@ async function loadV2ProviderRows(provider,courseName,date){
   mm:x.precipitation??null,rain:x.precipitation_probability??null,
   wind:x.wind_speed_10m??null,gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,
   rh:x.relative_humidity_2m??null,cloud:x.cloud_cover??null,uv:x.uv_index??null,
-  code:toCode(x.conditions||x.icon||x.symbol),available:true
+  code:toCode(x.conditions||x.icon||x.symbol),
+  available:hasNumericValue(x.temperature_2m)&&hasNumericValue(x.precipitation)&&hasNumericValue(x.wind_speed_10m)
  })).filter(x=>/^\d{2}:\d{2}$/.test(x.time));
  return {rows,generatedAt:loaded.index.generated_at,horizon:loaded.index.hourly_horizon||loaded.index.forecast_horizon||""};
 }
@@ -2923,8 +2924,10 @@ async function fetchDailyForecast(lat,lon,courseName=""){
   const dayResults=await Promise.allSettled(dates.map(date=>loadV2ProviderRows(name,courseName,date)));
   const daily={};
   dayResults.forEach((result,index)=>{
-   if(result.status!=="fulfilled"||!result.value.rows||result.value.rows.length<9)return;
-   const rows=result.value.rows,values=key=>rows.map(row=>row[key]).filter(hasNumericValue).map(Number);
+   if(result.status!=="fulfilled"||!result.value.rows)return;
+   const rows=result.value.rows.filter(row=>row.available!==false);
+   if(rows.length<9)return;
+   const values=key=>rows.map(row=>row[key]).filter(hasNumericValue).map(Number);
    const temp=values("temp"),feel=values("feel"),rain=values("mm"),prob=values("rain"),wind=values("wind"),gust=values("gust");
    const codes=values("code"),counts={};codes.forEach(code=>counts[code]=(counts[code]||0)+1);
    const code=codes.length>=9&&Object.keys(counts).length?Number(Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]):null;
@@ -3103,13 +3106,13 @@ async function loadForecast(p,date,forceRefresh=false){
  ["Visual Crossing","Foreca"].forEach((label,i)=>{
   const r=providerResults[i];
   if(r.status==="fulfilled"){
-   const rows=r.value.rows||[];
+   const rows=(r.value.rows||[]).filter(row=>row.available!==false);
    if(rows.length)active.externalProviderRows[label]=rows;
-   active.v2ProviderStatus[label]={available:rows.length>0,complete:rows.length>=13,count:rows.length,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
+   active.v2ProviderStatus[label]={available:rows.length>0,usable:rows.length>=9,complete:rows.length>=13,count:rows.length,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
   }else active.v2ProviderStatus[label]={available:false,complete:false,count:0,error:r.reason?.message||String(r.reason)};
  });
  const openMeteoCount=Object.keys(active.modelRows).filter(name=>modelDefs.some(m=>m[0]===name)).length;
- const externalCompleteCount=["Visual Crossing","Foreca"].filter(name=>active.v2ProviderStatus[name]?.complete).length;
+ const externalCompleteCount=["Visual Crossing","Foreca"].filter(name=>active.v2ProviderStatus[name]?.usable).length;
  active.v2SourceCount=openMeteoCount+externalCompleteCount;
  active.v2SourceLabel=active.v2SourceCount+"/8 來源";
  names=Object.keys(active.modelRows);
