@@ -30,7 +30,7 @@ PROVIDER_MAX_AGE_HOURS = 36
 MIN_PROVIDER_COURSES = 50
 MIN_CWA_COURSES = 50
 MIN_DAY_ROWS = 9
-CORE_VALID_FIELDS = ("temp", "mm", "wind", "rh", "code")
+CORE_VALID_FIELDS = ("temp", "feel", "mm", "wind", "dir", "rh", "code")
 
 
 def fetch_json(url: str, attempts: int = 3) -> dict:
@@ -99,7 +99,7 @@ def validate_core_course_coverage(course_name: str, entry: dict, forecast_date: 
             f"{course_name} on {forecast_date}: only {len(available)}/6 core models "
             f"have at least {MIN_DAY_ROWS} daytime rows"
         )
-    required = {"temp", "mm", "wind", "rh"}
+    required = {"temp", "feel", "mm", "wind", "dir", "rh", "code"}
     for model in available:
         rows = valid_core_rows(rows_by_model[model])
         sample = next((row for row in rows if row.get("time") == "10:00"), None)
