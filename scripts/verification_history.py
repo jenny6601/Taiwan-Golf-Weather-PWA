@@ -477,12 +477,12 @@ class Score:
         self.abs_error += abs(error)
         self.squared_error += error * error
         self.bias += error
-        if actual >= 0.1:
+        if actual > 0.1:
             self.wet_abs_error += abs(error)
             self.wet_squared_error += error * error
             self.wet_sample_count += 1
-        event_actual = actual >= 0.1
-        event_forecast = forecast >= 0.1
+        event_actual = actual > 0.1
+        event_forecast = forecast > 0.1
         if event_forecast and event_actual: self.hit += 1
         elif event_actual: self.miss += 1
         elif event_forecast: self.false_alarm += 1
