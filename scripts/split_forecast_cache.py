@@ -3,6 +3,7 @@
 from __future__ import annotations
 import hashlib
 import json
+import os
 import sys
 import urllib.request
 from datetime import datetime, timezone
@@ -47,12 +48,16 @@ def validate_core_model_coverage(courses, model_names, forecast_date):
         )
 
 SOURCE = "https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather/main/data/forecast_cache.json"
+SOURCE_FILE = os.environ.get("FORECAST_CACHE_PATH")
 OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "course-cache")
 OUT.mkdir(parents=True, exist_ok=True)
 
-req = urllib.request.Request(SOURCE, headers={"User-Agent": "Taiwan-Golf-Weather-PWA-cache-splitter/1.0"})
-with urllib.request.urlopen(req, timeout=90) as response:
-    cache = json.load(response)
+if SOURCE_FILE:
+    cache = json.loads(Path(SOURCE_FILE).read_text(encoding="utf-8"))
+else:
+    req = urllib.request.Request(SOURCE, headers={"User-Agent": "Taiwan-Golf-Weather-PWA-cache-splitter/1.0"})
+    with urllib.request.urlopen(req, timeout=90) as response:
+        cache = json.load(response)
 
 courses = cache.get("courses")
 model_names = cache.get("model_names", [])
