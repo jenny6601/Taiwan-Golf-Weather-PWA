@@ -24,6 +24,16 @@ class ForecastVerificationGateTests(unittest.TestCase):
         base.update(overrides)
         return {f"source-{i}": dict(base) for i in range(3)}
 
+    def test_course_cache_splitter_rejects_stale_source_cache(self):
+        source = (Path(__file__).resolve().parents[1] / "scripts" / "split_forecast_cache.py").read_text(encoding="utf-8")
+        self.assertIn("MAX_CACHE_AGE_HOURS = 4", source)
+        self.assertIn("age_hours > MAX_CACHE_AGE_HOURS", source)
+        self.assertIn("Source forecast cache is stale or future-dated", source)
+
+    def test_course_cache_publisher_refreshes_every_twenty_minutes(self):
+        workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "publish-course-cache.yml").read_text(encoding="utf-8")
+        self.assertIn('cron: "*/20 * * * *"', workflow)
+
     def test_course_cache_splitter_blocks_incomplete_core_model_coverage(self):
         source = (Path(__file__).resolve().parents[1] / "scripts" / "split_forecast_cache.py").read_text(encoding="utf-8")
         self.assertIn("def validate_core_model_coverage(courses, model_names, forecast_date):", source)
