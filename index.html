@@ -2914,13 +2914,34 @@ async function fetchDailyForecast(lat,lon,courseName=""){
   return {name:m[0],daily};
  }));
  const good=results.filter(x=>x.status==="fulfilled").map(x=>x.value);
- if(!good.length)throw Error("六個氣象模型均未能取得白天逐時資料");
- const weightDoc=await loadVerificationWeights();
+ if(!good.length)throw Error("核心 Open-Meteo 模式均未能取得白天逐時資料");
  const dates=Array.from({length:16},(_,i)=>taiwanYmd(i));
  const today=taiwanYmd(0);
+ // VC and Foreca daily rows are derived from their independently cached hourly data.
+ // Their actual provider horizons are respected; absent dates remain absent, never zero-filled.
+ const externalResults=await Promise.allSettled(["Visual Crossing","Foreca"].map(async name=>{
+  const dayResults=await Promise.allSettled(dates.map(date=>loadV2ProviderRows(name,courseName,date)));
+  const daily={};
+  dayResults.forEach((result,index)=>{
+   if(result.status!=="fulfilled"||!result.value.rows?.length)return;
+   const rows=result.value.rows,values=key=>rows.map(row=>row[key]).filter(hasNumericValue).map(Number);
+   const temp=values("temp"),feel=values("feel"),rain=values("mm"),prob=values("rain"),wind=values("wind"),gust=values("gust");
+   const codes=values("code"),counts={};codes.forEach(code=>counts[code]=(counts[code]||0)+1);
+   const code=Object.keys(counts).length?Number(Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]):null;
+   daily[dates[index]]={
+    hi:temp.length?Math.max(...temp):null,lo:temp.length?Math.min(...temp):null,
+    feel:dailyMedian(feel),rain:rain.length?rain.reduce((a,b)=>a+b,0):null,
+    prob:prob.length?Math.max(...prob):null,code,
+    wind:dailyMedian(wind),gust:gust.length?Math.max(...gust):null
+   };
+  });
+  return {name,daily};
+ }));
+ const externalGood=externalResults.filter(x=>x.status==="fulfilled").map(x=>x.value);
+ const weightDoc=await loadVerificationWeights();
  const rows=dates.map(date=>{
   const vals={hi:[],lo:[],feel:[],rain:[],prob:[],codes:[],wind:[],gust:[]};
-  const pairs=good.map(model=>({name:model.name,row:model.daily[date]})).filter(x=>x.row);
+  const pairs=good.concat(externalGood).map(source=>({name:source.name,row:source.daily[date]})).filter(x=>x.row);
   for(const pair of pairs){
    const d=pair.row;
    for(const k of ["hi","lo","feel","rain","prob","wind","gust"]){const v=d[k];if(v!==null&&Number.isFinite(Number(v)))vals[k].push(Number(v));}
@@ -2992,7 +3013,7 @@ function renderDailyForecast(rows,courseName){
  const dayBands=displayRows.map((r,i)=>'<rect x="'+(i*col)+'" y="0" width="'+col+'" height="'+chartH+'" fill="'+(selectedDailyDate===r.date?"#b8def4":i%2===0?"#f3f6f9":"#d5e2ed")+'" fill-opacity="'+(selectedDailyDate===r.date?"0.95":"0.72")+'"/>'+(selectedDailyDate===r.date?'<rect x="'+(i*col+1)+'" y="1" width="'+(col-2)+'" height="'+(chartH-2)+'" fill="none" stroke="#1682bd" stroke-width="2"/>':"")).join("");target.innerHTML='<div class="daily-grid">'+dates+'</div><svg class="daily-temp-chart" width="'+chartWidth+'" height="'+chartH+'" viewBox="0 0 '+chartWidth+' '+chartH+'" role="img" aria-label="僅顯示前16天最高溫、最低溫與體感溫度曲線"><defs><clipPath id="dailyTempCurveClip"><rect x="0" y="0" width="'+chartWidth+'" height="'+chartH+'"/></clipPath></defs><g clip-path="url(#dailyTempCurveClip)">'+dayBands+grid+paths+points+'</g></svg><div class="daily-grid">'+weather+'</div><div class="daily-grid">'+rain+'</div>';
  const count=Math.max(...rows.map(x=>x.modelCount||0));if(heading)heading.textContent="⓪ 16天白天高爾夫天氣預報｜"+(courseName||"已選球場");if(status)status.textContent="白天逐日預報｜每日06:00–18:00｜各模型先計算白天逐時統計，再以可用模型中位數整合；顯示白天最高／最低溫、平均體感、降雨機率及累積雨量。可用模型數："+count+"；降雨機率可用模型數依日期而異。";if(dailyScroll)syncDailyForecastToSelectedDate();
 }
-async function loadAndRenderDailyForecast(p){const status=$("dailyForecastStatus");if(status)status.textContent="正在取得六模型16天逐日資料…";try{const rows=await fetchDailyForecast(p.lat,p.lon,p.name);renderDailyForecast(rows,p.name);}catch(e){const target=$("dailyForecastInner");if(target)target.innerHTML='<div class="daily-forecast-placeholder">逐日預報暫時無法取得：'+esc(e.message)+'</div>';if(status)status.textContent="逐日預報載入失敗；原有逐時預報不受影響。";}}
+async function loadAndRenderDailyForecast(p){const status=$("dailyForecastStatus");if(status)status.textContent="正在取得八來源16天逐日資料（各來源依實際預報天數參與）…";try{const rows=await fetchDailyForecast(p.lat,p.lon,p.name);renderDailyForecast(rows,p.name);}catch(e){const target=$("dailyForecastInner");if(target)target.innerHTML='<div class="daily-forecast-placeholder">逐日預報暫時無法取得：'+esc(e.message)+'</div>';if(status)status.textContent="逐日預報載入失敗；原有逐時預報不受影響。";}}
 async function loadForecast(p,date,forceRefresh=false){
  if(!date)throw Error("請先選擇預報日期。");
  active={lat:Number(p.lat),lon:Number(p.lon),name:p.name,date,rows:[],modelRows:{},externalProviderRows:{}};
