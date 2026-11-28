@@ -23,6 +23,13 @@ class ForecastVerificationGateTests(unittest.TestCase):
         base.update(overrides)
         return {f"source-{i}": dict(base) for i in range(3)}
 
+    def test_course_cache_splitter_blocks_incomplete_core_model_coverage(self):
+        source = (Path(__file__).resolve().parents[1] / "scripts" / "split_forecast_cache.py").read_text(encoding="utf-8")
+        self.assertIn("def validate_core_model_coverage(courses, model_names, forecast_date):", source)
+        self.assertIn("if len(courses) != 57:", source)
+        self.assertIn("if len(available) < 5:", source)
+        self.assertIn("validate_core_model_coverage(courses, model_names, forecast_date)", source)
+
     def test_all_sixteen_lead_days_are_archived(self):
         self.assertEqual(tuple(range(1, 17)), vh.LEADS)
 
