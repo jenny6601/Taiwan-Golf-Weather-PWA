@@ -3,7 +3,7 @@ name: Publish per-course forecast cache
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, fix/forecast-source-isolation-20261128]
     paths:
       - '.github/workflows/publish-course-cache.yml'
       - 'scripts/split_forecast_cache.py'
