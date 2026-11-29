@@ -1779,13 +1779,16 @@ function updateWeatherDateHeadings(liveDate,forecastDate,latestUpdatedAt){
  if(live)live.innerHTML="即時天氣觀測｜"+(liveCourseName?liveCourseName+"｜":"")+golfDateLabel(taiwanToday)+'<span class="live-heading-updated">最近更新時間：'+updatedLabel+'</span>';
  renderSelectedHourlySections(active?.rows||[]);
 }
+function hasNumericValue(value){
+ return value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value));
+}
 function liveFmt(value,digits,suffix){
  if(digits===undefined)digits=1;if(suffix===undefined)suffix="";
- if(value===null||value===undefined||!Number.isFinite(Number(value)))return "—";
+ if(!hasNumericValue(value))return "—";
  return Number(value).toFixed(digits)+suffix;
 }
 function liveFeelEstimate(temp,rh,windMs){
- if(!Number.isFinite(Number(temp))||!Number.isFinite(Number(rh))||!Number.isFinite(Number(windMs)))return null;
+ if(!hasNumericValue(temp)||!hasNumericValue(rh)||!hasNumericValue(windMs))return null;
  const t=Number(temp),h=Math.max(0,Math.min(100,Number(rh))),v=Math.max(0,Number(windMs));
  const vapor=h/100*6.105*Math.exp(17.27*t/(237.7+t));
  return t+0.33*vapor-0.70*v-4.0;
@@ -1866,7 +1869,7 @@ async function loadLiveObservation(course){
   const weatherText=validWeatherText?String(rawWeatherText).trim():(Number(rain10)>0?"觀測到降雨":"");
   const code=liveWeatherCode(validWeatherText?weatherText:(Number(rain10)>0?weatherText:""),rain10);
   const weatherIcon=code===null?"":dailyWx(code).icon;
-  const windKm=Number.isFinite(Number(wind))?Number(wind)*3.6:null,gustKm=Number.isFinite(Number(gust))?Number(gust)*3.6:null;
+  const windKm=hasNumericValue(wind)?Number(wind)*3.6:null,gustKm=hasNumericValue(gust)?Number(gust)*3.6:null;
   const rainHtml=rain10===null||rain10===undefined?"資料不足":'<span class="live-rain-status">'+liveFmt(rain10,1," mm")+'</span>';
   metrics.innerHTML=[
    liveMetric("目前天氣",'<span class="wxcell">'+weatherIcon+weatherText+'</span>'),
@@ -2266,7 +2269,7 @@ function renderV2SpecialReports(rows){
  const maxFeelRow=feel.length?feel.reduce((x,y)=>Number(x.feel)>=Number(y.feel)?x:y):null;
  const maxR=rain.length?rain.reduce((x,y)=>Number(x.mm)>Number(y.mm)?x:y):null;
  let run=0,longest=0,start="",best="";
- a.forEach(x=>{if(Number(x.mm)>=0.1){if(!run)start=x.time;run++;if(run>longest){longest=run;best=start;}}else run=0;});
+ a.forEach(x=>{if(Number(x.mm)>0.1){if(!run)start=x.time;run++;if(run>longest){longest=run;best=start;}}else run=0;});
  const cold=feel.filter(x=>Number(x.feel)<=15),extreme=feel.filter(x=>Number(x.feel)<=10);
  const min=feel.length?feel.reduce((x,y)=>Number(x.feel)<Number(y.feel)?x:y):null;
  const sourceEntries=Object.entries(active?.modelRows||{});
@@ -2583,18 +2586,40 @@ function weightedRainValue(pairs,weights,key,minSources=3){
  if(total<=0)return null;
  return usable.reduce((z,x)=>z+Number(x.row[key])*Number(weights[x.name]),0)/total;
 }
-function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,externalRainRows={}){
- const names=Object.keys(modelRows),times=(modelRows[names[0]]||[]).map(x=>x.time);
+function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,externalRainRows={},variableWeights={}){
+ // All eight sources enter the same hourly field pool after independent freshness checks.
+ // Historical weights override the equal-source median only when the evidence gate passes.
+ const sourceRows={...modelRows,...externalRainRows};
+ const names=Object.keys(sourceRows);
+ const times=[...new Set(names.flatMap(name=>(sourceRows[name]||[]).map(row=>row.time)))].filter(time=>/^\d{2}:\d{2}$/.test(time)).sort();
  return times.map(time=>{
-  const pairs=names.map(n=>({name:n,row:modelRows[n].find(x=>x.time===time)})).filter(x=>x.row);
-  const rainPairs=pairs.concat(Object.entries(externalRainRows).map(([name,rows])=>({name,row:rows.find(x=>x.time===time)})).filter(x=>x.row));
-  const rs=pairs.map(x=>x.row),get=k=>median(rs.map(x=>x[k])),codes=rs.map(x=>x.code).filter(x=>x!==null);
+  const pairs=names.map(name=>({name,row:(sourceRows[name]||[]).find(x=>x.time===time)}))
+   .filter(x=>x.row&&x.row.available!==false);
+  const rs=pairs.map(x=>x.row),get=key=>median(rs.map(x=>x[key]));
+  const codes=rs.map(x=>x.code).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v)));
   let code=null;
   if(codes.length){const counts={};codes.forEach(v=>counts[v]=(counts[v]||0)+1);code=Number(Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]);}
-  const amounts=rainPairs.map(x=>x.row.mm).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
-  const weightedAmount=weightedRainValue(rainPairs,amountWeights,"mm");
-  const weightedProbability=weightedRainValue(rainPairs,probabilityWeights,"rain",1);
-  return {time,available:rs.length>0,temp:get('temp'),feel:get('feel'),rain:weightedProbability===null?get('rain'):weightedProbability,mm:weightedAmount===null?get('mm'):weightedAmount,weightingApplied:weightedAmount!==null,probabilityWeightingApplied:weightedProbability!==null,code,wind:get('wind'),gust:get('gust'),dir:circularMean(rs.map(x=>x.dir)),rh:get('rh'),cloud:get('cloud'),uv:get('uv'),modelCount:rs.length,spreads:{rain:null,mmMin:amounts.length?Math.min(...amounts):undefined,mmMax:amounts.length?Math.max(...amounts):undefined,temp:spread(rs.map(x=>x.temp)),gust:spread(rs.map(x=>x.gust))}};
+  const amounts=rs.map(x=>x.mm).filter(v=>hasNumericValue(v)).map(Number);
+  const weightedAmount=weightedRainValue(pairs,amountWeights,"mm");
+  const weightedProbability=weightedRainValue(pairs,probabilityWeights,"rain");
+  const weightedTemp=weightedRainValue(pairs,variableWeights.temperature_c,"temp");
+  const weightedWind=weightedRainValue(pairs,variableWeights.wind_speed_kmh,"wind");
+  const weightedGust=weightedRainValue(pairs,variableWeights.wind_gust_kmh,"gust");
+  const weightedHumidity=weightedRainValue(pairs,variableWeights.relative_humidity_pct,"rh");
+  return {
+   time,available:rs.length>0,
+   temp:weightedTemp===null?get("temp"):weightedTemp,
+   feel:get("feel"),
+   rain:weightedProbability===null?get("rain"):weightedProbability,
+   mm:weightedAmount===null?get("mm"):weightedAmount,
+   weightingApplied:weightedAmount!==null,probabilityWeightingApplied:weightedProbability!==null,
+   code,wind:weightedWind===null?get("wind"):weightedWind,
+   gust:weightedGust===null?get("gust"):weightedGust,
+   dir:circularMean(rs.map(x=>x.dir)),
+   rh:weightedHumidity===null?get("rh"):weightedHumidity,
+   cloud:get("cloud"),uv:get("uv"),modelCount:rs.length,sourceCount:rs.length,
+   spreads:{rain:null,mmMin:amounts.length?Math.min(...amounts):undefined,mmMax:amounts.length?Math.max(...amounts):undefined,temp:spread(rs.map(x=>x.temp)),gust:spread(rs.map(x=>x.gust))}
+  };
  });
 }
 
@@ -2615,6 +2640,10 @@ async function loadV2ProviderRows(provider,courseName,date){
   })().catch(e=>{v2ProviderCourseCache.delete(key);throw e;}));
  }
  const loaded=await v2ProviderCourseCache.get(key);
+ const generatedAt=loaded.index?.generated_at,generatedMs=Date.parse(generatedAt||"");
+ if(!Number.isFinite(generatedMs))throw Error(provider+" 快取缺少有效更新時間");
+ const ageHours=(Date.now()-generatedMs)/3600000;
+ if(ageHours < -0.083 || ageHours > 36)throw Error(provider+" 快取已過期或更新時間異常（"+ageHours.toFixed(1)+" 小時）");
  const hours=loaded.course?.[date]?.providers?.[provider]?.hourly||[];
  const toCode=x=>{
   const t=String(x||"").toLowerCase();
@@ -2628,14 +2657,17 @@ async function loadV2ProviderRows(provider,courseName,date){
   return null;
  };
  const rows=hours.filter(x=>{
-  const stamp=String(x.time||"");
-  return stamp.slice(0,10)===date&&Number(stamp.slice(11,13))>=6&&Number(stamp.slice(11,13))<=18;
+  const stamp=String(x.time||""),hour=Number(stamp.slice(11,13));
+  // Visual Crossing precipitation is timestamped at the start of its hourly period;
+  // shift its rain row one hour forward to match the 06:00-18:00 verification convention.
+  return stamp.slice(0,10)===date&&(provider==="Visual Crossing"?(hour>=5&&hour<=17):(hour>=6&&hour<=18));
  }).map(x=>({
-  time:String(x.time).slice(11,16),temp:x.temperature_2m??null,feel:x.apparent_temperature??null,
+  time:provider==="Visual Crossing"?String(Number(String(x.time).slice(11,13))+1).padStart(2,"0")+":00":String(x.time).slice(11,16),temp:x.temperature_2m??null,feel:x.apparent_temperature??null,
   mm:x.precipitation??null,rain:x.precipitation_probability??null,
   wind:x.wind_speed_10m??null,gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,
   rh:x.relative_humidity_2m??null,cloud:x.cloud_cover??null,uv:x.uv_index??null,
-  code:toCode(x.conditions||x.icon||x.symbol),available:true
+  code:toCode(x.conditions||x.icon||x.symbol),
+  available:hasNumericValue(x.temperature_2m)&&hasNumericValue(x.precipitation)&&hasNumericValue(x.wind_speed_10m)
  })).filter(x=>/^\d{2}:\d{2}$/.test(x.time));
  return {rows,generatedAt:loaded.index.generated_at,horizon:loaded.index.hourly_horizon||loaded.index.forecast_horizon||""};
 }
@@ -2652,7 +2684,8 @@ async function loadVisualCrossingRainRows(courseName,date){
   time:String(Number(String(x.time||"").slice(11,13))+1).padStart(2,"0")+":00",mm:x.precipitation??null,rain:x.precipitation_probability??null,
   temp:x.temperature_2m??null,feel:x.apparent_temperature??null,wind:x.wind_speed_10m??null,
   gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,rh:x.relative_humidity_2m??null,
-  cloud:x.cloud_cover??null,uv:x.uv_index??null,code:null,available:true
+  cloud:x.cloud_cover??null,uv:x.uv_index??null,code:null,
+  available:hasNumericValue(x.temperature_2m)&&hasNumericValue(x.precipitation)&&hasNumericValue(x.wind_speed_10m)
  }));
 }
 let verificationWeightsPromise=null;
@@ -2817,8 +2850,8 @@ function cachedCourseModels(cache,courseName,date){
  const source=entry?.dates?.[date]?.modelRows||{},out={};
  for(const [label,rows] of Object.entries(source)){
   if(!Array.isArray(rows))continue;
-  const usable=rows.filter(x=>x&&/^\d{2}:\d{2}$/.test(x.time)&&Number(x.time.slice(0,2))>=6&&Number(x.time.slice(0,2))<=18);
-  if(usable.length)out[label]=usable.map(x=>({...x,available:true,rain:x.rain??null}));
+  const usable=rows.filter(x=>x&&/^\d{2}:\d{2}$/.test(x.time)&&Number(x.time.slice(0,2))>=6&&Number(x.time.slice(0,2))<=18&&["temp","feel","mm","wind","dir","rh","code"].every(k=>hasNumericValue(x[k])));
+  if(usable.length>=9)out[label]=usable.map(x=>({...x,available:true,rain:x.rain??null}));
  }
  return out;
 }
@@ -2852,8 +2885,8 @@ function dailyWx(code){
  if([71,73,75,77,85,86].includes(n))return {icon:dailyWeatherIcon("cloud"),desc:"陰／多雲"};
  return {icon:dailyWeatherIcon("cloud"),desc:"陰／多雲"};
 }
-async function fetchDailyForecast(lat,lon){
- const key=Number(lat).toFixed(4)+","+Number(lon).toFixed(4),cached=dailyForecastCache.get(key);
+async function fetchDailyForecast(lat,lon,courseName=""){
+ const key=Number(lat).toFixed(4)+","+Number(lon).toFixed(4)+"|"+String(courseName||""),cached=dailyForecastCache.get(key);
  if(cached&&Date.now()-cached.at<20*60*1000)return cached.rows;
  // 每個模式先計算台灣時間06:00–18:00白天統計，再整合六模式中位數。
  const hourlyFields="temperature_2m,apparent_temperature,precipitation,precipitation_probability,weather_code,wind_speed_10m,wind_gusts_10m";
@@ -2878,23 +2911,71 @@ async function fetchDailyForecast(lat,lon){
   for(const [date,v] of byDate){
    const counts={};v.codes.forEach(n=>counts[n]=(counts[n]||0)+1);
    const code=Object.keys(counts).length?Number(Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]):null;
-   daily[date]={hi:v.temp.length?Math.max(...v.temp):null,lo:v.temp.length?Math.min(...v.temp):null,feel:dailyMedian(v.feel),rain:v.rain.length?v.rain.reduce((a,b)=>a+b,0):null,prob:v.prob.length?Math.max(...v.prob):null,code,wind:dailyMedian(v.wind),gust:v.gust.length?Math.max(...v.gust):null};
+   daily[date]={hi:v.temp.length>=9?Math.max(...v.temp):null,lo:v.temp.length>=9?Math.min(...v.temp):null,feel:v.feel.length>=9?dailyMedian(v.feel):null,rain:v.rain.length>=9?v.rain.reduce((a,b)=>a+b,0):null,prob:v.prob.length>=9?Math.max(...v.prob):null,code:v.codes.length>=9?code:null,wind:v.wind.length>=9?dailyMedian(v.wind):null,gust:v.gust.length>=9?Math.max(...v.gust):null};
   }
   return {name:m[0],daily};
  }));
  const good=results.filter(x=>x.status==="fulfilled").map(x=>x.value);
- if(!good.length)throw Error("六個氣象模型均未能取得白天逐時資料");
+ if(!good.length)throw Error("核心 Open-Meteo 模式均未能取得白天逐時資料");
  const dates=Array.from({length:16},(_,i)=>taiwanYmd(i));
+ const today=taiwanYmd(0);
+ // VC and Foreca daily rows are derived from their independently cached hourly data.
+ // Their actual provider horizons are respected; absent dates remain absent, never zero-filled.
+ const externalResults=await Promise.allSettled(["Visual Crossing","Foreca"].map(async name=>{
+  const dayResults=await Promise.allSettled(dates.map(date=>loadV2ProviderRows(name,courseName,date)));
+  const daily={};
+  dayResults.forEach((result,index)=>{
+   if(result.status!=="fulfilled"||!result.value.rows)return;
+   const rows=result.value.rows.filter(row=>row.available!==false);
+   if(rows.length<9)return;
+   const values=key=>rows.map(row=>row[key]).filter(hasNumericValue).map(Number);
+   const temp=values("temp"),feel=values("feel"),rain=values("mm"),prob=values("rain"),wind=values("wind"),gust=values("gust");
+   const codes=values("code"),counts={};codes.forEach(code=>counts[code]=(counts[code]||0)+1);
+   const code=codes.length>=9&&Object.keys(counts).length?Number(Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]):null;
+   daily[dates[index]]={
+    hi:temp.length>=9?Math.max(...temp):null,lo:temp.length>=9?Math.min(...temp):null,
+    feel:feel.length>=9?dailyMedian(feel):null,rain:rain.length>=9?rain.reduce((a,b)=>a+b,0):null,
+    prob:prob.length>=9?Math.max(...prob):null,code,
+    wind:wind.length>=9?dailyMedian(wind):null,gust:gust.length>=9?Math.max(...gust):null
+   };
+  });
+  return {name,daily};
+ }));
+ const externalGood=externalResults.filter(x=>x.status==="fulfilled").map(x=>x.value);
+ const weightDoc=await loadVerificationWeights();
  const rows=dates.map(date=>{
   const vals={hi:[],lo:[],feel:[],rain:[],prob:[],codes:[],wind:[],gust:[]};
-  for(const model of good){
-   const d=model.daily[date];if(!d)continue;
+  const pairs=good.concat(externalGood).map(source=>({name:source.name,row:source.daily[date]})).filter(x=>x.row);
+  for(const pair of pairs){
+   const d=pair.row;
    for(const k of ["hi","lo","feel","rain","prob","wind","gust"]){const v=d[k];if(v!==null&&Number.isFinite(Number(v)))vals[k].push(Number(v));}
    if(d.code!==null)vals.codes.push(d.code);
   }
   const counts={};vals.codes.forEach(n=>counts[n]=(counts[n]||0)+1);
   const code=Object.keys(counts).length?Number(Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]):null;
-  return {date,hi:dailyMedian(vals.hi),lo:dailyMedian(vals.lo),feel:dailyMedian(vals.feel),rain:dailyMedian(vals.rain),prob:dailyMedian(vals.prob),code,wind:dailyMedian(vals.wind),gust:dailyMedian(vals.gust),modelCount:vals.hi.length,probModelCount:vals.prob.length};
+  const leadDays=Math.round((new Date(date+"T00:00:00+08:00")-new Date(today+"T00:00:00+08:00"))/86400000);
+  const leadKey=String(leadDays);
+  const hasThreeSources=weights=>weights&&Object.keys(weights).filter(name=>pairs.some(pair=>pair.name===name)).length>=3;
+  const courseWeights=variable=>weightDoc?.daily_variables?.[variable]?.by_course?.[courseName]?.[leadKey];
+  const globalWeights=variable=>weightDoc?.daily_variables?.[variable]?.lead_days?.[leadKey];
+  const selectVariableWeights=variable=>{
+   const local=courseWeights(variable),global=globalWeights(variable);
+   return hasThreeSources(local)?local:(hasThreeSources(global)?global:null);
+  };
+  const dailyRain=weightDoc?.daily_variables?.rain_mm;
+  const localRain=dailyRain?.by_course?.[courseName]?.[leadKey];
+  const globalRain=dailyRain?.lead_days?.[leadKey];
+  const amountWeights=hasThreeSources(localRain?.amount_weights)?localRain.amount_weights:globalRain?.amount_weights;
+  const probabilityWeights=hasThreeSources(localRain?.probability_weights)?localRain.probability_weights:globalRain?.probability_weights;
+  const tempHighWeights=selectVariableWeights("temperature_high_c");
+  const tempLowWeights=selectVariableWeights("temperature_low_c");
+  const windWeights=selectVariableWeights("wind_speed_kmh");
+  const gustWeights=selectVariableWeights("wind_gust_kmh");
+  const weighted=(weights,key)=>weightedRainValue(pairs,weights,key);
+  const hi=weighted(tempHighWeights,"hi"),lo=weighted(tempLowWeights,"lo");
+  const rain=weighted(amountWeights,"rain"),prob=weighted(probabilityWeights,"prob");
+  const wind=weighted(windWeights,"wind"),gust=weighted(gustWeights,"gust");
+  return {date,hi:hi===null?dailyMedian(vals.hi):hi,lo:lo===null?dailyMedian(vals.lo):lo,feel:dailyMedian(vals.feel),rain:rain===null?dailyMedian(vals.rain):rain,prob:prob===null?dailyMedian(vals.prob):prob,code,wind:wind===null?dailyMedian(vals.wind):wind,gust:gust===null?dailyMedian(vals.gust):gust,modelCount:vals.hi.length,probModelCount:vals.prob.length};
  });
  dailyForecastCache.set(key,{at:Date.now(),rows});return rows;
 }
@@ -2934,12 +3015,12 @@ function renderDailyForecast(rows,courseName){
  const weather=displayRows.map(r=>{const w=dailyWx(r.code),selected=selectedDailyDate===r.date;return '<div class="daily-weather-cell'+(selected?' is-selected':'')+'"><div class="daily-icon">'+w.icon+'</div><div class="daily-desc">'+w.desc+'</div></div>';}).join("");
  const rain=displayRows.map(r=>{const selected=selectedDailyDate===r.date;return '<div class="daily-rain-cell'+(selected?' is-selected':'')+'"><small>降雨機率</small><div class="rain-prob">'+(r.prob===null?"—":Math.round(r.prob)+"%")+'</div><small>累積雨量</small><div class="rain-mm">'+(r.rain===null?"—":Number(r.rain).toFixed(1))+'</div><small>mm</small></div>';}).join("");
  const dayBands=displayRows.map((r,i)=>'<rect x="'+(i*col)+'" y="0" width="'+col+'" height="'+chartH+'" fill="'+(selectedDailyDate===r.date?"#b8def4":i%2===0?"#f3f6f9":"#d5e2ed")+'" fill-opacity="'+(selectedDailyDate===r.date?"0.95":"0.72")+'"/>'+(selectedDailyDate===r.date?'<rect x="'+(i*col+1)+'" y="1" width="'+(col-2)+'" height="'+(chartH-2)+'" fill="none" stroke="#1682bd" stroke-width="2"/>':"")).join("");target.innerHTML='<div class="daily-grid">'+dates+'</div><svg class="daily-temp-chart" width="'+chartWidth+'" height="'+chartH+'" viewBox="0 0 '+chartWidth+' '+chartH+'" role="img" aria-label="僅顯示前16天最高溫、最低溫與體感溫度曲線"><defs><clipPath id="dailyTempCurveClip"><rect x="0" y="0" width="'+chartWidth+'" height="'+chartH+'"/></clipPath></defs><g clip-path="url(#dailyTempCurveClip)">'+dayBands+grid+paths+points+'</g></svg><div class="daily-grid">'+weather+'</div><div class="daily-grid">'+rain+'</div>';
- const count=Math.max(...rows.map(x=>x.modelCount||0));if(heading)heading.textContent="⓪ 16天白天高爾夫天氣預報｜"+(courseName||"已選球場");if(status)status.textContent="白天逐日預報｜每日06:00–18:00｜各模型先計算白天逐時統計，再以可用模型中位數整合；顯示白天最高／最低溫、平均體感、降雨機率及累積雨量。可用模型數："+count+"；降雨機率可用模型數依日期而異。";if(dailyScroll)syncDailyForecastToSelectedDate();
+ const counts=rows.map(x=>Number(x.modelCount)||0),probCounts=rows.map(x=>Number(x.probModelCount)||0),maxCount=Math.max(...counts),minCount=Math.min(...counts),maxProbCount=Math.max(...probCounts),minProbCount=Math.min(...probCounts),lowSourceDates=rows.filter(x=>(Number(x.modelCount)||0)<3).map(x=>x.date.slice(5)).join("、");if(heading)heading.textContent="⓪ 16天白天高爾夫天氣預報｜"+(courseName||"已選球場");if(status)status.textContent="白天逐日預報｜每日06:00–18:00｜各來源先計算白天逐時統計，再以有效來源中位數或通過驗證的變數權重整合；顯示白天最高／最低溫、平均體感、降雨機率及累積雨量。氣溫有效來源數："+maxCount+"–"+minCount+"；降雨機率來源數："+maxProbCount+"–"+minProbCount+"；"+(lowSourceDates?"低於3個氣溫來源的日期："+lowSourceDates+"。":"所有日期至少有3個氣溫來源。")+"各來源依實際預報天數參與。";if(dailyScroll)syncDailyForecastToSelectedDate();
 }
-async function loadAndRenderDailyForecast(p){const status=$("dailyForecastStatus");if(status)status.textContent="正在取得六模型16天逐日資料…";try{const rows=await fetchDailyForecast(p.lat,p.lon);renderDailyForecast(rows,p.name);}catch(e){const target=$("dailyForecastInner");if(target)target.innerHTML='<div class="daily-forecast-placeholder">逐日預報暫時無法取得：'+esc(e.message)+'</div>';if(status)status.textContent="逐日預報載入失敗；原有逐時預報不受影響。";}}
+async function loadAndRenderDailyForecast(p){const status=$("dailyForecastStatus");if(status)status.textContent="正在取得八來源16天逐日資料（各來源依實際預報天數參與）…";try{const rows=await fetchDailyForecast(p.lat,p.lon,p.name);renderDailyForecast(rows,p.name);}catch(e){const target=$("dailyForecastInner");if(target)target.innerHTML='<div class="daily-forecast-placeholder">逐日預報暫時無法取得：'+esc(e.message)+'</div>';if(status)status.textContent="逐日預報載入失敗；原有逐時預報不受影響。";}}
 async function loadForecast(p,date,forceRefresh=false){
  if(!date)throw Error("請先選擇預報日期。");
- active={lat:Number(p.lat),lon:Number(p.lon),name:p.name,date,rows:[],modelRows:{}};
+ active={lat:Number(p.lat),lon:Number(p.lon),name:p.name,date,rows:[],modelRows:{},externalProviderRows:{}};
  window.dispatchEvent(new Event("golf-course-context-updated"));
  updateWeatherDateHeadings(new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Taipei"}),date);
  $("locname").textContent=p.name;
@@ -3016,7 +3097,8 @@ async function loadForecast(p,date,forceRefresh=false){
   else{const detail="快取、六組模式及 Best Match 均無法提供資料："+modelErrors.join("｜")+"；Best Match："+(fallback.error?.message||"未知錯誤");const box=$("apiDiagnosticsText");if(box)box.textContent="球場："+p.name+"\n日期："+date+"\n\n"+detail;throw Error(detail);}
  }
 
- // V2：讀取 Visual Crossing 與 Foreca 獨立逐時快取，與六個 Open-Meteo 模式共同整合。
+ // V2：讀取 Visual Crossing 與 Foreca 獨立逐時快取；通過各自新鮮度檢查後，納入八來源逐欄位融合。
+ // 歷史權重只套用於已達樣本門檻的變數；即時有效來源不足三個時，一律回退可用來源中位數。
  const providerResults=await Promise.allSettled([
   loadV2ProviderRows("Visual Crossing",p.name,date),
   loadV2ProviderRows("Foreca",p.name,date)
@@ -3025,13 +3107,13 @@ async function loadForecast(p,date,forceRefresh=false){
  ["Visual Crossing","Foreca"].forEach((label,i)=>{
   const r=providerResults[i];
   if(r.status==="fulfilled"){
-   const rows=r.value.rows||[];
-   if(rows.length)active.modelRows[label]=rows;
-   active.v2ProviderStatus[label]={available:rows.length>0,complete:rows.length>=13,count:rows.length,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
+   const rows=(r.value.rows||[]).filter(row=>row.available!==false);
+   if(rows.length)active.externalProviderRows[label]=rows;
+   active.v2ProviderStatus[label]={available:rows.length>0,usable:rows.length>=9,complete:rows.length>=13,count:rows.length,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
   }else active.v2ProviderStatus[label]={available:false,complete:false,count:0,error:r.reason?.message||String(r.reason)};
  });
  const openMeteoCount=Object.keys(active.modelRows).filter(name=>modelDefs.some(m=>m[0]===name)).length;
- const externalCompleteCount=["Visual Crossing","Foreca"].filter(name=>active.v2ProviderStatus[name]?.complete).length;
+ const externalCompleteCount=["Visual Crossing","Foreca"].filter(name=>active.v2ProviderStatus[name]?.usable).length;
  active.v2SourceCount=openMeteoCount+externalCompleteCount;
  active.v2SourceLabel=active.v2SourceCount+"/8 來源";
  names=Object.keys(active.modelRows);
@@ -3053,34 +3135,45 @@ async function loadForecast(p,date,forceRefresh=false){
  $("status").textContent="預報完成｜"+active.v2SourceLabel+(cacheAgeMinutes!==null?"｜快取 "+Math.floor(cacheAgeMinutes/60)+" 小時":"");$("status").style.display="none";
  const diagLines=["球場："+p.name,"座標："+p.lat+", "+p.lon,"日期："+date,"主要資料來源："+forecastSource,"快取更新時間："+(cacheGeneratedAt||"非快取資料"),"快取年齡："+(cacheAgeMinutes===null?"—":Math.floor(cacheAgeMinutes/60)+"小時"+Math.floor(cacheAgeMinutes%60)+"分"),"快取狀態："+(cacheNotice||"正常（3小時內）"),"成功模型："+names.join("、"),"快取／API備註："+(modelErrors.length?modelErrors.join("\n"):"無")];
  const diagBox=$("apiDiagnosticsText");if(diagBox)diagBox.textContent=diagLines.join("\n");
-let amountWeights=null,probabilityWeights=null,weightingLabel="等權中位數（歷史資料累積中）";
+let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel="等權中位數（歷史資料累積中）";
  const localToday=new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Taipei"});
  const leadDays=Math.round((new Date(date+"T00:00:00+08:00")-new Date(localToday+"T00:00:00+08:00"))/86400000);
- if(leadDays>=1&&leadDays<=14){
+ if(leadDays>=1&&leadDays<=16){
   try{
    const weightDoc=await loadVerificationWeights(),lead=weightDoc?.lead_days?.[String(leadDays)];
    const courseWeights=weightDoc?.by_course?.[p.name]?.[String(leadDays)];
    const globalAmountWeights=lead?.amount_weights||{};
-   const amountCandidate=courseWeights?{...globalAmountWeights,...courseWeights}:globalAmountWeights;
+   const hasRainSources=weights=>weights&&Object.keys(weights).filter(k=>active.modelRows[k]||active.externalProviderRows?.[k]).length>=3;
+   const hasWeatherSources=weights=>weights&&Object.keys(weights).filter(k=>active.modelRows[k]||active.externalProviderRows?.[k]).length>=3;
+   let usedCourseRainWeights=false;
+   if(hasRainSources(courseWeights)){amountWeights=courseWeights;usedCourseRainWeights=true;}
+   else if(hasRainSources(globalAmountWeights))amountWeights=globalAmountWeights;
    const probabilityCandidate=lead?.probability_weights;
-   if(Object.keys(amountCandidate).filter(k=>active.modelRows[k]||k==="Visual Crossing").length>=3)amountWeights=amountCandidate;
-   if(probabilityCandidate&&Object.keys(probabilityCandidate).filter(k=>active.modelRows[k]||k==="Visual Crossing").length>=3)probabilityWeights=probabilityCandidate;
+   if(hasRainSources(probabilityCandidate))probabilityWeights=probabilityCandidate;
+   const variableNames=["temperature_c","wind_speed_kmh","wind_gust_kmh","relative_humidity_pct"];
+   variableNames.forEach(variable=>{
+    const block=weightDoc?.variables?.[variable];
+    const local=block?.by_course?.[p.name]?.[String(leadDays)];
+    const global=block?.lead_days?.[String(leadDays)];
+    const candidate=hasWeatherSources(local)?local:global;
+    if(hasWeatherSources(candidate))variableWeights[variable]=candidate;
+   });
    if(amountWeights||probabilityWeights){
-    const mode=courseWeights&&amountWeights?"逐球場雨量權重":"全台回測權重";
+    const mode=usedCourseRainWeights?"逐球場雨量權重":"全台回測權重";
     weightingLabel=mode+"（"+leadDays+"天）";
     if(probabilityWeights)weightingLabel+="＋降雨機率校準";
    }
   }catch(e){}
  }
- let externalRainRows={};
- if(!active.modelRows["Visual Crossing"]&&(Number(amountWeights?.["Visual Crossing"]||0)>0||Number(probabilityWeights?.["Visual Crossing"]||0)>0)){
+ let externalRainRows={...(active.externalProviderRows||{})};
+ if(!externalRainRows["Visual Crossing"]&&(Number(amountWeights?.["Visual Crossing"]||0)>0||Number(probabilityWeights?.["Visual Crossing"]||0)>0)){
   try{
-   const vcRows=await loadVisualCrossingRainRows(p.name,date);
-   if(vcRows.length){externalRainRows["Visual Crossing"]=vcRows;weightingLabel+="＋Visual Crossing";}
-   else weightingLabel+="（Visual Crossing該日資料缺漏）";
+   const vcRows=(await loadVisualCrossingRainRows(p.name,date)).filter(row=>row.available!==false);
+   if(vcRows.length>=9){externalRainRows["Visual Crossing"]=vcRows;weightingLabel+="＋Visual Crossing";}
+   else weightingLabel+="（Visual Crossing該日有效逐時資料不足）";
   }catch(e){weightingLabel+="（Visual Crossing暫缺，使用可用模式權重）";}
  }
- let base=consensusRows(active.modelRows,amountWeights,probabilityWeights,externalRainRows);
+ let base=consensusRows(active.modelRows,amountWeights,probabilityWeights,externalRainRows,variableWeights);
  if(probabilityWeights&&!base.some(x=>x.probabilityWeightingApplied))weightingLabel+="（本次機率採系集資料，尚未套用來源機率權重）";
  if(!base.length)throw Error("所選日期沒有06:00–18:00逐時資料。");
  let rainProbInfo;const cachedRain=base.some(x=>x.rain!==null&&x.rain!==undefined);if(cachedRain){rainProbInfo={source:'既有模式快取',detail:'降雨機率採有提供欄位的模型資料；有歷史 Brier 權重時採加權融合，否則使用既有系集／模式機率；AIFS 不提供原生降雨機率'};}else if(staleCacheInUse){rainProbInfo={source:'背景更新中',detail:'舊快取未包含降雨機率；目前先顯示其他預報欄位，降雨機率待即時更新完成後補入'};base=base.map(x=>({...x,rain:null}));}else{try{rainProbInfo=await getRainProbability(p.lat,p.lon,date);base=base.map(x=>({...x,rain:rainProbInfo.rows[x.time]?.prob??null,rainMembers:rainProbInfo.rows[x.time]?.members??null}));}catch(e){rainProbInfo={source:'不可用',detail:'降雨機率服務未回傳資料：'+e.message};base=base.map(x=>({...x,rain:null}));}}
@@ -3091,7 +3184,7 @@ let amountWeights=null,probabilityWeights=null,weightingLabel="等權中位數�
  $("metrics").innerHTML=[["最高降雨機率",fmt(mx("rain"),0)+"%"],["06–18時預報累積雨量",fmt(valid.reduce((z,x)=>z+(x.mm||0),0))+" mm"],["平均氣溫",fmt(avg("temp"))+" °C"],["平均體感溫度",fmt(avg("feel"))+" °C"],["平均風速",fmt(avg("wind"))+" km/h"],["最大陣風",fmt(mx("gust"))+" km/h"]].map(([a,b])=>`<div class="metric"><small>${a}</small><strong class="${a==='平均體感溫度'?'feel-temp':''}">${b}</strong></div>`).join("");
  const rainTotal=valid.reduce((z,x)=>z+(x.mm||0),0),wet=valid.filter(x=>(x.mm||0)>0.1).sort((a,b)=>(b.mm||0)-(a.mm||0))[0],four=valid.map((x,i)=>({start:x.time,total:valid.slice(i,i+4).reduce((z,y)=>z+(y.mm||0),0)})).filter(x=>valid.findIndex(y=>y.time===x.start)+3<valid.length).sort((a,b)=>b.total-a.total)[0];
  $("rainMetrics").innerHTML=[["06–18時最高降雨機率",fmt(mx("rain"),0)+"%"],["06–18時累積雨量",fmt(rainTotal)+" mm"],["雨量最大小時",wet?wet.time+"｜"+fmt(wet.mm)+" mm":"—"],["最大連續4小時雨量",four?four.start+"起｜"+fmt(four.total)+" mm":"—"],["機率資料來源",rainProbInfo.source]].map(([a,b])=>`<div class="metric"><small>${a}</small><strong style="font-size:18px">${b}</strong></div>`).join("");
- $("rainMethodStatus").textContent=rainProbInfo.detail+`。雨量為六模型可用欄位逐時融合；${weightingLabel}；每小時同時呈現模型範圍，累積雨量為06:00–18:00逐時合計。`;
+ $("rainMethodStatus").textContent=rainProbInfo.detail+`。雨量與其他天氣欄位均納入有效的八來源資料；有足夠歷史驗證時採變數專屬權重，否則使用可用來源中位數；${weightingLabel}；每小時同時呈現來源範圍，累積雨量為06:00–18:00逐時合計。`;
  renderSelectedHourlySections(base);
  const chartTimes=base.map(x=>x.time);
  chart("windChart",[base.map(x=>x.wind),base.map(x=>x.gust)],Math.max(30,mx("gust")||30),["#1769aa","#d97706"],chartTimes," km/h");

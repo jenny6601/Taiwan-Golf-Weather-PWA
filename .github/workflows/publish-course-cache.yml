@@ -3,12 +3,13 @@ name: Publish per-course forecast cache
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, fix/forecast-source-isolation-20261128]
     paths:
       - '.github/workflows/publish-course-cache.yml'
       - 'scripts/split_forecast_cache.py'
+      - 'scripts/push_cache_snapshot.py'
   schedule:
-    - cron: "40 * * * *"
+    - cron: "15 * * * *"
 
 permissions:
   contents: write
@@ -48,6 +49,7 @@ jobs:
           CACHE_OUT: ${{ runner.temp }}/course-cache
         run: |
           git config user.name "github-actions[bot]"
+          cp scripts/push_cache_snapshot.py "$RUNNER_TEMP/push_cache_snapshot.py"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout --orphan course-cache
           git rm -rf . >/dev/null 2>&1 || true
@@ -55,4 +57,4 @@ jobs:
           cp -R "$CACHE_OUT/." .
           git add -A
           git commit -m "Publish validated per-course forecast cache"
-          git push origin HEAD:refs/heads/course-cache --force
+          python "$RUNNER_TEMP/push_cache_snapshot.py" course-cache
