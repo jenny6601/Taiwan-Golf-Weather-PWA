@@ -1,9 +1,18 @@
 {
-  "schema_version": 1,
-  "generated_at": "2026-11-28T08:46:02.482942+08:00",
-  "status": "active",
-  "method": "inverse-error with equal-prior shrinkage and 0.35 maximum source weight",
-  "verification_source": "CWA rainfall observations",
+  "schema_version": 3,
+  "generated_at": "2026-11-29T11:38:57.222775+08:00",
+  "status": "warming_up",
+  "method": "Hourly and daily rainfall: balanced dry/wet inverse-error with wet-event and vintage gates. Hourly and daily core temperature/wind/gust/humidity: inverse-MAE weights with vintage gates. Equal-prior shrinkage and 0.35 maximum source weight.",
+  "minimum_evaluated_vintages": 20,
+  "minimum_global_wet_samples": 20,
+  "minimum_course_wet_samples": 10,
+  "minimum_course_vintages": 10,
+  "minimum_global_variable_samples": 200,
+  "minimum_global_variable_vintages": 20,
+  "minimum_course_variable_samples": 100,
+  "minimum_course_variable_vintages": 10,
+  "minimum_daily_course_samples": 30,
+  "verification_source": "CWA rainfall and hourly weather observations",
   "lead_days": {
     "1": {
       "sample_count_by_source": {
@@ -16,18 +25,18 @@
         "Visual Crossing": 228,
         "Foreca": 171
       },
-      "amount_weights": {
-        "ECMWF IFS": 0.14227,
-        "NOAA GFS": 0.13852,
-        "DWD ICON": 0.14925,
-        "JMA GSM": 0.14925,
-        "Canada GEM": 0.14928,
-        "ECMWF AIFS": 0.13443,
-        "Visual Crossing": 0.13701
-      },
+      "amount_weights": null,
       "probability_weights": null,
-      "weighting_active": true,
-      "amount_weighting_active": true,
+      "weighting_active": false,
+      "amount_weighting_active": false,
+      "probability_weighting_active": false
+    },
+    "2": {
+      "sample_count_by_source": {},
+      "amount_weights": null,
+      "probability_weights": null,
+      "weighting_active": false,
+      "amount_weighting_active": false,
       "probability_weighting_active": false
     },
     "3": {
@@ -41,6 +50,14 @@
         "Visual Crossing": 171,
         "Foreca": 57
       },
+      "amount_weights": null,
+      "probability_weights": null,
+      "weighting_active": false,
+      "amount_weighting_active": false,
+      "probability_weighting_active": false
+    },
+    "4": {
+      "sample_count_by_source": {},
       "amount_weights": null,
       "probability_weights": null,
       "weighting_active": false,
@@ -64,7 +81,31 @@
       "amount_weighting_active": false,
       "probability_weighting_active": false
     },
+    "6": {
+      "sample_count_by_source": {},
+      "amount_weights": null,
+      "probability_weights": null,
+      "weighting_active": false,
+      "amount_weighting_active": false,
+      "probability_weighting_active": false
+    },
     "7": {
+      "sample_count_by_source": {},
+      "amount_weights": null,
+      "probability_weights": null,
+      "weighting_active": false,
+      "amount_weighting_active": false,
+      "probability_weighting_active": false
+    },
+    "8": {
+      "sample_count_by_source": {},
+      "amount_weights": null,
+      "probability_weights": null,
+      "weighting_active": false,
+      "amount_weighting_active": false,
+      "probability_weighting_active": false
+    },
+    "9": {
       "sample_count_by_source": {},
       "amount_weights": null,
       "probability_weights": null,
@@ -80,7 +121,47 @@
       "amount_weighting_active": false,
       "probability_weighting_active": false
     },
+    "11": {
+      "sample_count_by_source": {},
+      "amount_weights": null,
+      "probability_weights": null,
+      "weighting_active": false,
+      "amount_weighting_active": false,
+      "probability_weighting_active": false
+    },
+    "12": {
+      "sample_count_by_source": {},
+      "amount_weights": null,
+      "probability_weights": null,
+      "weighting_active": false,
+      "amount_weighting_active": false,
+      "probability_weighting_active": false
+    },
+    "13": {
+      "sample_count_by_source": {},
+      "amount_weights": null,
+      "probability_weights": null,
+      "weighting_active": false,
+      "amount_weighting_active": false,
+      "probability_weighting_active": false
+    },
     "14": {
+      "sample_count_by_source": {},
+      "amount_weights": null,
+      "probability_weights": null,
+      "weighting_active": false,
+      "amount_weighting_active": false,
+      "probability_weighting_active": false
+    },
+    "15": {
+      "sample_count_by_source": {},
+      "amount_weights": null,
+      "probability_weights": null,
+      "weighting_active": false,
+      "amount_weighting_active": false,
+      "probability_weighting_active": false
+    },
+    "16": {
       "sample_count_by_source": {},
       "amount_weights": null,
       "probability_weights": null,
@@ -89,5 +170,267 @@
       "probability_weighting_active": false
     }
   },
-  "by_course": {}
+  "by_course": {},
+  "variables": {
+    "temperature_c": {
+      "lead_days": {
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null,
+        "5": null,
+        "6": null,
+        "7": null,
+        "8": null,
+        "9": null,
+        "10": null,
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": null,
+        "16": null
+      },
+      "by_course": {}
+    },
+    "wind_speed_kmh": {
+      "lead_days": {
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null,
+        "5": null,
+        "6": null,
+        "7": null,
+        "8": null,
+        "9": null,
+        "10": null,
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": null,
+        "16": null
+      },
+      "by_course": {}
+    },
+    "wind_gust_kmh": {
+      "lead_days": {
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null,
+        "5": null,
+        "6": null,
+        "7": null,
+        "8": null,
+        "9": null,
+        "10": null,
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": null,
+        "16": null
+      },
+      "by_course": {}
+    },
+    "relative_humidity_pct": {
+      "lead_days": {
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null,
+        "5": null,
+        "6": null,
+        "7": null,
+        "8": null,
+        "9": null,
+        "10": null,
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": null,
+        "16": null
+      },
+      "by_course": {}
+    }
+  },
+  "daily_variables": {
+    "temperature_high_c": {
+      "lead_days": {
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null,
+        "5": null,
+        "6": null,
+        "7": null,
+        "8": null,
+        "9": null,
+        "10": null,
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": null,
+        "16": null
+      },
+      "by_course": {}
+    },
+    "temperature_low_c": {
+      "lead_days": {
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null,
+        "5": null,
+        "6": null,
+        "7": null,
+        "8": null,
+        "9": null,
+        "10": null,
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": null,
+        "16": null
+      },
+      "by_course": {}
+    },
+    "wind_speed_kmh": {
+      "lead_days": {
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null,
+        "5": null,
+        "6": null,
+        "7": null,
+        "8": null,
+        "9": null,
+        "10": null,
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": null,
+        "16": null
+      },
+      "by_course": {}
+    },
+    "wind_gust_kmh": {
+      "lead_days": {
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null,
+        "5": null,
+        "6": null,
+        "7": null,
+        "8": null,
+        "9": null,
+        "10": null,
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": null,
+        "16": null
+      },
+      "by_course": {}
+    },
+    "relative_humidity_pct": {
+      "lead_days": {
+        "1": null,
+        "2": null,
+        "3": null,
+        "4": null,
+        "5": null,
+        "6": null,
+        "7": null,
+        "8": null,
+        "9": null,
+        "10": null,
+        "11": null,
+        "12": null,
+        "13": null,
+        "14": null,
+        "15": null,
+        "16": null
+      },
+      "by_course": {}
+    },
+    "rain_mm": {
+      "lead_days": {
+        "1": {
+          "amount_weights": null,
+          "probability_weights": null
+        },
+        "2": {
+          "amount_weights": null,
+          "probability_weights": null
+        },
+        "3": {
+          "amount_weights": null,
+          "probability_weights": null
+        },
+        "4": {
+          "amount_weights": null,
+          "probability_weights": null
+        },
+        "5": {
+          "amount_weights": null,
+          "probability_weights": null
+        },
+        "6": {
+          "amount_weights": null,
+          "probability_weights": null
+        },
+        "7": {
+          "amount_weights": null,
+          "probability_weights": null
+        },
+        "8": {
+          "amount_weights": null,
+          "probability_weights": null
+        },
+        "9": {
+          "amount_weights": null,
+          "probability_weights": null
+        },
+        "10": {
+          "amount_weights": null,
+          "probability_weights": null
+        },
+        "11": {
+          "amount_weights": null,
+          "probability_weights": null
+        },
+        "12": {
+          "amount_weights": null,
+          "probability_weights": null
+        },
+        "13": {
+          "amount_weights": null,
+          "probability_weights": null
+        },
+        "14": {
+          "amount_weights": null,
+          "probability_weights": null
+        },
+        "15": {
+          "amount_weights": null,
+          "probability_weights": null
+        },
+        "16": {
+          "amount_weights": null,
+          "probability_weights": null
+        }
+      },
+      "by_course": {}
+    }
+  }
 }
