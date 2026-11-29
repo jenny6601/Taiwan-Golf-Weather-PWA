@@ -4,6 +4,14 @@ on:
   schedule:
     - cron: "30 * * * *"
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'index.html'
+      - 'scripts/audit_live_sources.py'
+      - 'scripts/audit_16_day_source_coverage.py'
+      - 'scripts/split_forecast_cache.py'
+      - '.github/workflows/live-forecast-data-audit.yml'
 
 permissions:
   contents: read
