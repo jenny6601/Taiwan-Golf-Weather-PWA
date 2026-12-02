@@ -24,6 +24,12 @@ The observation archive has only 1–20 snapshots per day in the inspected perio
 
 Earlier observation files (2026-11-19 through 11-28) contain schema-version-2 snapshots, but the current verifier's expected flattened weather-station fields are not populated/recognized in those archived items: no qualifying station, timestamp, quality, distance, age, or temperature values were found by the current parser. They therefore cannot provide actual-temperature pairs.
 
+
+### Archive workflow execution audit
+The main-branch workflow YAML does contain a 10-minute cron schedule (`5,15,25,35,45,55 * * * *`). However, among the latest 100 repository workflow runs, only four executions were found for `verification-history.yml`; all four were triggered by `push`, with no `schedule` event in that recent run set. The latest run (2026-12-02 12:44 Taiwan time) reported `observation_archive.status=duplicate` and reused an already archived CWA snapshot at 12:41, rather than adding a new observation snapshot.
+
+This is consistent with the sparse observation archive and strongly indicates that the scheduled collector is not currently providing its intended 10-minute capture cadence. It is a workflow execution problem to investigate, not a reason to relax the observation-quality filters.
+
 ## Root-cause assessment
 There are two independent data-coverage blockers:
 
