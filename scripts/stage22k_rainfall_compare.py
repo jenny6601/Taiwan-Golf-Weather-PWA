@@ -66,7 +66,9 @@ def scores(rows, probability_threshold, source_name="FUSED"):
     prob_pairs = [r for r in pairs if r["probability"] is not None]
     brier = sum((r["probability"]/100 - (r["observed_mm"] > .1))**2 for r in prob_pairs)/len(prob_pairs) if prob_pairs else None
     amount_pairs = [r for r in pairs if r["amount_mm"] is not None]
-    errors = [r["amount_mm"] - r["observed_mm"] for r in amount_pairs]\n    wet_amount_pairs = [r for r in amount_pairs if r["observed_mm"] > .1]\n    wet_errors = [r["amount_mm"] - r["observed_mm"] for r in wet_amount_pairs]
+    errors = [r["amount_mm"] - r["observed_mm"] for r in amount_pairs]
+    wet_amount_pairs = [r for r in amount_pairs if r["observed_mm"] > .1]
+    wet_errors = [r["amount_mm"] - r["observed_mm"] for r in wet_amount_pairs]
     hits = misses = false = 0
     timing = []
     for (course, date), g in groups.items():
@@ -88,7 +90,11 @@ def scores(rows, probability_threshold, source_name="FUSED"):
         "amount_n":len(amount_pairs),
         "amount_mae_mm":sum(abs(x) for x in errors)/len(errors) if errors else None,
         "amount_rmse_mm":math.sqrt(sum(x*x for x in errors)/len(errors)) if errors else None,
-        "amount_bias_mm":sum(errors)/len(errors) if errors else None,\n        "wet_amount_n":len(wet_errors),\n        "wet_amount_mae_mm":sum(abs(x) for x in wet_errors)/len(wet_errors) if wet_errors else None,\n        "wet_amount_rmse_mm":math.sqrt(sum(x*x for x in wet_errors)/len(wet_errors)) if wet_errors else None,\n        "wet_amount_bias_mm":sum(wet_errors)/len(wet_errors) if wet_errors else None,
+        "amount_bias_mm":sum(errors)/len(errors) if errors else None,
+        "wet_amount_n":len(wet_errors),
+        "wet_amount_mae_mm":sum(abs(x) for x in wet_errors)/len(wet_errors) if wet_errors else None,
+        "wet_amount_rmse_mm":math.sqrt(sum(x*x for x in wet_errors)/len(wet_errors)) if wet_errors else None,
+        "wet_amount_bias_mm":sum(wet_errors)/len(wet_errors) if wet_errors else None,
         "hits":hits,"misses":misses,"false_alarms":false,
         "pod":hits/(hits+misses) if hits+misses else None,
         "far":false/(hits+false) if hits+false else None,
@@ -114,8 +120,11 @@ def compare(path, probability_threshold):
               "versions":{},"coverage":coverage(rows),"source_scores":{}}
     for version in versions:
         subset=[r for r in rows if r["version"]==version]
-        report["versions"][version] = scores(subset, probability_threshold, "FUSED")\n        source_names=sorted({r["source"] for r in subset if r["source"].upper() not in {"FUSED","PWA","FUSION"}})\n        report["source_scores"][version]={name:scores(subset, probability_threshold, name) for name in source_names}
-    report["threshold_sensitivity"] = {str(t): {v: scores([r for r in rows if r["version"]==v], t, "FUSED") for v in versions} for t in (30.0,50.0,70.0)}\n    if len(versions) != 2:
+        report["versions"][version] = scores(subset, probability_threshold, "FUSED")
+        source_names=sorted({r["source"] for r in subset if r["source"].upper() not in {"FUSED","PWA","FUSION"}})
+        report["source_scores"][version]={name:scores(subset, probability_threshold, name) for name in source_names}
+    report["threshold_sensitivity"] = {str(t): {v: scores([r for r in rows if r["version"]==v], t, "FUSED") for v in versions} for t in (30.0,50.0,70.0)}
+    if len(versions) != 2:
         report["warning"] = "Paired before/after comparison requires exactly two version labels in the same CSV."
     return report
 
