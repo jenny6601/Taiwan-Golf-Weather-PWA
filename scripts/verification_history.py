@@ -831,6 +831,12 @@ def verify_and_weight(now: datetime) -> dict:
         variable: {str(lead): defaultdict(ContinuousScore) for lead in LEADS}
         for variable in variable_specs
     }
+    # Independently score the app's equal-source median temperature baseline.
+    # This is a diagnostic benchmark, not an adaptive weight input.
+    fusion_temperature_scores = {str(lead): ContinuousScore() for lead in LEADS}
+    course_fusion_temperature_scores = defaultdict(
+        lambda: {str(lead): ContinuousScore() for lead in LEADS}
+    )
     course_variable_scores = defaultdict(lambda: {
         variable: {str(lead): defaultdict(ContinuousScore) for lead in LEADS}
         for variable in variable_specs
@@ -926,6 +932,34 @@ def verify_and_weight(now: datetime) -> dict:
                                 global_variable_scores[variable][lead][source].add(float(forecast_value), actual_scaled, vintage_id)
                                 course_variable_scores[course_name][variable][lead][source].add(float(forecast_value), actual_scaled, vintage_id)
 
+                # Score the same equal-source hourly temperature median used as the
+                # app's fallback when no calibrated temperature weights are active.
+                # Require at least three independent sources and never mix apparent
+                # temperature with observed dry-bulb air temperature.
+                temperature_by_hour = defaultdict(list)
+                for source_rows in day.get("sources", {}).values():
+                    for source_row in source_rows:
+                        weather_time = str(source_row.get("weather_time") or source_row.get("time") or "")
+                        try:
+                            weather_hour = int(weather_time[:2])
+                        except Exception:
+                            continue
+                        value = source_row.get("temp_c")
+                        if 6 <= weather_hour <= 18 and isinstance(value, (int, float)) and math.isfinite(value):
+                            temperature_by_hour[weather_hour].append(float(value))
+                for weather_hour, values in temperature_by_hour.items():
+                    if len(values) < 3:
+                        continue
+                    observed_weather = actual_weather.get(course_key, {}).get((valid_date, weather_hour))
+                    actual_temp = observed_weather.get("temperature_c") if observed_weather else None
+                    if not isinstance(actual_temp, (int, float)) or not math.isfinite(actual_temp):
+                        continue
+                    fused_temp = statistics_median(values)
+                    fusion_temperature_scores[lead].add(fused_temp, float(actual_temp), vintage_id)
+                    course_fusion_temperature_scores[course_name][lead].add(
+                        fused_temp, float(actual_temp), vintage_id
+                    )
+
                 # Independently verify the daily 06:00-18:00 aggregates used by the 16-day panel.
                 for source, hours in day.get("sources", {}).items():
                     daily_pairs = build_daily_verification_pairs(
@@ -988,6 +1022,14 @@ def verify_and_weight(now: datetime) -> dict:
         "lead_days": {},
         "by_course": {},
         "variables": {},
+        "temperature_verification_method": {
+            "target": "observed dry-bulb air temperature",
+            "hours": "06:00-18:00 Asia/Taipei",
+            "observation": "nearest recent quality-passed CWA weather station within 15 km",
+            "source_metrics": "each forecast source scored independently",
+            "fusion_diagnostic": "equal-source median of at least three available source temperatures; diagnostic only, excluded from adaptive weights",
+            "apparent_temperature": "not scored because CWA archive has no directly comparable observed RealFeel value",
+        },
         "daily_variables": {},
     }
     weights = {
@@ -1009,6 +1051,21 @@ def verify_and_weight(now: datetime) -> dict:
         "by_course": {},
         "variables": {},
         "daily_variables": {},
+    }
+    metrics["fusion_temperature"] = {
+        "method": "equal-source median; minimum three available sources",
+        "unit": "°C",
+        "lead_days": {
+            str(lead): fusion_temperature_scores[str(lead)].result()
+            for lead in LEADS
+        },
+        "by_course": {
+            course_name: {
+                str(lead): course_scores_by_lead[str(lead)].result()
+                for lead in LEADS
+            }
+            for course_name, course_scores_by_lead in course_fusion_temperature_scores.items()
+        },
     }
     active_leads = 0
     active_variable_leads = 0
