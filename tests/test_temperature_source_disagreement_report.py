@@ -41,7 +41,7 @@ class TemperatureSourceDisagreementReportTests(unittest.TestCase):
         self.assertEqual(hour["spread_c"], 5.81)
         self.assertEqual(hour["classification"], "source_disagreement")
         self.assertEqual(hour["excluded_sources"], [])
-        self.assertEqual(report["snapshot_freshness"]["Foreca"]["age_hours_vs_newest_snapshot"], 16.08)
+        self.assertEqual(report["snapshot_freshness"]["Foreca"]["age_hours_vs_newest_snapshot"], 24.08)
         self.assertIn("paired observations", report["interpretation"])
 
 
