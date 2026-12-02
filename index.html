@@ -2559,7 +2559,7 @@ async function getRainProbability(lat,lon,date){
  const results=await Promise.allSettled(models.map(async ([label,model])=>{
   const url=`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=precipitation&models=${encodeURIComponent(model)}&timezone=Asia%2FTaipei&forecast_days=16`;
   const r=await fetchWithRetry(url,{},label,14000),d=await r.json(),h=d.hourly||{},times=h.time||[];
-  const keys=Object.keys(h).filter(k=>/^precipitation_member\\d+$/i.test(k));
+  const keys=Object.keys(h).filter(k=>/^precipitation_member\d+$/i.test(k));
   if(keys.length<10)throw Error(label+' 系集成員欄位不足');
   const out={};times.forEach((t,i)=>{if(!t.startsWith(date+'T'))return;const hour=Number(t.slice(11,13));if(hour<6||hour>18)return;const vals=keys.map(k=>h[k]?.[i]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);if(vals.length)out[t.slice(11,16)]={prob:vals.filter(v=>v>0.1).length/vals.length*100,members:vals.length};});
   return {label,keys:keys.length,out};
@@ -2590,7 +2590,7 @@ function dailyTemperatureOutlierSources(sourceRows,names,weatherTimes){
  const flags=new Map();
  const validCounts=new Map();
  names.forEach(name=>{
-  const rows=(sourceRows[name]||[]).filter(row=>/^\\d{2}:\\d{2}$/.test(row.time||"")&&row.available!==false&&hasNumericValue(row.temp));
+  const rows=(sourceRows[name]||[]).filter(row=>/^\d{2}:\d{2}$/.test(row.time||"")&&row.available!==false&&hasNumericValue(row.temp));
   validCounts.set(name,rows.length);
  });
  weatherTimes.forEach(time=>{
@@ -2621,8 +2621,8 @@ function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,exte
  const sourceRows={...modelRows,...externalRainRows};
  const names=Object.keys(sourceRows);
  const rainTimeOf=row=>Object.prototype.hasOwnProperty.call(row,"rainTime")?row.rainTime:row.time;
- const times=[...new Set(names.flatMap(name=>(sourceRows[name]||[]).flatMap(row=>[row.time,rainTimeOf(row)])))].filter(time=>/^\\d{2}:\\d{2}$/.test(time)).sort();
- const weatherTimes=[...new Set(names.flatMap(name=>(sourceRows[name]||[]).map(row=>row.time)))].filter(time=>/^\\d{2}:\\d{2}$/.test(time)).sort();
+ const times=[...new Set(names.flatMap(name=>(sourceRows[name]||[]).flatMap(row=>[row.time,rainTimeOf(row)])))].filter(time=>/^\d{2}:\d{2}$/.test(time)).sort();
+ const weatherTimes=[...new Set(names.flatMap(name=>(sourceRows[name]||[]).map(row=>row.time)))].filter(time=>/^\d{2}:\d{2}$/.test(time)).sort();
  const temperatureExcludedSources=dailyTemperatureOutlierSources(sourceRows,names,weatherTimes);
  return times.map(time=>{
   const pairs=names.map(name=>({name,row:(sourceRows[name]||[]).find(x=>x.time===time)}))
