@@ -49,13 +49,14 @@ async function main(){
     const map=rows=>Object.fromEntries(rows.map(x=>[x.time,x])),b=map(before),a=map(after);
     const slots=Array.from({length:13},(_,i)=>String(i+6).padStart(2,"0")+":00");
     assert.ok(slots.every(h=>b[h]&&a[h]),"missing fused hours "+name);
-    let wd=0,rd=0,sc=0;
+    let wd=0,rd=0,sc=0; const rainDiffs=[];
     for(const h of slots){
       for(const k of ["temp","feel","wind","gust","dir","rh","cloud","uv","code","sourceCount"])if(JSON.stringify(b[h][k]??null)!==JSON.stringify(a[h][k]??null))wd++;
       for(const k of ["rain","mm"])if(JSON.stringify(b[h][k]??null)!==JSON.stringify(a[h][k]??null))rd++;
+      if(JSON.stringify([b[h].rain,b[h].mm])!==JSON.stringify([a[h].rain,a[h].mm]))rainDiffs.push({hour:h,baseline:{probability:b[h].rain,amountMm:b[h].mm},candidate:{probability:a[h].rain,amountMm:a[h].mm},rainSources:{baseline:b[h].rainSourceCount,candidate:a[h].rainSourceCount}});
       if(b[h].rainSourceCount!==a[h].rainSourceCount)sc++;
     }
-    return {course:name,modelCount:Object.keys(models).length,baselineVcRows:mapVcRain(hours,"baseline").length,candidateVcRows:mapVcRain(hours,"candidate").length,weatherChanged:wd,rainChanged:rd,rainSourceCountChanged:sc};
+    return {course:name,modelCount:Object.keys(models).length,baselineVcRows:mapVcRain(hours,"baseline").length,candidateVcRows:mapVcRain(hours,"candidate").length,weatherChanged:wd,rainChanged:rd,rainSourceCountChanged:sc,rainDiffs};
   });
   const summary={date:DATE,coreIndexGeneratedAt:ci.generated_at,vcIndexGeneratedAt:vi.generated_at,courseCount:per.length,totalWeatherFieldDifferences:per.reduce((n,x)=>n+x.weatherChanged,0),coursesWithWeatherDifferences:per.filter(x=>x.weatherChanged).length,totalRainFieldDifferences:per.reduce((n,x)=>n+x.rainChanged,0),coursesWithRainDifferences:per.filter(x=>x.rainChanged).length,coursesWithRainSourceCountDifferences:per.filter(x=>x.rainSourceCountChanged).length,baselineVcRows:per.reduce((n,x)=>n+x.baselineVcRows,0),candidateVcRows:per.reduce((n,x)=>n+x.candidateVcRows,0),perCourse:per};
   fs.mkdirSync("stage22o-artifacts",{recursive:true});
