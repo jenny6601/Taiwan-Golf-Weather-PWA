@@ -2,6 +2,8 @@ name: Forecast history and CWA verification (57 courses)
 
 on:
   workflow_dispatch:
+  repository_dispatch:
+    types: [cwa_observation_snapshot_published]
   push:
     branches: [main]
     paths:
