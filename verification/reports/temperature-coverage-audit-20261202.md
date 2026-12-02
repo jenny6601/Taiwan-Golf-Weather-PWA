@@ -13,7 +13,26 @@ Read-only replay of the `verification-history` branch archives over the last 60 
 ### Forecast-side temperature coverage in archived vintages
 Across the eight sources, archived numeric hourly temperatures appear only for lead D1 and D2 (13 daytime hours per course/date). For archived leads D3, D5, D7 and D10, source rows exist but the archived `temp_c` values are non-numeric/missing. This explains why the historical temperature report has no D3–D16 verification pairs.
 
-This is an **archive/vintage coverage finding**, not proof that the live 16-day forecast currently lacks temperatures. As a cross-check, the current 2026-12-02 `course-cache` file for 礁溪 contains 13/13 numeric daytime temperature rows for the six Open-Meteo models on the currently forecast dates through 2026-12-16 (with a few provider horizon exceptions near the end). The current cache and old forecast vintages must not be conflated.
+This is an **archive/vintage coverage finding**, not proof that the live 16-day forecast currently lacks temperatures. As a cross-check, the current 2026-12-02 `course-cache` file for 礁溪 contains 13/13 numeric daytime temperature rows for the six Open-Meteo models on dates 2026-12-02 through 2026-12-09, with model-specific horizon reductions later in the period. The current cache and old forecast vintages must not be conflated.
+
+### Snapshot timing trace
+A follow-up audit extracted the timestamps already retained in each vintage header:
+| Issue date | Snapshot time (Taiwan) | Course-cache age at snapshot |
+|---|---:|---:|
+| 2026-11-19 | 09:30 | 0.42 h |
+| 2026-11-22 | 11:19 | 2.79 h |
+| 2026-11-26 | 13:32 | 2.59 h |
+| 2026-11-29 | 08:23 | 0.20 h |
+| 2026-12-02 | 11:27 | 1.52 h |
+
+The source cache was therefore reasonably recent at all five archive captures. This makes a generally stale course-cache an unlikely explanation for the universal D3+ temperature absence. It does **not** establish that every individual provider's underlying data was complete at capture time.
+
+Additional timestamp findings:
+- Open-Meteo model generation ages were generally 0.20–2.79 hours; ECMWF AIFS was older in two vintages (15.83 hours on Nov 22, 1.50 hours on Nov 29).
+- Visual Crossing cache ages were 0.48, 2.06, 25.38, 21.10 and 17.53 hours respectively. The older VC vintages need separate provider-freshness treatment.
+- The forecast archive does not retain a `foreca_generated_at` timestamp. Foreca's historical freshness cannot be reconstructed from these archives; the next archive schema should preserve it.
+
+The raw source rows exist for D3+ (typically 13 daytime rows per course/date), but the stored `temp_c` values are null across all eight sources. Since current cache data and the archive transformation both use the temperature field explicitly, the remaining historical uncertainty is whether those source cache values were already null when the vintage was captured, or whether a historical cache/schema version differed. The old per-course cache snapshots were not retained, so this distinction cannot be proven retrospectively.
 
 ### Observation-side coverage and schema history
 The observation archive has only 1–20 snapshots per day in the inspected period, not a continuous 10-minute sequence. For 2026-11-29 through 12-02, the qualifying station timestamps resolve to only a few distinct hours per day; within 06:00–18:00, the available course-level observation hours are:
