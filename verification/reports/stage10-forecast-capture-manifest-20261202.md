@@ -33,7 +33,13 @@ The archive JSON itself also receives a compact manifest version/path pointer. T
 
 ## Validation status
 
-The code changes were committed to the PR #21 preview branch. A new CI result for these latest commits has not yet been observed through the available GitHub run listing; therefore this stage is **implemented but pending CI verification**. No successful test claim is made for these latest commits.
+The code changes were tested at PR #21 head commit `a2d363b4502db23f1ef1da0d424b93006c82a9b5`.
+
+- Forecast quality regression run `46854962693`: **success**.
+- Daily temperature coverage audit run `46854962720`: **success**.
+- Python syntax validation, inline JavaScript syntax validation, eight-source consensus tests, forecast verification regression tests, 60-day archive audit, and live 57-course cache audit all completed successfully.
+
+These checks validate compilation and existing regression/audit paths. They do not execute a real production daily archive capture or prove that a new sidecar manifest has already been written. That first real manifest can only be observed after this preview code is explicitly merged and the next eligible scheduled capture runs.
 
 ## Next step
 
