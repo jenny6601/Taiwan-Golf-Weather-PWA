@@ -6,6 +6,8 @@ on:
     paths:
       - 'scripts/temperature_coverage_audit.py'
       - 'scripts/live_forecast_cache_coverage.py'
+      - 'scripts/simulate_live_capture_manifest.py'
+      - 'scripts/verification_history.py'
       - 'tests/test_temperature_coverage_audit.py'
       - 'tests/test_live_forecast_cache_coverage.py'
       - '.github/workflows/temperature-coverage-audit.yml'
@@ -43,6 +45,10 @@ jobs:
           python -m unittest tests/test_live_forecast_cache_coverage.py -v
           python scripts/live_forecast_cache_coverage.py \
             --output live-forecast-cache-coverage.json
+      - name: Simulate capture manifest from live cache payloads (temporary output only)
+        run: |
+          python scripts/simulate_live_capture_manifest.py \
+            --output capture-manifest-live-simulation.json
       - name: Upload archived and live cache audit reports
         uses: actions/upload-artifact@v4
         with:
@@ -50,5 +56,6 @@ jobs:
           path: |
             temperature-coverage-audit.json
             live-forecast-cache-coverage.json
+            capture-manifest-live-simulation.json
           if-no-files-found: error
           retention-days: 30
