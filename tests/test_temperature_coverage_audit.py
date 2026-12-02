@@ -41,6 +41,11 @@ class TemperatureCoverageAuditTests(unittest.TestCase):
                     stream.write(json.dumps(item) + "\n")
             forecast = {
                 "issue_date": "2026-11-30",
+                "issued_at": "2026-12-01T12:00:00+08:00",
+                "forecast_cache_generated_at": "2026-12-01T11:00:00+08:00",
+                "model_generated_at": {"ECMWF IFS": "2026-12-01T10:00:00+08:00"},
+                "sources": ["ECMWF IFS", "Foreca"],
+                "course_count": 1,
                 "courses": {
                     "Test Course": {
                         "valid_dates": {
@@ -70,6 +75,10 @@ class TemperatureCoverageAuditTests(unittest.TestCase):
             self.assertEqual(source_rows["ECMWF IFS"]["course_dates_with_numeric_temperature"], 1)
             self.assertEqual(source_rows["ECMWF IFS"]["numeric_temperature_hours"], 9)
             self.assertEqual(source_rows["Foreca"]["course_dates_with_numeric_temperature"], 0)
+            metadata = report["forecast_archive_vintage_metadata"][0]
+            self.assertEqual(metadata["forecast_cache_age_hours_at_archive"], 1.0)
+            self.assertEqual(metadata["model_generated_at"]["ECMWF IFS"]["age_hours_at_archive"], 2.0)
+            self.assertFalse(metadata["foreca_timestamp_recorded"])
 
     def test_legacy_rainfall_only_snapshot_is_not_temperature_actual(self):
         with tempfile.TemporaryDirectory() as tmp:
