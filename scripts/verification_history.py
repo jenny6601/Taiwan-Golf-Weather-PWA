@@ -465,7 +465,7 @@ def archive_forecast_vintage(now: datetime) -> dict:
             raw_course_coverage[valid_date]["Visual Crossing"] = {
                 "raw_rows": len(vc_rows),
                 "raw_numeric_temperature_hours": len(raw_vc_hours),
-                "available_true_rows": sum(1 for r in vc_rows if r.get("status") == "ok"),
+                "provider_status_ok_rows": sum(1 for r in vc_rows if r.get("status") == "ok"),
             }
             if vc_rows:
                 model_rows["Visual Crossing"] = [
@@ -506,7 +506,7 @@ def archive_forecast_vintage(now: datetime) -> dict:
             raw_course_coverage[valid_date]["Foreca"] = {
                 "raw_rows": len(foreca_rows),
                 "raw_numeric_temperature_hours": len(raw_foreca_hours),
-                "available_true_rows": sum(1 for r in foreca_rows if r.get("status") == "ok"),
+                "provider_status_ok_rows": sum(1 for r in foreca_rows if r.get("status") == "ok"),
             }
             if foreca_rows:
                 model_rows["Foreca"] = [
@@ -614,6 +614,8 @@ def archive_forecast_vintage(now: datetime) -> dict:
         "visual_crossing_cache_age_hours": round(vc_age_h, 2) if vc_age_h is not None else None,
         "foreca_cache_age_hours": round(foreca_age_h, 2) if foreca_age_h is not None else None,
         "indexed_course_count": len(names),
+        "visual_crossing_indexed_course_count": len(vc_names),
+        "foreca_indexed_course_count": len(foreca_names),
         "course_files_fetched_successfully": len(archive["courses"]),
         "course_file_fetch_errors": archive["errors"],
         "model_names": model_names,
