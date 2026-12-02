@@ -87,10 +87,6 @@ def build_station_candidates():
                     round(elevation - course_elevation, 1)
                     if isinstance(course_elevation, (int, float)) else None
                 ),
-                "is_currently_used": any(
-                    pair["course_name"] == course_name and pair["station_code"] == code
-                    for pair in []
-                ),
                 "selection_status": "candidate_only_not_substituted",
             })
         out[course_name] = sorted(rows, key=lambda row: (abs(row["station_minus_course_elevation_m"]) if row["station_minus_course_elevation_m"] is not None else 1e9, row["distance_from_course_km"]))
