@@ -77,19 +77,37 @@ def coverage(rows):
  for (v,c,d,i,l,h),src in by_hour.items():out[v].append({"course":c,"date":d,"issue_date":i,"lead_days":l,"hour":h,"source_count":len(src),"sources":sorted(src)})
  return {"hourly_source_coverage":{v:sorted(x,key=lambda z:(z["course"],z["date"],z["issue_date"],int(z["lead_days"]),z["hour"])) for v,x in out.items()},
   "source_valid_hour_counts":{f"{v}|{s}":len(keys) for (v,s),keys in sorted(by_source.items())}}
+def paired_rows_and_audit(rows):
+ keys=defaultdict(set)
+ for r in rows:
+  k=(r["course"],r["date"],r["issue_date"],r["lead_days"],r["hour"],r["source"])
+  keys[(r["version"],r["source"])].add(k)
+ sources=sorted({r["source"] for r in rows})
+ common_by_source={s:keys.get(("before",s),set()) & keys.get(("after",s),set()) for s in sources}
+ audit={}
+ for s in sources:
+  b=keys.get(("before",s),set());a=keys.get(("after",s),set());c=common_by_source[s]
+  audit[s]={"before_keys":len(b),"after_keys":len(a),"matched_keys":len(c),"before_only":len(b-c),"after_only":len(a-c)}
+ common_keys={(v,k) for s,ks in common_by_source.items() for k in ks for v in ("before","after")}
+ paired=[r for r in rows if (r["version"],(r["course"],r["date"],r["issue_date"],r["lead_days"],r["hour"],r["source"])) in common_keys]
+ return paired,{"by_source":audit,"matched_rows":len(paired),"unmatched_rows":len(rows)-len(paired)}
 def compare(path,threshold):
  rows=load_rows(path)
  if not rows:raise ValueError("No matched forecast/observation rows: refusing to emit an empty success report.")
  versions=sorted({r["version"] for r in rows})
  if versions!=["after","before"]:raise ValueError(f"Paired comparison requires both before and after rows; found {versions}.")
- names=sorted({r["source"] for r in rows})
- report={"input":str(path),"hours":"06:00–18:00","probability_threshold_pct":threshold,"versions":{},"coverage":coverage(rows),"source_scores":{},"threshold_sensitivity":{}}
+ paired,pair_audit=paired_rows_and_audit(rows)
+ if not paired:raise ValueError("No identical before/after forecast keys: refusing an unpaired comparison.")
+ names=sorted({r["source"] for r in paired})
+ report={"input":str(path),"hours":"06:00–18:00","probability_threshold_pct":threshold,
+  "scoring_basis":"Only identical course/date/issue_date/lead/hour/source keys present in both before and after versions are scored.",
+  "pair_audit":pair_audit,"versions":{},"coverage":coverage(rows),"paired_coverage":coverage(paired),"source_scores":{},"threshold_sensitivity":{}}
  for v in versions:
-  subset=[r for r in rows if r["version"]==v]
+  subset=[r for r in paired if r["version"]==v]
   report["versions"][v]=scores(subset,threshold,"AVAILABLE_SOURCE_MEDIAN_CONTROL")
   report["source_scores"][v]={n:scores(subset,threshold,n) for n in names}
  for t in (30.0,50.0,70.0):
-  report["threshold_sensitivity"][str(t)]={v:scores([r for r in rows if r["version"]==v],t,"AVAILABLE_SOURCE_MEDIAN_CONTROL") for v in versions}
+  report["threshold_sensitivity"][str(t)]={v:scores([r for r in paired if r["version"]==v],t,"AVAILABLE_SOURCE_MEDIAN_CONTROL") for v in versions}
  vc_versions={v for v in versions if any(r["version"]==v and r["source"].casefold()=="visual crossing" for r in rows)}
  if vc_versions!={"before","after"}:report["warning"]="Visual Crossing rows are not available in both paired versions; no VC alignment conclusion is valid."
  report["interpretation_note"]="AVAILABLE_SOURCE_MEDIAN_CONTROL is an unweighted median diagnostic, not the PWA production fusion. Production fusion is not present in the immutable forecast archive."
@@ -97,5 +115,5 @@ def compare(path,threshold):
 def main():
  p=argparse.ArgumentParser();p.add_argument("csv");p.add_argument("--probability-threshold",type=float,default=50.0);p.add_argument("--output",default="stage22k-rainfall-report.json")
  a=p.parse_args();r=compare(a.csv,a.probability_threshold);Path(a.output).write_text(json.dumps(r,ensure_ascii=False,indent=2),encoding="utf-8")
- print(json.dumps({"output":a.output,"versions":list(r["versions"]),"source_count":len(r["source_scores"].get("after",{})),"coverage_versions":list(r["coverage"]["hourly_source_coverage"])},ensure_ascii=False,indent=2))
+ print(json.dumps({"output":a.output,"versions":list(r["versions"]),"source_count":len(r["source_scores"].get("after",{})),"matched_rows":r["pair_audit"]["matched_rows"]},ensure_ascii=False,indent=2))
 if __name__=="__main__":main()
