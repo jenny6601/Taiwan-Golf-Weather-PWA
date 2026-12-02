@@ -1,7 +1,7 @@
 # Daily Temperature Coverage Audit — 2026-12-02
 
 ## Scope and method
-Read-only replay of the `verification-history` branch archives over the last 60 days, using the same broad quality filters as the verifier: CWA `quality_status=passed`, station distance <=15 km, observation age <=90 minutes, local hours 06:00–18:00. Daily high/low eligibility remains the existing minimum of 9 distinct matched hours. No production code, UI, cache, or weights were changed.
+Read-only replay of the `verification-history` branch archives over the last 60 days, using the verifier's quality filters: CWA `quality_status=passed`, station distance <=15 km, observation age <=90 minutes, local hours 06:00–18:00. Daily high/low eligibility remains the existing minimum of 9 distinct matched hours. No production code, UI, cache, or weights were changed.
 
 ## Results
 - Forecast source/course/date records inspected: **6,099**.
@@ -15,34 +15,36 @@ Across the eight sources, archived numeric hourly temperatures appear only for l
 
 This is an **archive/vintage coverage finding**, not proof that the live 16-day forecast currently lacks temperatures. As a cross-check, the current 2026-12-02 `course-cache` file for 礁溪 contains 13/13 numeric daytime temperature rows for the six Open-Meteo models on the currently forecast dates through 2026-12-16 (with a few provider horizon exceptions near the end). The current cache and old forecast vintages must not be conflated.
 
-### Observation-side coverage
+### Observation-side coverage and schema history
 The observation archive has only 1–20 snapshots per day in the inspected period, not a continuous 10-minute sequence. For 2026-11-29 through 12-02, the qualifying station timestamps resolve to only a few distinct hours per day; within 06:00–18:00, the available course-level observation hours are:
 - 2026-11-29: 08:00 and 11:00
 - 2026-11-30: 10:00
 - 2026-12-01: 10:00
 - 2026-12-02: 11:00 and 12:00
 
-Earlier observation files (2026-11-19 through 11-28) contain schema-version-2 snapshots, but the current verifier's expected flattened weather-station fields are not populated/recognized in those archived items: no qualifying station, timestamp, quality, distance, age, or temperature values were found by the current parser. They therefore cannot provide actual-temperature pairs.
-
+The earlier files are not simply an unknown schema that should be adapted blindly. Git history confirms that the initial observation archiver stored **rainfall-only station fields**; the temperature/weather-station fields were not part of those historical records. A later change explicitly added a snapshot schema version and excluded legacy seeded snapshots from verified CWA actuals. The current archiver now stores weather-station code, observation timestamp, distance, quality status, observation age, and temperature as flattened fields. Therefore:
+- Legacy rainfall-only records cannot be converted into historical temperature actuals; those values were never archived.
+- Do **not** add a compatibility adapter that fabricates or infers missing temperatures.
+- Continue using only new snapshots that actually contain the required CWA weather fields and pass the existing quality filters.
 
 ### Archive workflow execution audit
-The main-branch workflow YAML does contain a 10-minute cron schedule (`5,15,25,35,45,55 * * * *`). However, among the latest 100 repository workflow runs, only four executions were found for `verification-history.yml`; all four were triggered by `push`, with no `schedule` event in that recent run set. The latest run (2026-12-02 12:44 Taiwan time) reported `observation_archive.status=duplicate` and reused an already archived CWA snapshot at 12:41, rather than adding a new observation snapshot.
+The main-branch workflow YAML contains a 10-minute cron schedule (`5,15,25,35,45,55 * * * *`). The workflow is **not completely disabled**: its run history contains successful `schedule` events, including a latest scheduled run at 2026-12-02 03:57 Taiwan time. However, the scheduled executions are sparse rather than every ten minutes; the preceding scheduled run was more than 17 hours earlier. Recent `push` runs also report `observation_archive.status=duplicate` when they read the same upstream CWA snapshot timestamp.
 
-This is consistent with the sparse observation archive and strongly indicates that the scheduled collector is not currently providing its intended 10-minute capture cadence. It is a workflow execution problem to investigate, not a reason to relax the observation-quality filters.
+This indicates a **collection-cadence failure**, not proof that the workflow is disabled. GitHub's scheduled events may be delayed or skipped, and a concurrency group can also leave only a single pending run while another is active. The next check should measure actual run start/end times and snapshot timestamps, then decide whether to retain a 10-minute cron or move to a more robust trigger strategy. Do not change repository Actions settings or production workflow behavior without explicit authorization.
 
 ## Root-cause assessment
 There are two independent data-coverage blockers:
 
-1. **Observed actuals are not sufficiently archived.** The daily-extrema rule needs at least 9 distinct matched hours, but the available qualifying observation archive supplies only 1–2 daytime hours on recent days, while older snapshots do not match the verifier's expected field shape.
+1. **Observed actuals are not sufficiently archived.** The daily-extrema rule needs at least 9 distinct matched hours, but the available qualifying observation archive supplies only 1–2 daytime hours on recent days. Older rainfall-only records cannot supply temperature actuals.
 2. **Historical forecast vintages do not retain numeric temperature beyond D2.** D3+ rows are present but have no numeric `temp_c` in the saved vintage files, even though the current course cache has 16-day temperature coverage for the representative course.
 
 Therefore, the zero daily-high/low results are not evidence that all eight forecast sources are inaccurate. The verification pipeline lacks the historical forecast and observation inputs needed to score those leads.
 
 ## Recommended next stage
-1. Repair/verify the scheduled archive collection so it captures one complete forecast vintage per day and a full sequence of quality-controlled CWA hourly observations.
-2. Add explicit archive-schema compatibility handling for older observation snapshots, but only after confirming their real field layout; do not infer or fabricate missing actuals.
-3. Add archive completeness gates: 13 daytime forecast temperatures per course/source/date where the provider supports them, and at least 9 distinct matched actual hours before daily high/low scoring.
+1. Improve the collection cadence and prove that new CWA weather snapshots are archived with distinct timestamps across the day.
+2. Verify that each daily forecast vintage stores numeric temperature for all available daytime hours, separately for all eight sources and 57 courses.
+3. Add archive completeness checks and alert/report when either observation capture or forecast-vintage coverage is incomplete.
 4. Keep fusion weights unchanged until the archive accumulates >=200 valid hourly pairs and >=20 independent forecast vintages per source/lead.
 
 ## Safety
-Read-only analysis only. No changes to `main`, production UI, deployments, source weights, or the `verification-history` archive.
+Read-only archive diagnosis and report correction only. No changes to `main`, production UI, deployments, source weights, or the `verification-history` archive.
