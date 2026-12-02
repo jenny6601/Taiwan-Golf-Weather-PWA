@@ -3,6 +3,9 @@ on:
   push:
     branches:
       - preview/v33-rain-temp-improvement-20261202
+  pull_request:
+    branches:
+      - preview/v33-rain-temp-improvement-20261202
   workflow_dispatch:
 permissions:
   contents: read
