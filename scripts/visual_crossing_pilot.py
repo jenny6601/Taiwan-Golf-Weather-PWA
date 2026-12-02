@@ -7,6 +7,7 @@ scheduled collection.
 """
 from __future__ import annotations
 import concurrent.futures
+import email.utils
 import gzip
 import json
 import os
@@ -39,7 +40,8 @@ def get_json(url: str) -> dict:
         },
     )
     last = None
-    for attempt in range(2):
+    max_attempts = 5
+    for attempt in range(max_attempts):
         try:
             with urllib.request.urlopen(req, timeout=60) as response:
                 payload = response.read()
@@ -47,12 +49,39 @@ def get_json(url: str) -> dict:
                     payload = gzip.decompress(payload)
                 return json.loads(payload.decode("utf-8"))
         except urllib.error.HTTPError as exc:
-            detail = exc.read().decode("utf-8", errors="replace")[:1200]
+            payload = exc.read()
+            if exc.headers.get("Content-Encoding", "").lower() == "gzip":
+                try:
+                    payload = gzip.decompress(payload)
+                except OSError:
+                    pass
+            detail = payload.decode("utf-8", errors="replace")[:1200]
             last = RuntimeError(f"Visual Crossing HTTP {exc.code}: {detail}")
+            retryable = exc.code == 429 or 500 <= exc.code <= 599
+            if not retryable or attempt == max_attempts - 1:
+                break
+            retry_after = exc.headers.get("Retry-After")
+            delay = None
+            if retry_after:
+                try:
+                    delay = max(1.0, float(retry_after))
+                except ValueError:
+                    try:
+                        retry_at = email.utils.parsedate_to_datetime(retry_after)
+                        delay = max(1.0, retry_at.timestamp() - time.time())
+                    except (TypeError, ValueError, OverflowError):
+                        delay = None
+            if delay is None:
+                delay = min(15.0 * (2 ** attempt), 120.0) if exc.code == 429 else min(3.0 * (2 ** attempt), 30.0)
+            time.sleep(delay)
+        except (TimeoutError, urllib.error.URLError) as exc:
+            last = exc
+            if attempt == max_attempts - 1:
+                break
+            time.sleep(min(3.0 * (2 ** attempt), 30.0))
         except Exception as exc:
             last = exc
-        if attempt == 0:
-            time.sleep(1.5)
+            break
     raise RuntimeError(str(last))
 
 def number(value):
@@ -151,7 +180,7 @@ def main():
         "courses": {},
         "errors": [],
     }
-    with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
         futures = {pool.submit(fetch_course, c): c for c in courses}
         for future in concurrent.futures.as_completed(futures):
             course = futures[future]
