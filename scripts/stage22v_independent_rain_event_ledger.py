@@ -9,7 +9,7 @@ from scripts.stage22_rain_observations import build_actual_hourly, normalize_cou
 from scripts.stage22u_regional_rain_event_skill import SOURCES, WET, read_gz, course_episodes, cluster_regional, match_windows
 
 def event_id(window):
-    raw="|".join([window["date"],str(window["start"]),str(window["end"]),",".join(sorted(window["courses"]))])
+    raw="|".join([window["date"],str(window["start"]),str(window["end"])])
     return "rain-"+hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 def build_ledger(history_dir, as_of, window_days=365, merge_gap=2, tolerance=2):
