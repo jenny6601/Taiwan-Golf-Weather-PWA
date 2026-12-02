@@ -67,6 +67,24 @@ jobs:
           while IFS= read -r file; do node --check "$file"; done < /tmp/pwa-script-list.txt
       - name: Archive CWA observations and daily forecast vintage
         run: python source/scripts/verification_history.py auto history | tee /tmp/verification-run.json
+      - name: Validate and publish temperature verification audit
+        run: |
+          python -m unittest discover -s history/verification -p 'test_temperature_audit.py' -v
+          python history/verification/temperature_audit.py \
+            --metrics history/verification/verification/metrics/latest.json \
+            --weights history/verification/verification/weights.json \
+            --output history/verification/verification/temperature_audit_latest.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("history/verification/verification/temperature_audit_latest.json").read_text(encoding="utf-8"))
+          print("Temperature audit:", report.get("overall_status"))
+          print("Evaluated vintages:", report.get("evaluated_vintages"))
+          print("Global eligible source/lead pairs:", report.get("global_eligible_source_lead_pairs"))
+          print("Course eligible source/lead pairs:", report.get("course_eligible_source_lead_pairs"))
+          for warning in report.get("warnings", []):
+              print("WARNING:", warning)
+          PY
       - name: Add archive result to run summary
         if: always()
         run: |
