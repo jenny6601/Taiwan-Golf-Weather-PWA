@@ -146,7 +146,7 @@ function testRainAndWeatherFieldAvailabilityAreIndependent() {
     "NOAA GFS": [{ time: "06:00", temp: null, feel: null, mm: 1, rain: 60, wind: null, gust: null, dir: null, rh: null, cloud: null, uv: null, code: null, available: false, rainAvailable: true }],
     "JMA GSM": [{ time: "06:00", temp: 21, feel: 21, mm: 0.5, rain: 30, wind: 5, gust: 8, dir: 90, rh: 70, cloud: 20, uv: 1, code: 1, available: true, rainAvailable: true }]
   };
-  const script = snippet + "\\nJSON.stringify(consensusRows(modelRows));";
+  const script = snippet + "\nJSON.stringify(consensusRows(modelRows));";
   const rows = JSON.parse(vm.runInNewContext(script, { ...helpers, modelRows }));
   const row = rows[0];
   assert.equal(row.temperatureSourceCount, 2, "temperature uses rows with valid weather fields");
