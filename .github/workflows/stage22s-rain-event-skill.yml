@@ -1,0 +1,43 @@
+name: Stage 22S Rain Event Skill Evaluation
+on:
+  pull_request:
+    paths:
+      - "scripts/stage22s_rain_event_skill.py"
+      - "scripts/stage22_rain_observations.py"
+      - ".github/workflows/stage22s-rain-event-skill.yml"
+      - "tests/test_stage22s_rain_event_skill.py"
+  workflow_dispatch:
+    inputs:
+      as_of:
+        description: "Taipei local cutoff date (YYYY-MM-DD)"
+        required: true
+        default: "2026-12-02"
+permissions:
+  contents: read
+jobs:
+  event-skill:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        name: Checkout evaluator
+      - uses: actions/checkout@v4
+        name: Checkout immutable archive read-only
+        with:
+          ref: verification-history
+          path: history
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -p 'test_stage22s_rain_event_skill.py' -v
+      - name: Evaluate sources
+        env:
+          REPLAY_DATE: ${{ inputs.as_of || '2026-12-02' }}
+        run: |
+          python scripts/stage22s_rain_event_skill.py --history-dir history --as-of "$REPLAY_DATE" --window-days 60 --output artifacts/stage22s-event-skill.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stage22s-rain-event-skill
+          path: artifacts/stage22s-event-skill.json
+          if-no-files-found: error
