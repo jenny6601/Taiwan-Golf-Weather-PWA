@@ -2683,7 +2683,7 @@ async function loadV2ProviderRows(provider,courseName,date){
  const generatedAt=loaded.index?.generated_at,generatedMs=Date.parse(generatedAt||"");
  if(!Number.isFinite(generatedMs))throw Error(provider+" 快取缺少有效更新時間");
  const ageHours=(Date.now()-generatedMs)/3600000;
- if(ageHours < -0.083 || ageHours > 12)throw Error(provider+" 快取已超過12小時或更新時間異常（"+ageHours.toFixed(1)+" 小時）");
+ if(ageHours < -0.083 || ageHours > 16)throw Error(provider+" 快取已超過16小時或更新時間異常（"+ageHours.toFixed(1)+" 小時）");
  const hours=loaded.course?.[date]?.providers?.[provider]?.hourly||[];
  const toCode=x=>{
   const t=String(x||"").toLowerCase();
