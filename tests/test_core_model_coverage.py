@@ -47,6 +47,7 @@ class CoreModelCoverageTests(unittest.TestCase):
             day = report["dates"][0]
             self.assertEqual(day["model_coverage"]["Canada GEM"]["courses_with_9h"], 1)
             self.assertEqual(report["summary"]["course_date_records_below_5_of_6"], 0)
+            self.assertEqual(day["courses_with_at_least_5_of_6_models"], 2)
 
     def test_audit_flags_course_date_with_fewer_than_five_models(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -61,6 +62,7 @@ class CoreModelCoverageTests(unittest.TestCase):
             report = audit_cache(root)
             self.assertEqual(report["summary"]["course_date_records_below_5_of_6"], 1)
             self.assertEqual(report["summary"]["overall_status"], "DEGRADED")
+            self.assertEqual(report["dates"][0]["courses_below_5_of_6"], 1)
 
     def test_missing_field_is_counted_separately_from_complete_rows(self):
         with tempfile.TemporaryDirectory() as tmp:
