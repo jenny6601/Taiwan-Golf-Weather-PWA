@@ -43,8 +43,10 @@ def _hour_result(values: dict[str, float], deviation_c: float,
     spread = max(ordered) - min(ordered) if len(ordered) > 1 else 0.0
     consensus_min = max(4, math.ceil(len(values) * 0.625))
     excluded: list[str] = []
+    exclusion_reasons: dict[str, Any] = {}
     for source, value in values.items():
-        if abs(value - median) < deviation_c:
+        deviation = abs(value - median)
+        if deviation < deviation_c:
             continue
         supporting = sum(
             1 for other_source, other_value in values.items()
@@ -53,6 +55,14 @@ def _hour_result(values: dict[str, float], deviation_c: float,
         remaining = len(values) - 1
         if supporting >= consensus_min and remaining >= MIN_REMAINING_SOURCES:
             excluded.append(source)
+            exclusion_reasons[source] = {
+                "source_temperature_c": round(value, 2),
+                "hourly_median_c": round(median, 2),
+                "absolute_deviation_c": round(deviation, 2),
+                "supporting_sources_within_consensus_radius": supporting,
+                "consensus_required": consensus_min,
+                "remaining_sources_after_exclusion": remaining,
+            }
 
     kept = {source: value for source, value in values.items() if source not in excluded}
     status = "outlier_excluded" if excluded else (
@@ -63,6 +73,7 @@ def _hour_result(values: dict[str, float], deviation_c: float,
         "median_c": round(median, 2),
         "spread_c": round(spread, 2),
         "excluded_sources": sorted(excluded),
+        "exclusion_reasons": exclusion_reasons,
         "values": kept,
         "raw_values": values,
         "consensus_required": consensus_min,
