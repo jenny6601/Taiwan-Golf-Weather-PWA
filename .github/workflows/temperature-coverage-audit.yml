@@ -5,7 +5,9 @@ on:
     branches: [main]
     paths:
       - 'scripts/temperature_coverage_audit.py'
+      - 'scripts/live_forecast_cache_coverage.py'
       - 'tests/test_temperature_coverage_audit.py'
+      - 'tests/test_live_forecast_cache_coverage.py'
       - '.github/workflows/temperature-coverage-audit.yml'
   workflow_dispatch:
 
