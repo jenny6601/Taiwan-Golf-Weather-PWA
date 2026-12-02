@@ -115,7 +115,7 @@ def audit_observation_archives(observations_dir: Path, cutoff: date):
             "quality_passed": 0, "station_present": 0, "timestamp_present": 0,
             "distance_eligible": 0, "age_eligible": 0, "numeric_temperature": 0,
             "distinct_observation_hours": set(), "snapshot_times": set(),
-            "sample_course_fields": [], "nested_weather_fields": [],\n            "sample_course_fields": [], "nested_weather_fields": [],
+            "sample_course_fields": [], "nested_weather_fields": [],
         }
         try:
             with gzip.open(path, "rt", encoding="utf-8") as stream:
