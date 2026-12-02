@@ -57,6 +57,28 @@ class TemperatureAuditTests(unittest.TestCase):
         self.assertEqual(report["global_eligible_source_lead_pairs"], 1)
         self.assertEqual(report["overall_status"], "eligible_for_weight_review")
 
+    def test_course_diagnostics_rank_provisional_course_errors(self):
+        metrics = self.base_metrics()
+        metrics["variables"]["temperature_c"]["by_course"] = {
+            "Course A": {"1": {
+                "DWD ICON": {"sample_count": 1, "distinct_vintage_count": 1, "MAE": 1.0, "RMSE": 1.0, "Bias": -1.0},
+                "Foreca": {"sample_count": 1, "distinct_vintage_count": 1, "MAE": 4.0, "RMSE": 4.0, "Bias": 4.0},
+            }},
+            "Course B": {"1": {
+                "DWD ICON": {"sample_count": 1, "distinct_vintage_count": 1, "MAE": 0.5, "RMSE": 0.5, "Bias": 0.5},
+                "Foreca": {"sample_count": 1, "distinct_vintage_count": 1, "MAE": 1.5, "RMSE": 1.5, "Bias": -1.5},
+            }},
+        }
+        report = build_report(metrics, self.base_weights())
+        diagnostics = report["course_diagnostics"]
+        self.assertEqual(diagnostics["course_count"], 2)
+        worst = diagnostics["lead_days"]["1"]["provisional_worst_courses"][0]
+        self.assertEqual(worst["course"], "Course A")
+        self.assertEqual(worst["worst_source"], "Foreca")
+        self.assertEqual(worst["status"], "provisional")
+        self.assertEqual(diagnostics["source_across_courses"]["1"]["Foreca"]["course_count"], 2)
+        self.assertEqual(diagnostics["source_across_courses"]["2"], {})
+
     def test_populated_weights_are_flagged_for_review(self):
         weights = self.base_weights()
         weights["variables"]["temperature_c"]["lead_days"]["1"] = {"DWD ICON": 1.0}

@@ -119,6 +119,78 @@ def build_report(metrics: dict[str, Any], weights: dict[str, Any]) -> dict[str, 
             eligible_course_source_count += len(per_lead[lead]["eligible_sources"])
         course_report[course] = per_lead
 
+    # Course-level diagnostics: rank persistent course/source error patterns.
+    # These are descriptive only; low per-course sample counts remain provisional.
+    course_diagnostics: dict[str, Any] = {
+        "course_count": len(course_input),
+        "lead_days": {},
+        "source_across_courses": {},
+        "interpretation": (
+            "Course rankings summarize the median MAE across available sources. "
+            "They are diagnostic, not a causal attribution or weight recommendation."
+        ),
+    }
+    def median_value(values: list[float]) -> float | None:
+        ordered = sorted(values)
+        if not ordered:
+            return None
+        middle = len(ordered) // 2
+        return ordered[middle] if len(ordered) % 2 else (ordered[middle - 1] + ordered[middle]) / 2
+
+    for lead in LEADS:
+        course_rows = []
+        source_course_mae: dict[str, list[float]] = {}
+        source_course_bias: dict[str, list[float]] = {}
+        for course, lead_rows in course_input.items():
+            rows = (lead_rows or {}).get(lead) or {}
+            values = [
+                summarize_source(name, row, course_min_samples, course_min_vintages)
+                for name, row in rows.items()
+                if isinstance(row, dict)
+            ]
+            valid_mae = [row for row in values if row["mae_c"] is not None]
+            if not valid_mae:
+                continue
+            mae_values = [row["mae_c"] for row in valid_mae]
+            bias_values = [row["bias_c"] for row in valid_mae if row["bias_c"] is not None]
+            worst = max(valid_mae, key=lambda row: row["mae_c"])
+            course_rows.append({
+                "course": course,
+                "source_count": len(valid_mae),
+                "median_source_mae_c": round(median_value(mae_values), 3),
+                "mean_source_mae_c": round(sum(mae_values) / len(mae_values), 3),
+                "worst_source": worst["source"],
+                "worst_source_mae_c": round(worst["mae_c"], 3),
+                "median_source_bias_c": round(median_value(bias_values), 3) if bias_values else None,
+                "minimum_sample_count": min(row["sample_count"] for row in valid_mae),
+                "minimum_vintage_count": min(row["distinct_vintage_count"] for row in valid_mae),
+                "eligible_source_count": sum(1 for row in valid_mae if row["weight_eligible"]),
+                "status": "eligible" if any(row["weight_eligible"] for row in valid_mae) else "provisional",
+            })
+            for row in valid_mae:
+                if row["mae_c"] is not None:
+                    source_course_mae.setdefault(row["source"], []).append(row["mae_c"])
+                if row["bias_c"] is not None:
+                    source_course_bias.setdefault(row["source"], []).append(row["bias_c"])
+        course_rows.sort(key=lambda row: row["median_source_mae_c"], reverse=True)
+        course_diagnostics["lead_days"][lead] = {
+            "course_count_with_data": len(course_rows),
+            "provisional_worst_courses": course_rows[:10],
+            "provisional_best_courses": list(reversed(course_rows[-10:])),
+            "all_courses_ranked": course_rows,
+        }
+        course_diagnostics["source_across_courses"][lead] = {}
+        for source in sorted(set(source_course_mae) | set(source_course_bias)):
+            mae_values = source_course_mae.get(source, [])
+            bias_values = source_course_bias.get(source, [])
+            course_diagnostics["source_across_courses"][lead][source] = {
+                "course_count": len(mae_values),
+                "median_course_mae_c": round(median_value(mae_values), 3) if mae_values else None,
+                "mean_course_mae_c": round(sum(mae_values) / len(mae_values), 3) if mae_values else None,
+                "median_course_bias_c": round(median_value(bias_values), 3) if bias_values else None,
+                "interpretation": "provisional; course rows may contain only one forecast vintage",
+            }
+
     global_weight_values = [
         value for value in (weight_variable.get("lead_days") or {}).values()
         if isinstance(value, dict) and value
@@ -171,6 +243,7 @@ def build_report(metrics: dict[str, Any], weights: dict[str, Any]) -> dict[str, 
         },
         "lead_days": lead_report,
         "by_course": course_report,
+        "course_diagnostics": course_diagnostics,
         "warnings": warnings,
         "policy": (
             "Audit only. Do not alter the live forecast, UI, deployment, or temperature weights. "
