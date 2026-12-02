@@ -118,6 +118,10 @@ def audit(history_dir: Path) -> dict:
         rain_coverage = []
         for snapshot in snapshots:
             courses = snapshot.get("courses") or {}
+            # The production verifier intentionally excludes legacy schema-v1
+            # snapshots from hourly weather scoring.
+            if int(snapshot.get("snapshot_schema_version") or 1) < 2:
+                continue
             weather_coverage.append(sum(
                 1 for item in courses.values()
                 if item.get("weather_station_code")
@@ -142,8 +146,12 @@ def audit(history_dir: Path) -> dict:
             "snapshot_count": len(snapshots),
             "minimum_course_count": min(course_counts) if course_counts else 0,
             "maximum_course_count": max(course_counts) if course_counts else 0,
-            "minimum_quality_weather_courses": min(weather_coverage) if weather_coverage else 0,
-            "minimum_quality_rainfall_courses": min(rain_coverage) if rain_coverage else 0,
+            "schema_v2_snapshot_count": sum(
+                1 for snapshot in snapshots
+                if int(snapshot.get("snapshot_schema_version") or 1) >= 2
+            ),
+            "minimum_quality_weather_courses": min(weather_coverage) if weather_coverage else None,
+            "minimum_quality_rainfall_courses": min(rain_coverage) if rain_coverage else None,
             "status": "PASS" if snapshots and min(course_counts) == 57 else "DEGRADED",
         })
 
@@ -157,6 +165,10 @@ def audit(history_dir: Path) -> dict:
             "hourly_temperature": summarize_scores(temperature, 200, 20),
             "daily_rainfall": summarize_scores(daily_rain, 200, 20),
         }
+
+    reports_dir = verification_dir / "reports"
+    report_files = sorted(reports_dir.glob("*.json")) if reports_dir.exists() else []
+    latest_report = read_json(report_files[-1]) if report_files else {}
 
     forecast_dates = [
         row["issue_date"] for row in vintage_rows
@@ -204,10 +216,13 @@ def audit(history_dir: Path) -> dict:
         "observation_snapshot_count": total_snapshots,
         "observation_days": observation_days,
         "evaluated_vintages": evaluated_vintages,
+        "latest_verification_report_date": report_files[-1].stem if report_files else None,
+        "latest_report_actual_course_hours": latest_report.get("actual_course_hours"),
+        "latest_report_actual_weather_course_hours": latest_report.get("actual_weather_course_hours"),
         "minimum_vintages_for_weighting": minimum_vintages,
         "weights_status": weight_status,
-        "actual_course_hours": metrics.get("actual_course_hours"),
-        "actual_weather_course_hours": metrics.get("actual_weather_course_hours"),
+        "actual_course_hours": latest_report.get("actual_course_hours"),
+        "actual_weather_course_hours": latest_report.get("actual_weather_course_hours"),
         "lead_days": leads,
         "issues": sorted(set(issues)),
         "overall_status": "READY_FOR_COMPARISON" if not issues else "WARMING_UP",
