@@ -73,7 +73,7 @@ class Stage22KRainfallTests(unittest.TestCase):
   with tempfile.TemporaryDirectory() as d:
    folder=Path(d)
    with gzip.open(folder/"2026-12-02.jsonl.gz","wt",encoding="utf-8") as out:
-    for snap in snapshots:out.write(json.dumps(snap)+"\\n")
+    for snap in snapshots:out.write(json.dumps(snap)+"\n")
    actual=build_actual(folder)
   self.assertEqual(actual["five"][("2026-12-02",8)]["observation_method"],"rolling_1h_fallback")
   self.assertEqual(actual["five"][("2026-12-02",8)]["observed_mm"],0.7)
