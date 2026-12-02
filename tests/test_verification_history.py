@@ -538,5 +538,52 @@ class ForecastVerificationGateTests(unittest.TestCase):
             vh.ROOT = original_root
 
 
+class TemperatureVerificationReportTests(unittest.TestCase):
+    def test_temperature_report_is_provisional_until_sample_and_vintage_gates_pass(self):
+        metrics = {
+            "generated_at": "2026-12-02T12:00:00+08:00",
+            "verification_window_days": 60,
+            "variables": {
+                "temperature_c": {
+                    "lead_days": {
+                        "1": {
+                            "ECMWF IFS": {
+                                "sample_count": 54, "distinct_vintage_count": 1,
+                                "MAE": 1.2, "RMSE": 1.5, "Bias": -0.7,
+                            }
+                        }
+                    },
+                    "by_course": {"Course A": {"1": {"ECMWF IFS": {"sample_count": 1}}}},
+                }
+            },
+            "daily_variables": {
+                "temperature_high_c": {"lead_days": {"1": {}}},
+                "temperature_low_c": {"lead_days": {"1": {}}},
+            },
+        }
+        report = vh.build_temperature_verification_report(
+            metrics, {"variables": {"temperature_c": {"lead_days": {"1": None}}}}
+        )
+        self.assertEqual(report["status"], "warming_up")
+        row = report["hourly_temperature"]["1"]["sources"]["ECMWF IFS"]
+        self.assertEqual(row["bias_direction"], "cool")
+        self.assertFalse(row["weighting_eligible"])
+        self.assertEqual(report["weighting_gates"]["minimum_samples_per_source_and_lead"], vh.MIN_GLOBAL_PAIRS)
+
+    def test_temperature_report_detects_active_weights_only_when_three_sources_exist(self):
+        metrics = {
+            "variables": {"temperature_c": {"lead_days": {"1": {}}}},
+            "daily_variables": {},
+        }
+        weights = {
+            "variables": {"temperature_c": {"lead_days": {
+                "1": {"ECMWF IFS": 0.34, "NOAA GFS": 0.33, "DWD ICON": 0.33}
+            }}}
+        }
+        report = vh.build_temperature_verification_report(metrics, weights)
+        self.assertEqual(report["status"], "active")
+        self.assertEqual(report["weighting_gates"]["fusion_weighting_active_leads"], ["1"])
+
+
 if __name__ == "__main__":
     unittest.main()
