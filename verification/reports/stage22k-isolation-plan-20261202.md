@@ -46,3 +46,7 @@ The sample is still too small for a broad model ranking: only one observed wet e
 2. Accumulate more independent wet events and forecast vintages.
 3. Improve source coverage, especially Foreca, before comparing eight-source fusion.
 4. Add actual PWA fused forecast output to the immutable archive in a future isolated change, so the diagnostic median is not mistaken for production fusion.
+
+
+## Follow-up quality-gate and CI confirmation
+The extractor was aligned with the canonical archive verifier: schema version 2+ only and at least six valid 10-minute samples before summing an hour; otherwise it uses the rolling 1-hour fallback. GitHub Actions run 46901850308 passed all seven tests, extraction, scoring and artifact upload. The resulting artifact retained the same matched sample counts and metrics reported above.
