@@ -6,7 +6,10 @@ from collections import defaultdict
 from datetime import date,datetime,time,timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
-try:\n    from scripts.stage22_rain_observations import build_actual_hourly, normalize_course_name\nexcept ModuleNotFoundError:\n    from stage22_rain_observations import build_actual_hourly, normalize_course_name
+try:
+    from scripts.stage22_rain_observations import build_actual_hourly, normalize_course_name
+except ModuleNotFoundError:
+    from stage22_rain_observations import build_actual_hourly, normalize_course_name
 TZ=ZoneInfo("Asia/Taipei")
 SOURCES=("ECMWF IFS","NOAA GFS","DWD ICON","JMA GSM","Canada GEM","ECMWF AIFS","Visual Crossing","Foreca")
 THRESHOLDS=(20,30,40,50,60,70,80)
