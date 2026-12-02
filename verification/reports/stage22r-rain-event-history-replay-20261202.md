@@ -2,42 +2,52 @@
 
 Date: 2026-12-02 (Asia/Taipei)
 Branch: `test/stage22r-rain-event-history-replay-20261202`
-Scope: isolated replay against the immutable `verification-history` branch.
+Scope: isolated replay against immutable `verification-history`.
 
-## What this stage executes
+## Actual execution
 
-The GitHub Actions workflow checks out:
-- the Stage 22Q/22R candidate scripts from the PR branch; and
-- the `verification-history` branch into a separate `history/` directory.
+- GitHub Actions run: [46912867077](https://github.com/jenny6601/Taiwan-Golf-Weather-PWA/actions/runs/46912867077) — **success**.
+- Replay window: 60 days ending 2026-12-02.
+- Observation archive files read: 14.
+- Canonical verifier source: `scripts/verification_history.py` from main commit `aa42ada829d8e7109d31d24528843da6f453a3fc`, checked out separately and read-only.
+- Full JSON artifact: `stage22r-rain-event-history-replay`.
 
-It then replays the 60-day CWA observation archive through both:
-1. the Stage 22Q event catalog's hourly rainfall reconstruction; and
-2. the canonical `build_actual_hourly()` function from `scripts/verification_history.py`.
+The immutable history branch contains the observation data but not the verifier source. The workflow now pins and checks out the canonical verifier code separately; it does not modify either branch.
 
-The replay compares exact course/date/hour key coverage and hourly rainfall amounts. It also recomputes course episodes and regional event windows using 1-, 2- and 3-hour merge gaps.
+## Exact rainfall reconciliation
 
-## Acceptance criteria
+| Check | Result |
+|---|---:|
+| Catalog hourly keys | 1,140 |
+| Canonical verifier hourly keys | 1,140 |
+| Common keys | 1,140 |
+| Catalog-only keys | 0 |
+| Verifier-only keys | 0 |
+| Rainfall amount mismatches | 0 |
+| Wet hours in catalog | 27 |
+| Wet hours in verifier | 27 |
 
-- Exact key agreement between the catalog and canonical verifier.
-- Exact rainfall amount agreement for every common course/date/hour key.
-- Event sensitivity outputs for 1/2/3-hour regional merge gaps.
-- Full JSON artifact retained for review, including mismatch examples and event windows.
+<badge>ACCEPTED</badge> **Hourly keys and rainfall amounts match exactly across all 1,140 course/date/hour records.**
 
-Any mismatch is a finding, not something to silently smooth over. Do not use the event catalog for source skill scoring until reconciliation passes or all differences are explained and corrected.
+## Observed event windows
 
-## Implementation
+The archive contains 27 wet course-hour episodes on two dates:
+- **2026-11-24 09:00:** 26 courses recorded a wet hour, forming one regional observation window.
+- **2026-11-28 01:00:** one course (花蓮) recorded one wet hour.
 
-- `scripts/stage22r_rain_event_history_replay.py`
-- `tests/test_stage22r_rain_event_history_replay.py`
-- `.github/workflows/stage22r-rain-event-history-replay.yml`
+Regional event-window count remained 2 under 1-, 2- and 3-hour merge-gap settings. The regional windows are practical observation clusters, not verified synoptic weather systems.
 
-## Current execution status
+## Interpretation and limits
 
-The workflow is configured to run on the PR and can be manually dispatched with an explicit Taipei-local cutoff date. A successful historical replay artifact is required before reporting actual event counts or declaring reconciliation passed. Until the workflow completes, event counts and hourly reconciliation remain **pending**.
+1. Stage 22Q's rainfall reconstruction now passes exact key and amount reconciliation against the canonical verifier.
+2. The 26-course 2026-11-24 daytime rain event is the only observed wet episode inside the golf-hour analysis window that drives the current Stage 22S/22T lead-5 sample.
+3. The isolated 2026-11-28 01:00 Hualien observation is outside the daytime forecast pairing window and does not increase the current daytime event-skill sample.
+4. Exact observation reconstruction does **not** establish forecast accuracy. The event-skill results remain limited by one daytime regional event and five forecast vintages.
 
 ## Safety
 
-- Read-only checkout of the immutable history branch.
+- Immutable history branch checked out read-only.
+- Canonical verifier code pinned to an exact commit and checked out read-only.
 - No writes to `verification-history`.
 - No changes to forecast source data, scoring weights, production UI, main branch, or deployment.
-- No forecast source ranking or accuracy claims are made by this stage.
+- No source ranking or weight changes are authorized by this reconciliation.
