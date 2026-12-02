@@ -54,6 +54,9 @@ class Stage22KRainfallTests(unittest.TestCase):
     vals.append({"quality_status":"passed","station_code":"ST1","distance_km":1.0,
      "station_observed_at":f"2026-12-02T{t}:00+08:00","precipitation_10m_mm":0.1,
      "precipitation_1h_mm":0.7 if t=="09:00" else None})
+   if cid=="five":
+    vals.append({"quality_status":"passed","station_code":"ST1","distance_km":1.0,
+     "station_observed_at":"2026-12-02T09:00:00+08:00","precipitation_10m_mm":None,"precipitation_1h_mm":0.7})
    rows[cid]=vals
   snapshot={"snapshot_schema_version":2,"courses":{}}
   for cid,vals in rows.items():
