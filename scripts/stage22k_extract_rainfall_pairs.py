@@ -32,6 +32,7 @@ def build_actual(obs_dir):
  samples=defaultdict(lambda:defaultdict(dict))
  for path in sorted(Path(obs_dir).glob("*.jsonl.gz")):
   for snap in read_jsonl(path):
+   if int(snap.get("snapshot_schema_version",1))<2:continue
    for cid,item in (snap.get("courses") or {}).items():
     if item.get("quality_status")!="passed":continue
     station=item.get("station_code");distance=item.get("distance_km")
@@ -46,7 +47,7 @@ def build_actual(obs_dir):
   by_hour=defaultdict(list)
   for (day,hour,station),vals in groups.items():
    ten=[v for v in vals.values() if isinstance(v["mm10"],(int,float)) and v["mm10"]>=0]
-   if len(ten)>=5:
+   if len(ten)>=6:
     by_hour[(day,hour)].append((sum(v["mm10"] for v in ten),len(ten),station,"sum_10min"));continue
    end=datetime.fromisoformat(day).replace(tzinfo=TZ)+timedelta(hours=hour+1)
    one=[v for v in vals.values() if isinstance(v["mm1h"],(int,float)) and v["mm1h"]>=0 and abs((v["at"]-end).total_seconds())<=900]
