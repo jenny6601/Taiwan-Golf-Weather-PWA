@@ -25,7 +25,7 @@ jobs:
           from pathlib import Path
           import re, subprocess, tempfile
           source = Path("index.html").read_text(encoding="utf-8")
-          blocks = re.findall(r"<script\\b[^>]*>(.*?)</script>", source, flags=re.I | re.S)
+          blocks = re.findall(r"<script\b[^>]*>(.*?)</script>", source, flags=re.I | re.S)
           checked = 0
           for block in blocks:
               if not block.strip():
