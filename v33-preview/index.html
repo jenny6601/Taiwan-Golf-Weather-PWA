@@ -3290,6 +3290,7 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
    const warning=high>=3?"持續偏高分歧":low>=3?"持續偏低分歧":"未達持續分歧門檻";
    return name+"：相對其他來源中位數平均差="+(mean===null?"—":(mean>0?"+":"")+mean.toFixed(1)+"°C")+"；高於3°C時段="+high+"；低於-3°C時段="+low+"；"+warning;
   });
+  const rainAudit=auditTimes.map(time=>{const fused=base.find(x=>x.time===time);const values=Object.entries(sourceRows).map(([name,rows])=>{const row=(rows||[]).find(x=>x.time===time);if(!row)return null;const p=playabilityNumber(row.rain),mm=playabilityNumber(row.mm);return p===null&&mm===null?null:name+"[機率="+(p===null?"—":p+"%")+",雨量="+(mm===null?"—":mm.toFixed(1)+"mm")+"]";}).filter(Boolean);return time+": 融合機率="+(fused?.rain==null?"—":Number(fused.rain).toFixed(0)+"%")+"；融合雨量="+(fused?.mm==null?"—":Number(fused.mm).toFixed(1)+"mm")+"；機率來源="+(fused?.rainProbabilitySourceCount??0)+"；雨量來源="+(fused?.rainAmountSourceCount??0)+"；來源值["+values.join("、")+"]";});
   const providerAudit=["Visual Crossing","Foreca"].map(name=>{
    const p=active.v2ProviderStatus?.[name];
    return name+"："+(p?.dataStatus==="daily_only"?"僅每日資料（不納入逐時融合）":(p?.available?"已載入":"未載入"))+"；有效逐時="+(p?.count??0)+"；每日資料="+(p?.dailyAvailable?"有":"無")+"；更新="+(p?.generatedAt||"—")+"；原因="+(p?.error||"—");
@@ -3307,7 +3308,7 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
    ?"\n\n歷史氣溫驗證（提前1天；更新 "+(tempMetrics.generated_at||"—")+"）\n"+tempSources.map(metricLine).join("\n")+"\n權重啟用門檻：每來源至少 "+minN+" 筆且至少 "+minV+" 個獨立預報批次；目前僅供觀察，不據此調整權重。"
    :"\n\n歷史氣溫驗證：目前無法取得資料，暫不調整來源權重。";
   const box=$("apiDiagnosticsText");
-  if(box)box.textContent+="\n\n溫度融合逐時稽核（09:00–15:00）\n"+providerAudit.join("\n")+"\n"+audit.join("\n")+"\n來源持續分歧偵測（相對其他有效來源中位數；僅警示、不自動排除、不調整權重）\n"+divergenceAudit.join("\n")+tempVerificationAudit;
+  if(box)box.textContent+="\n\n降雨融合逐時稽核（09:00–15:00）\n"+rainAudit.join("\n")+"\n\n溫度融合逐時稽核（09:00–15:00）\n"+providerAudit.join("\n")+"\n"+audit.join("\n")+"\n來源持續分歧偵測（相對其他有效來源中位數；僅警示、不自動排除、不調整權重）\n"+divergenceAudit.join("\n")+tempVerificationAudit;
  }catch(auditError){console.warn("temperature source audit unavailable",auditError);}
  renderPlayabilityAnalysis(base,p.name,date);
  const valid=base.filter(x=>x.available),avg=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?a.reduce((z,v)=>z+v,0)/a.length:null;},mx=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?Math.max(...a):null;};
@@ -3320,7 +3321,7 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
  renderSelectedHourlySections(base);
  const chartTimes=base.map(x=>x.time);
  chart("windChart",[base.map(x=>x.wind),base.map(x=>x.gust)],Math.max(30,mx("gust")||30),["#1769aa","#d97706"],chartTimes," km/h");
- const windows=[];for(let i=0;i<=base.length-4;i++){const group=base.slice(i,i+4);if(group.length===4){const v=golfabilityScore(group);if(v!==null)windows.push({time:group[0].time,v,rain:group.reduce((z,x)=>z+(x.mm||0),0),gust:Math.max(...group.map(x=>x.gust||0))});}}
+ const windows=[];for(let i=0;i<=base.length-4;i++){const group=base.slice(i,i+4);if(group.length===4&&group.every(x=>playabilityNumber(x.mm)!==null)){const v=golfabilityScore(group);if(v!==null)windows.push({time:group[0].time,v,rain:group.reduce((z,x)=>z+Number(x.mm),0),gust:Math.max(...group.map(x=>x.gust||0))});}}
  windows.sort((a,b)=>b.v-a.v);
  $("teeAdvice").innerHTML=windows.length?windows.slice(0,3).map((x,i)=>`<p><b>推薦時段 ${i+1}：${x.time} 起連續4小時</b>｜${x.v}/100｜${golfScoreLabel(x.v)}｜雨量 ${x.rain.toFixed(1)} mm｜最大陣風 ${x.gust.toFixed(1)} km/h</p>`).join(""):"目前沒有完整四小時資料可供評估。";
  $("golfScoreSummary").textContent=windows.length?`四小時適打度最佳時段：${windows[0].time} 起，${windows[0].v}/100（${golfScoreLabel(windows[0].v)}）。此為本系統估算，非官方警報。`:"適打度資料不足。";
