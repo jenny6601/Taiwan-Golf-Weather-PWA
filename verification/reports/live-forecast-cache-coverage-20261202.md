@@ -38,10 +38,18 @@ A full-coverage day means 57/57 courses × 13/13 daytime hours.
 3. **The historical archive gap is a separate issue.** The 60-day archive audit found historical forecast vintages with numeric temperatures concentrated in D1–D2. The current live cache proves that broader lead coverage is available now, but it cannot reconstruct the missing values in old immutable vintages.
 4. **No evidence supports changing model weights.** This audit measures availability only; it does not compare forecasts against CWA actual observations.
 
-## Next engineering action
+## Preview-only pre-archive coverage metadata
 
-Keep the production archiver and all production branches unchanged. In the preview branch, add a pre-archive completeness gate/report that records per-source, per-course, per-lead numeric temperature coverage at the moment a vintage is captured. Preserve partial data with explicit coverage metadata rather than silently treating an empty source/day as a valid complete forecast. Do not block the entire 57-course vintage merely because a model's native horizon ends earlier; classify expected horizon limits separately from unexpected missing data.
+Implemented on the PR preview branch after this live-cache audit:
+
+- Each newly captured forecast vintage records numeric daytime temperature coverage for every included source and each lead day D1–D16.
+- Coverage metadata includes courses with temperature, numeric hours, expected hours, percentage, and a status classification.
+- A model's natural forecast-horizon cutoff is classified as `beyond_available_horizon`; a gap before a later available lead is classified as `missing_within_available_horizon`; partial coverage remains visible as `partial`.
+- Partial native horizons do not block the entire 57-course archive.
+- Existing same-day immutable vintages without the new metadata are retained and are not overwritten merely to retrofit the new summary. New daily captures will carry the metadata.
+
+The new pure-function regression tests cover complete, partial, beyond-horizon, and unexpected-gap cases. The latest Forecast quality regression tests and Daily temperature coverage audit workflows passed on commit `d029194`.
 
 ## Safety
 
-Read-only audit only. No production UI, forecast code, source weights, cache branch, archive branch, or deployment was modified.
+All changes remain on the Draft PR preview branch. No changes to `main`, production UI, source weights, published cache branches, verification-history archive, or deployment have been made. The new metadata logic is not active in production unless this PR is explicitly merged.
