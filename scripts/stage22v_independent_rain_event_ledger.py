@@ -63,7 +63,7 @@ def build_ledger(history_dir, as_of, window_days=365, merge_gap=2, tolerance=2):
                             if rh is not None and isinstance(mm,(int,float)) and math.isfinite(mm):
                                 rhours[rh]=float(mm)
                         candidates[k]["rows"][ck]=rhours
-    scores=defaultdict(lambda:{"hit":0,"miss":0,"false_alarm":0,"matched":[],"amount_abs":[],"events_scored":0})
+    scores=defaultdict(lambda:{"hit":0,"miss":0,"false_alarm":0,"matched":[],"amount_abs":[],"amount_signed":[],"events_scored":0})
     for (source,lead,day),forecast_courses in candidates.items():
         actual_courses={c:{h:float(v["precip_mm"]) for (d,h),v in vals.items() if d==day}
                         for c,vals in actual.items()}
@@ -84,7 +84,7 @@ def build_ledger(history_dir, as_of, window_days=365, merge_gap=2, tolerance=2):
         s["events_scored"]+=len(aw)
         s["matched"].extend(m["course_coverage"] for m in matches if m["course_coverage"] is not None)
         for c,fr in paired_forecast.items():
-            for h,fv in fr.items(): s["amount_abs"].append(abs(fv-paired_actual[c][h]))
+            for h,fv in fr.items(): s["amount_abs"].append(abs(fv-paired_actual[c][h])); s["amount_signed"].append(fv-paired_actual[c][h])
     metrics={}
     for (source,lead),s in sorted(scores.items(),key=lambda x:(x[0][1],x[0][0])):
         den=s["hit"]+s["miss"]+s["false_alarm"]
@@ -94,7 +94,7 @@ def build_ledger(history_dir, as_of, window_days=365, merge_gap=2, tolerance=2):
             "FAR":round(s["false_alarm"]/(s["hit"]+s["false_alarm"]),4) if s["hit"]+s["false_alarm"] else None,
             "CSI":round(s["hit"]/den,4) if den else None,
             "mean_matched_course_coverage_pct":round(100*sum(s["matched"])/len(s["matched"]),1) if s["matched"] else None,
-            "mean_absolute_rainfall_error_mm":round(sum(s["amount_abs"])/len(s["amount_abs"]),3) if s["amount_abs"] else None}
+            "mean_absolute_rainfall_error_mm":round(sum(s["amount_abs"])/len(s["amount_abs"]),3) if s["amount_abs"] else None,\n            "mean_rainfall_bias_mm_forecast_minus_observed":round(sum(s["amount_signed"])/len(s["amount_signed"]),3) if s["amount_signed"] else None}
     return {"schema_version":1,"stage":"22V","as_of":as_of.isoformat(),"window_days":window_days,
       "observed_independent_event_count":len(catalog),"event_catalog":sorted(catalog.values(),key=lambda x:(x["date"],x["start_hour"],x["event_id"])),
       "source_lead_metrics":metrics,
