@@ -6,7 +6,10 @@ from collections import defaultdict
 from datetime import date,datetime,time,timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
-try:\n    from scripts.stage22_rain_observations import build_actual_hourly, normalize_course_name\nexcept ModuleNotFoundError:\n    from stage22_rain_observations import build_actual_hourly, normalize_course_name
+try:
+    from scripts.stage22_rain_observations import build_actual_hourly, normalize_course_name
+except ModuleNotFoundError:
+    from stage22_rain_observations import build_actual_hourly, normalize_course_name
 TZ=ZoneInfo("Asia/Taipei"); SOURCES=("ECMWF IFS","NOAA GFS","DWD ICON","JMA GSM","Canada GEM","ECMWF AIFS","Visual Crossing","Foreca"); WET=0.1
 def read_gz(p):
  with gzip.open(p,"rt",encoding="utf-8") as f:return json.load(f)
