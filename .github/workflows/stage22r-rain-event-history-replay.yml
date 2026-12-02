@@ -39,6 +39,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -p 'test_stage22r_rain_event_history_replay.py' -v
       - name: Run 60-day event replay and canonical reconciliation
         env:
           REPLAY_DATE: ${{ inputs.as_of || '2026-12-02' }}
