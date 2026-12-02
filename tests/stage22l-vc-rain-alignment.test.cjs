@@ -114,7 +114,7 @@ function testPersistentTemperatureOutlierIsExcludedForThatDay() {
     feel: 21, rain: 0, mm: 0, wind: 5, gust: 8, dir: 90, rh: 70,
     cloud: 20, uv: 1, code: 0, available: true
   }))]));
-  const script = snippet + "\\nJSON.stringify(consensusRows(modelRows));";
+  const script = snippet + "\nJSON.stringify(consensusRows(modelRows));";
   const rows = JSON.parse(vm.runInNewContext(script, { ...helpers, modelRows }));
   assert.ok(rows.every(row => row.temperatureExcludedSources.includes("Foreca")),
     "persistent isolated outlier is excluded from temperature fusion for the day");
@@ -130,7 +130,7 @@ function testSingleHourTemperatureOutlierIsNotExcluded() {
     feel: 21, rain: 0, mm: 0, wind: 5, gust: 8, dir: 90, rh: 70,
     cloud: 20, uv: 1, code: 0, available: true
   }))]));
-  const script = snippet + "\\nJSON.stringify(consensusRows(modelRows));";
+  const script = snippet + "\nJSON.stringify(consensusRows(modelRows));";
   const rows = JSON.parse(vm.runInNewContext(script, { ...helpers, modelRows }));
   assert.ok(rows.every(row => !row.temperatureExcludedSources.includes("Foreca")),
     "one unusual hour must not exclude an entire source-day");
