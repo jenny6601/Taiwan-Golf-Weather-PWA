@@ -864,7 +864,7 @@ def build_temperature_verification_report(metrics: dict, weights: dict) -> dict:
     eligible_leads = [
         lead for lead in map(str, LEADS)
         if isinstance(hourly_weights.get(lead), dict)
-        and isinstance(hourly_weights[lead].get("weights"), dict)
+        and len(hourly_weights[lead]) >= 3
     ]
     return {
         "schema_version": 1,
