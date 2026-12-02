@@ -36,7 +36,7 @@ Lead 1 and lead 3 had zero observed wet hours in the paired sample for all eight
 ## Interpretation
 The 26 observed wet course-hour pairs at lead 5 belong to one regional rain episode, not 26 independent weather systems. The table is therefore a preliminary event-sample diagnostic, **not a defensible eight-source ranking**. The five forecast vintages are repeated forecast opportunities against the same observed event. Foreca coverage is incomplete.
 
-The results suggest meaningful differences in event detection on this one case: Canada GEM, Visual Crossing and NOAA GFS had the fewest combined misses/false alarms among the sources with wet-sample coverage. This must not be translated into production source weights. Stage 22R exact rainfall reconciliation and a larger set of independent rain events are still required.
+The results suggest meaningful differences in event detection on this one case: Canada GEM, Visual Crossing and NOAA GFS had the fewest combined misses/false alarms among the sources with wet-sample coverage. This must not be translated into production source weights. Stage 22R has now passed exact reconciliation: 1,140/1,140 course/date/hour keys and rainfall amounts match the canonical verifier with zero mismatches. However, the forecast skill sample still represents only one daytime regional rain event and five forecast vintages; more independent events are required before any source ranking or weight adjustment.
 
 ## Safety
 Read-only archive checkout; no archive writes, production UI changes, cache changes, weight changes, merge or deployment.
