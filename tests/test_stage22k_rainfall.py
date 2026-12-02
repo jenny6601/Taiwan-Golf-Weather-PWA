@@ -18,7 +18,7 @@ class Stage22KRainfallTests(unittest.TestCase):
   for version,prob,mm in [("before",20,0),("after",90,.8)]:
    base={"course":"Jiaoxi","date":"2026-12-01","issue_date":"2026-11-30","lead_days":"1","hour":"07:00","version":version,"observed_mm":.7}
    rows.append({**base,"source":"AVAILABLE_SOURCE_MEDIAN_CONTROL","probability":prob,"amount_mm":mm})
-   for source in ["IFS","GFS","ICON","JMA","GEM","AIFS","VC","Foreca"]:rows.append({**base,"source":source,"probability":prob,"amount_mm":mm})
+   for source in ["ECMWF IFS","NOAA GFS","DWD ICON","JMA GSM","Canada GEM","ECMWF AIFS","Visual Crossing","Foreca"]:rows.append({**base,"source":source,"probability":prob,"amount_mm":mm})
   with tempfile.TemporaryDirectory() as d:
    path=Path(d)/"rain.csv";fields=["course","date","issue_date","lead_days","hour","version","source","probability","amount_mm","observed_mm"]
    with path.open("w",newline="",encoding="utf-8") as f:
@@ -28,4 +28,11 @@ class Stage22KRainfallTests(unittest.TestCase):
   self.assertEqual(result["versions"]["after"]["probability_event"]["hits"],1)
   self.assertEqual(result["coverage"]["hourly_source_coverage"]["after"][0]["source_count"],8)
   self.assertEqual(result["versions"]["after"]["amount_event"]["hits"],1)
+  self.assertNotIn("warning",result)
+ def test_empty_or_unpaired_archive_fails_closed(self):
+  fields=["course","date","issue_date","lead_days","hour","version","source","probability","amount_mm","observed_mm"]
+  with tempfile.TemporaryDirectory() as d:
+   path=Path(d)/"empty.csv"
+   with path.open("w",newline="",encoding="utf-8") as f:csv.DictWriter(f,fieldnames=fields).writeheader()
+   with self.assertRaisesRegex(ValueError,"No matched forecast/observation rows"):compare(path,50)
 if __name__=="__main__":unittest.main()
