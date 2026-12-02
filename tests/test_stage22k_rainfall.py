@@ -1,8 +1,15 @@
 import csv,tempfile,unittest
 from pathlib import Path
 from scripts.stage22k_rainfall_compare import compare,event_periods,HOURS
+from scripts.stage22k_extract_rainfall_pairs import mapped_hour
 class Stage22KRainfallTests(unittest.TestCase):
  def test_hour_window(self):self.assertEqual((len(HOURS),HOURS[0],HOURS[-1]),(13,"06:00","18:00"))
+ def test_vc_interval_alignment_only(self):
+  self.assertEqual(mapped_hour("Visual Crossing",5,"after"),6)
+  self.assertEqual(mapped_hour("Visual Crossing",6,"before"),6)
+  self.assertEqual(mapped_hour("Visual Crossing",6,"after"),7)
+  self.assertEqual(mapped_hour("Foreca",6,"after"),6)
+  self.assertEqual(mapped_hour("ECMWF IFS",6,"after"),6)
  def test_periods(self):
   h=["06:00","07:00","08:00","09:00","10:00"];wet={"07:00","08:00","10:00"}
   self.assertEqual(event_periods(h,lambda x:x in wet),[{"start":"07:00","end":"08:00"},{"start":"10:00","end":"10:00"}])
