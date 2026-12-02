@@ -78,7 +78,11 @@ def coverage(rows):
  return {"hourly_source_coverage":{v:sorted(x,key=lambda z:(z["course"],z["date"],z["issue_date"],int(z["lead_days"]),z["hour"])) for v,x in out.items()},
   "source_valid_hour_counts":{f"{v}|{s}":len(keys) for (v,s),keys in sorted(by_source.items())}}
 def compare(path,threshold):
- rows=load_rows(path);versions=sorted({r["version"] for r in rows});names=sorted({r["source"] for r in rows})
+ rows=load_rows(path)
+ if not rows:raise ValueError("No matched forecast/observation rows: refusing to emit an empty success report.")
+ versions=sorted({r["version"] for r in rows})
+ if versions!=["after","before"]:raise ValueError(f"Paired comparison requires both before and after rows; found {versions}.")
+ names=sorted({r["source"] for r in rows})
  report={"input":str(path),"hours":"06:00–18:00","probability_threshold_pct":threshold,"versions":{},"coverage":coverage(rows),"source_scores":{},"threshold_sensitivity":{}}
  for v in versions:
   subset=[r for r in rows if r["version"]==v]
@@ -86,7 +90,8 @@ def compare(path,threshold):
   report["source_scores"][v]={n:scores(subset,threshold,n) for n in names}
  for t in (30.0,50.0,70.0):
   report["threshold_sensitivity"][str(t)]={v:scores([r for r in rows if r["version"]==v],t,"AVAILABLE_SOURCE_MEDIAN_CONTROL") for v in versions}
- if len(versions)!=2:report["warning"]="Paired comparison requires exactly two version labels."
+ vc_versions={v for v in versions if any(r["version"]==v and r["source"].casefold()=="visual crossing" for r in rows)}
+ if vc_versions!={"before","after"}:report["warning"]="Visual Crossing rows are not available in both paired versions; no VC alignment conclusion is valid."
  report["interpretation_note"]="AVAILABLE_SOURCE_MEDIAN_CONTROL is an unweighted median diagnostic, not the PWA production fusion. Production fusion is not present in the immutable forecast archive."
  return report
 def main():
