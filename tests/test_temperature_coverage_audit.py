@@ -64,6 +64,12 @@ class TemperatureCoverageAuditTests(unittest.TestCase):
             self.assertEqual(row["forecast_hour_count"], 9)
             self.assertEqual(row["observation_matched_hour_count"], 9)
             self.assertTrue(row["daily_extrema_gate_met"])
+            coverage = report["forecast_archive_coverage_by_source_lead"]
+            source_rows = {item["source"]: item for item in coverage if item["lead_day"] == 1}
+            self.assertEqual(len(source_rows), 8)
+            self.assertEqual(source_rows["ECMWF IFS"]["course_dates_with_numeric_temperature"], 1)
+            self.assertEqual(source_rows["ECMWF IFS"]["numeric_temperature_hours"], 9)
+            self.assertEqual(source_rows["Foreca"]["course_dates_with_numeric_temperature"], 0)
 
     def test_legacy_rainfall_only_snapshot_is_not_temperature_actual(self):
         with tempfile.TemporaryDirectory() as tmp:
