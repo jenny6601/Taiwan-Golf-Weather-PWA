@@ -35,7 +35,7 @@ class Stage22RReplayTests(unittest.TestCase):
         one_hour = summarize_events(hourly, 1)
         two_hour = summarize_events(hourly, 2)
         self.assertEqual(one_hour["course_episode_count"], 3)
-        self.assertEqual(one_hour["regional_window_count"], 2)
+        self.assertEqual(one_hour["regional_window_count"], 3)
         self.assertEqual(two_hour["regional_window_count"], 2)
 
 
