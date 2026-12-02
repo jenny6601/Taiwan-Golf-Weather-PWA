@@ -39,3 +39,5 @@ jobs:
               raise SystemExit("No inline JavaScript blocks found")
           print(f"Inline JavaScript syntax check: PASS ({checked} blocks)")
           PY
+
+# V33 regression workflow revision: execute on latest preview branch updates.
