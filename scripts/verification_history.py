@@ -815,6 +815,87 @@ def normalized_continuous_weights(
     return {key: round(value / total, 5) for key, value in out.items()}
 
 
+
+def build_temperature_verification_report(metrics: dict, weights: dict) -> dict:
+    """Publish a focused, source-by-lead temperature skill report; never changes fusion."""
+    min_samples = MIN_GLOBAL_PAIRS
+    min_vintages = MIN_FORECAST_VINTAGES
+
+    def summarize(variable_name: str) -> dict:
+        variable = (metrics.get("variables") or {}).get(variable_name) or (
+            metrics.get("daily_variables") or {}
+        ).get(variable_name) or {}
+        out = {}
+        for lead in LEADS:
+            key = str(lead)
+            source_rows = variable.get("lead_days", {}).get(key, {})
+            rows = {}
+            for source, score in source_rows.items():
+                n = int(score.get("sample_count") or 0)
+                vintages = int(score.get("distinct_vintage_count") or 0)
+                mae = score.get("MAE")
+                bias = score.get("Bias")
+                rows[source] = {
+                    "sample_count": n,
+                    "distinct_vintage_count": vintages,
+                    "MAE_C": mae,
+                    "RMSE_C": score.get("RMSE"),
+                    "Bias_C": bias,
+                    "bias_direction": (
+                        "warm" if isinstance(bias, (int, float)) and bias > 0.5
+                        else "cool" if isinstance(bias, (int, float)) and bias < -0.5
+                        else "neutral" if isinstance(bias, (int, float)) else None
+                    ),
+                    "weighting_eligible": n >= min_samples and vintages >= min_vintages,
+                }
+            ranked = sorted(
+                ((name, row) for name, row in rows.items()
+                 if isinstance(row.get("MAE_C"), (int, float))),
+                key=lambda item: item[1]["MAE_C"],
+            )
+            out[key] = {
+                "source_count": len(rows),
+                "ranked_sources": [name for name, _ in ranked],
+                "sources": rows,
+            }
+        return out
+
+    hourly_weights = ((weights.get("variables") or {}).get("temperature_c") or {}).get("lead_days", {})
+    eligible_leads = [
+        lead for lead in map(str, LEADS)
+        if isinstance(hourly_weights.get(lead), dict)
+        and isinstance(hourly_weights[lead].get("weights"), dict)
+    ]
+    return {
+        "schema_version": 1,
+        "generated_at": metrics.get("generated_at"),
+        "verification_source": "Quality-controlled CWA hourly weather observations",
+        "forecast_sources": list(SOURCES),
+        "verification_window_days": metrics.get("verification_window_days", 60),
+        "lead_days": list(LEADS),
+        "metrics": {
+            "MAE_C": "Mean absolute error in degrees Celsius; lower is better",
+            "RMSE_C": "Root mean square error in degrees Celsius; lower is better",
+            "Bias_C": "Forecast minus observed temperature; positive is warm bias, negative is cool bias",
+            "bias_direction_threshold_C": 0.5,
+        },
+        "weighting_gates": {
+            "minimum_samples_per_source_and_lead": min_samples,
+            "minimum_distinct_forecast_vintages": min_vintages,
+            "minimum_eligible_sources": 3,
+            "fusion_weighting_active_leads": eligible_leads,
+            "note": "Insufficient samples are reported as provisional and must not trigger fusion-weight changes.",
+        },
+        "status": "active" if eligible_leads else "warming_up",
+        "hourly_temperature": summarize("temperature_c"),
+        "daily_high_temperature": summarize("temperature_high_c"),
+        "daily_low_temperature": summarize("temperature_low_c"),
+        "course_hourly_temperature": (
+            (metrics.get("variables") or {}).get("temperature_c") or {}
+        ).get("by_course", {}),
+    }
+
+
 def verify_and_weight(now: datetime) -> dict:
     forecasts_dir = ROOT / "forecasts"
     actual = build_actual_hourly(now)
@@ -1288,6 +1369,12 @@ def verify_and_weight(now: datetime) -> dict:
     )
     (ROOT / "verification" / "weights.json").write_text(
         json.dumps(weights, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    temperature_report = build_temperature_verification_report(metrics, weights)
+    temperature_dir = ROOT / "verification" / "temperature"
+    temperature_dir.mkdir(parents=True, exist_ok=True)
+    (temperature_dir / "latest.json").write_text(
+        json.dumps(temperature_report, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     report_path = ROOT / "verification" / "reports" / f"{today.isoformat()}.json"
     report_path.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
