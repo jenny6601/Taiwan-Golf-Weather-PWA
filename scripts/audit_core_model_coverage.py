@@ -128,10 +128,7 @@ def audit_cache(cache_dir: Path) -> dict:
                 for model, values in per_model.items()
             },
             "course_source_distribution": source_distribution,
-            "courses_with_at_least_5_of_6_models": sum(
-                int(n) * count >= 0 for n, count in source_distribution.items()
-                if int(n) >= 5
-            ),
+            "courses_with_at_least_5_of_6_models": sum(count for n, count in source_distribution.items() if int(n) >= 5),
             "courses_below_5_of_6": sum(
                 count for n, count in source_distribution.items() if int(n) < 5
             ),
