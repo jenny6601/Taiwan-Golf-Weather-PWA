@@ -81,4 +81,20 @@ jobs:
         run: node tests/consensus-fusion.test.js
       - name: Run forecast verification regression tests
         run: python -m unittest discover -s tests -v
+      - name: Run station-attributed temperature diagnostics on archived data
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/verification-history"
+          git fetch origin verification-history
+          git archive origin/verification-history | tar -x -C "$RUNNER_TEMP/verification-history"
+          python scripts/temperature_pair_diagnostics.py \
+            --history-dir "$RUNNER_TEMP/verification-history" \
+            --courses 北投國華 礁溪 翡翠 \
+            --output "$RUNNER_TEMP/temperature-pair-diagnostics.json"
+      - name: Upload Stage 5 temperature diagnostics
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage5-temperature-pair-diagnostics
+          path: ${{ runner.temp }}/temperature-pair-diagnostics.json
+          retention-days: 14
 
