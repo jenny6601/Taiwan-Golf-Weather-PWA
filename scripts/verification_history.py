@@ -234,6 +234,79 @@ def fetch_foreca_cache(name: str, rel: str):
         entry = next((v for k, v in payload.get("courses", {}).items() if name_key(k) == name_key(name)), None)
     return entry if isinstance(entry, dict) else {}
 
+def build_forecast_coverage_summary(archive: dict) -> dict:
+    """Summarize numeric daytime temperature coverage without rejecting partial native horizons."""
+    course_names = list((archive.get("courses") or {}).keys())
+    expected_courses = len(course_names)
+    expected_hours_per_course = 13
+    issue_date = date.fromisoformat(archive["issue_date"])
+    source_names = archive.get("sources") or []
+    rows = []
+    max_lead_by_source = {}
+
+    for source in source_names:
+        per_lead = {}
+        max_lead = 0
+        for lead in LEADS:
+            valid_date = (issue_date + timedelta(days=lead)).isoformat()
+            course_count = 0
+            numeric_hours = 0
+            for course in (archive.get("courses") or {}).values():
+                day = (course.get("valid_dates") or {}).get(valid_date, {})
+                source_rows = (day.get("sources") or {}).get(source, [])
+                hours = set()
+                for row in source_rows:
+                    if not isinstance(row.get("temp_c"), (int, float)):
+                        continue
+                    stamp = str(row.get("weather_time") or row.get("time") or "")
+                    try:
+                        hour = int(stamp[:2])
+                    except (TypeError, ValueError):
+                        continue
+                    if 6 <= hour <= 18:
+                        hours.add(hour)
+                numeric_hours += len(hours)
+                course_count += int(bool(hours))
+            if numeric_hours:
+                max_lead = lead
+            per_lead[lead] = {
+                "source": source,
+                "lead_day": lead,
+                "valid_date": valid_date,
+                "courses_with_temperature": course_count,
+                "expected_courses": expected_courses,
+                "numeric_temperature_hours": numeric_hours,
+                "expected_temperature_hours": expected_courses * expected_hours_per_course,
+                "hour_coverage_pct": round(
+                    100 * numeric_hours / (expected_courses * expected_hours_per_course), 1
+                ) if expected_courses else None,
+            }
+        max_lead_by_source[source] = max_lead
+        for lead in LEADS:
+            row = per_lead[lead]
+            if row["numeric_temperature_hours"] == row["expected_temperature_hours"] and expected_courses:
+                status = "complete"
+            elif row["numeric_temperature_hours"] > 0:
+                status = "partial"
+            elif max_lead and lead > max_lead:
+                status = "beyond_available_horizon"
+            elif max_lead == 0:
+                status = "source_unavailable"
+            else:
+                status = "missing_within_available_horizon"
+            row["status"] = status
+            row["max_lead_with_temperature"] = max_lead
+            rows.append(row)
+
+    return {
+        "version": 1,
+        "expected_course_count": expected_courses,
+        "daytime_hours": "06:00-18:00 Asia/Taipei",
+        "source_max_lead_with_temperature": max_lead_by_source,
+        "source_lead": rows,
+    }
+
+
 def archive_forecast_vintage(now: datetime) -> dict:
     issue_date = now.astimezone(TZ).date()
     out_path = ROOT / "forecasts" / f"{issue_date.isoformat()}.json.gz"
@@ -247,7 +320,11 @@ def archive_forecast_vintage(now: datetime) -> dict:
                 and previous_vintage.get("hour_alignment_version") == 3
                 and previous_vintage.get("lead_days") == list(LEADS)
             ):
-                return {"status": "already_archived", "issue_date": issue_date.isoformat()}
+                return {
+                    "status": "already_archived" if previous_vintage.get("coverage_summary_version") == 1
+                    else "already_archived_legacy_without_coverage_summary",
+                    "issue_date": issue_date.isoformat(),
+                }
         except Exception:
             pass
         out_path.unlink(missing_ok=True)
@@ -446,6 +523,10 @@ def archive_forecast_vintage(now: datetime) -> dict:
         1 for course in archive["courses"].values()
         if any(day.get("sources", {}).get("Foreca") for day in course["valid_dates"].values())
     )
+    # Store the exact source/lead temperature coverage observed at capture time.
+    # Native horizon cutoffs are classified separately from unexpected data gaps.
+    archive["coverage_summary_version"] = 1
+    archive["source_lead_coverage"] = build_forecast_coverage_summary(archive)
     write_gzip_json(out_path, archive)
     return {
         "status": "archived",
