@@ -76,7 +76,8 @@ class TemperatureAuditTests(unittest.TestCase):
         self.assertEqual(worst["course"], "Course A")
         self.assertEqual(worst["worst_source"], "Foreca")
         self.assertEqual(worst["status"], "provisional")
-        self.assertEqual(diagnostics["source_across_courses"]["Foreca"]["course_count"], 2)
+        self.assertEqual(diagnostics["source_across_courses"]["1"]["Foreca"]["course_count"], 2)
+        self.assertEqual(diagnostics["source_across_courses"]["2"], {})
 
     def test_populated_weights_are_flagged_for_review(self):
         weights = self.base_weights()
