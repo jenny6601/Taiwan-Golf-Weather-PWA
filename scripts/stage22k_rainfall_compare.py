@@ -7,7 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 HOURS = [f"{h:02d}:00" for h in range(6, 19)]
-REQUIRED = {"course", "date", "hour", "version", "source", "probability", "amount_mm", "observed_mm"}
+REQUIRED = {"course", "date", "issue_date", "lead_days", "hour", "version", "source", "probability", "amount_mm", "observed_mm"}
 
 def number(v):
     if v is None or str(v).strip() == "":
@@ -56,7 +56,7 @@ def scores(rows, probability_threshold, source_name="FUSED"):
     for r in rows:
         if r["source"].upper() != source_name.upper():
             continue
-        groups[(r["course"], r["date"])][r["hour"]] = r
+        groups[(r["course"], r["date"], r["issue_date"], r["lead_days"])][r["hour"]] = r
     pairs = [r for g in groups.values() for r in g.values()
              if r["observed_mm"] is not None and (r["probability"] is not None or r["amount_mm"] is not None)]
     if not pairs:
@@ -71,7 +71,7 @@ def scores(rows, probability_threshold, source_name="FUSED"):
     wet_errors = [r["amount_mm"] - r["observed_mm"] for r in wet_amount_pairs]
     hits = misses = false = 0
     timing = []
-    for (course, date), g in groups.items():
+    for (course, date, issue_date, lead_days), g in groups.items():
         common = {h:r for h,r in g.items() if r["observed_mm"] is not None}
         obs = {h for h,r in common.items() if r["observed_mm"] > .1}
         pred = {h for h,r in common.items() if
@@ -83,7 +83,7 @@ def scores(rows, probability_threshold, source_name="FUSED"):
         pp = event_periods(ordered, lambda h: h in pred)
         if op or pp:
             def mins(t): return int(t[:2])*60+int(t[3:])
-            timing.append({"course":course,"date":date,"observed_periods":op,"forecast_periods":pp,
+            timing.append({"course":course,"date":date,"issue_date":issue_date,"lead_days":lead_days,"observed_periods":op,"forecast_periods":pp,
                 "first_onset_error_min": (mins(pp[0]["start"])-mins(op[0]["start"])) if op and pp else None,
                 "last_end_error_min": (mins(pp[-1]["end"])-mins(op[-1]["end"])) if op and pp else None})
     return {"n":len(pairs), "probability_n":len(prob_pairs), "brier":brier,
@@ -105,12 +105,12 @@ def coverage(rows):
     by_hour = defaultdict(set); by_source = defaultdict(set)
     for r in rows:
         if r["probability"] is not None or r["amount_mm"] is not None:
-            by_hour[(r["version"],r["course"],r["date"],r["hour"])].add(r["source"])
-            by_source[(r["version"],r["source"])].add((r["course"],r["date"],r["hour"]))
+            by_hour[(r["version"],r["course"],r["date"],r["issue_date"],r["lead_days"],r["hour"])].add(r["source"])
+            by_source[(r["version"],r["source"])].add((r["course"],r["date"],r["issue_date"],r["lead_days"],r["hour"]))
     hours = defaultdict(list)
-    for (version, course, date, hour), sources in by_hour.items():
-        hours[version].append({"course":course,"date":date,"hour":hour,"source_count":len(sources),"sources":sorted(sources)})
-    return {"hourly_source_coverage":{v:sorted(x,key=lambda z:(z["course"],z["date"],z["hour"])) for v,x in hours.items()},
+    for (version, course, date, issue_date, lead_days, hour), sources in by_hour.items():
+        hours[version].append({"course":course,"date":date,"issue_date":issue_date,"lead_days":lead_days,"hour":hour,"source_count":len(sources),"sources":sorted(sources)})
+    return {"hourly_source_coverage":{v:sorted(x,key=lambda z:(z["course"],z["date"],z["issue_date"],int(z["lead_days"]),z["hour"])) for v,x in hours.items()},
             "source_valid_hour_counts":{f"{v}|{s}":len(x) for (v,s),x in sorted(by_source.items())}}
 
 def compare(path, probability_threshold):
