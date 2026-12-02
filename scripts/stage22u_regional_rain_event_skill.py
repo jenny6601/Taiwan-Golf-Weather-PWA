@@ -81,7 +81,7 @@ def build_report(history_dir,as_of,window_days=60,merge_gap=2,max_gap=2):
         try:
             archive=read_gz(path);issue=date.fromisoformat(archive["issue_date"])
         except Exception: continue
-        if issue<cutoff or issue>=as_of: continue
+        if issue<cutoff: continue
         vintage_count+=1
         for course_name,course in (archive.get("courses") or {}).items():
             ck=normalize_course_name(course_name)
