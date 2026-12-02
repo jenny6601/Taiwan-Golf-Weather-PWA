@@ -1,0 +1,42 @@
+name: Stage 22T Rainfall Bias Diagnostics
+on:
+  pull_request:
+    paths:
+      - "scripts/stage22t_rainfall_bias_diagnostics.py"
+      - ".github/workflows/stage22t-rainfall-bias-diagnostics.yml"
+      - "tests/test_stage22t_rainfall_bias_diagnostics.py"
+  workflow_dispatch:
+    inputs:
+      as_of:
+        description: "Taipei local cutoff date (YYYY-MM-DD)"
+        required: true
+        default: "2026-12-02"
+permissions:
+  contents: read
+jobs:
+  bias-diagnostics:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        name: Checkout diagnostic code
+      - uses: actions/checkout@v4
+        name: Checkout immutable history read-only
+        with:
+          ref: verification-history
+          path: history
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -p 'test_stage22t_rainfall_bias_diagnostics.py' -v
+      - name: Run rainfall bias diagnostics
+        env:
+          REPLAY_DATE: ${{ inputs.as_of || '2026-12-02' }}
+        run: |
+          python scripts/stage22t_rainfall_bias_diagnostics.py --history-dir history --as-of "$REPLAY_DATE" --window-days 60 --output artifacts/stage22t-rainfall-bias.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stage22t-rainfall-bias-diagnostics
+          path: artifacts/stage22t-rainfall-bias.json
+          if-no-files-found: error

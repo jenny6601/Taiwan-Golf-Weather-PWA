@@ -1,0 +1,50 @@
+name: Stage 22R Rain Event Historical Replay
+
+on:
+  pull_request:
+    paths:
+      - "scripts/stage22q_rain_event_catalog.py"
+      - "scripts/stage22r_rain_event_history_replay.py"
+      - ".github/workflows/stage22r-rain-event-history-replay.yml"
+      - "tests/test_stage22r_rain_event_history_replay.py"
+  workflow_dispatch:
+    inputs:
+      as_of:
+        description: "Taipei local date to use as the replay cutoff (YYYY-MM-DD)"
+        required: true
+        default: "2026-12-02"
+
+permissions:
+  contents: read
+
+jobs:
+  historical-replay:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout candidate code
+        uses: actions/checkout@v4
+      - name: Checkout immutable verification history
+        uses: actions/checkout@v4
+        with:
+          ref: verification-history
+          path: history
+          fetch-depth: 1
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run 60-day event replay and canonical reconciliation
+        env:
+          REPLAY_DATE: ${{ inputs.as_of || '2026-12-02' }}
+        run: |
+          python scripts/stage22r_rain_event_history_replay.py \
+            --history-dir history \
+            --as-of "$REPLAY_DATE" \
+            --window-days 60 \
+            --output artifacts/stage22r-replay.json
+      - name: Upload replay report
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage22r-rain-event-history-replay
+          path: artifacts/stage22r-replay.json
+          if-no-files-found: error

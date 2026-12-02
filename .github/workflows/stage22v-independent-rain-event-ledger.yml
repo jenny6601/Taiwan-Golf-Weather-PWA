@@ -1,0 +1,44 @@
+name: Stage 22V Independent Rain Event Ledger
+on:
+  pull_request:
+    paths:
+      - "scripts/stage22v_independent_rain_event_ledger.py"
+      - "scripts/stage22u_regional_rain_event_skill.py"
+      - "scripts/stage22_rain_observations.py"
+      - "tests/test_stage22v_independent_rain_event_ledger.py"
+      - ".github/workflows/stage22v-independent-rain-event-ledger.yml"
+  workflow_dispatch:
+    inputs:
+      as_of:
+        description: "Taipei local cutoff date (YYYY-MM-DD)"
+        required: true
+        default: "2026-12-02"
+permissions:
+  contents: read
+jobs:
+  independent-event-ledger:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: test/stage22v-independent-rain-event-ledger-20261202
+      - uses: actions/checkout@v4
+        with:
+          ref: verification-history
+          path: history
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -p 'test_stage22v_independent_rain_event_ledger.py' -v
+      - name: Rebuild cumulative event ledger from immutable archive
+        env:
+          REPLAY_DATE: ${{ inputs.as_of || '2026-12-02' }}
+        run: |
+          python scripts/stage22v_independent_rain_event_ledger.py --history-dir history --as-of "$REPLAY_DATE" --window-days 365 --output artifacts/stage22v-independent-event-ledger.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stage22v-independent-event-ledger
+          path: artifacts/stage22v-independent-event-ledger.json
+          if-no-files-found: error
