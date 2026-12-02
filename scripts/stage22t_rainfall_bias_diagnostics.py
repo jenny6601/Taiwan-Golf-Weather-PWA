@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Diagnose amount and timing biases in archived rainfall forecasts."""
 from __future__ import annotations
-import argparse,gzip,json,math,sys
+import argparse,gzip,json,math
 from collections import defaultdict
 from datetime import date,datetime,time,timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
+from stage22_rain_observations import build_actual_hourly, normalize_course_name
 TZ=ZoneInfo("Asia/Taipei"); SOURCES=("ECMWF IFS","NOAA GFS","DWD ICON","JMA GSM","Canada GEM","ECMWF AIFS","Visual Crossing","Foreca"); WET=0.1
 def read_gz(p):
  with gzip.open(p,"rt",encoding="utf-8") as f:return json.load(f)
@@ -34,10 +35,7 @@ def match_timing(actual,forecast,max_gap=6):
 def main():
  ap=argparse.ArgumentParser();ap.add_argument("--history-dir",default="history");ap.add_argument("--as-of",default="2026-12-02");ap.add_argument("--window-days",type=int,default=60);ap.add_argument("--event-match-gap-hours",type=int,default=6);ap.add_argument("--output",default="artifacts/stage22t-rainfall-bias.json");args=ap.parse_args()
  root=Path(args.history_dir);asof=date.fromisoformat(args.as_of);cutoff=asof-timedelta(days=args.window_days-1)
- sys.argv=["verification_history.py","verify",str(root)]
- import scripts.verification_history as verifier
- verifier.ROOT=root
- actual=verifier.build_actual_hourly(datetime.combine(asof,time(23,59),tzinfo=TZ))
+ actual=build_actual_hourly(root/"observations",asof,args.window_days)
  stats=defaultdict(lambda:{"n":0,"err":0.0,"abs":0.0,"sq":0.0,"over":0,"under":0,"wn":0,"werr":0.0,"wabs":0.0,"wover":0,"wunder":0,"hit":0,"miss":0,"fa":0,"an":0,"fn":0,"eh":0,"em":0,"ef":0,"offsets":[],"v":set(),"cd":0})
  vintages=0
  for path in sorted((root/"forecasts").glob("*.json.gz")):
@@ -46,7 +44,7 @@ def main():
   if issue<cutoff:continue
   vintage=str(archive.get("issue_date",path.stem));vintages+=1
   for cname,course in (archive.get("courses") or {}).items():
-   ck=verifier.name_key(cname)
+   ck=normalize_course_name(cname)
    for vd,day in (course.get("valid_dates") or {}).items():
     try:valid=date.fromisoformat(vd);lead=int(day.get("lead_days"))
     except Exception:continue
