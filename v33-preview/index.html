@@ -2684,7 +2684,10 @@ async function loadV2ProviderRows(provider,courseName,date){
  if(!Number.isFinite(generatedMs))throw Error(provider+" 快取缺少有效更新時間");
  const ageHours=(Date.now()-generatedMs)/3600000;
  if(ageHours < -0.083 || ageHours > 12)throw Error(provider+" 快取已超過12小時或更新時間異常（"+ageHours.toFixed(1)+" 小時）");
- const hours=loaded.course?.[date]?.providers?.[provider]?.hourly||[];
+ const dayRecord=loaded.course?.[date]?.providers?.[provider]||null;
+ const hours=dayRecord?.hourly||[];
+ const dailyAvailable=!!dayRecord?.daily;
+ const dataStatus=hours.length?"hourly":(dailyAvailable?"daily_only":"missing");
  const toCode=x=>{
   const t=String(x||"").toLowerCase();
   if(/thunder|雷/.test(t))return 95;
@@ -2713,7 +2716,7 @@ async function loadV2ProviderRows(provider,courseName,date){
    available:[x.temperature_2m,x.apparent_temperature,x.wind_speed_10m,x.wind_gusts_10m,x.wind_direction_10m,x.relative_humidity_2m,x.cloud_cover,x.uv_index].some(hasNumericValue),rainAvailable:hasNumericValue(x.precipitation)||hasNumericValue(x.precipitation_probability)
   };
  }).filter(x=>/^\d{2}:\d{2}$/.test(x.time||"")||/^\d{2}:\d{2}$/.test(x.rainTime||""));
- return {rows,generatedAt:loaded.index.generated_at,horizon:loaded.index.hourly_horizon||loaded.index.forecast_horizon||""};
+ return {rows,generatedAt:loaded.index.generated_at,horizon:loaded.index.hourly_horizon||loaded.index.forecast_horizon||"",dataStatus,dailyAvailable};
 }
 
 async function loadVisualCrossingRainRows(courseName,date){
@@ -3163,7 +3166,7 @@ async function loadForecast(p,date,forceRefresh=false){
    const weatherRows=rows.filter(row=>row.available!==false&&hasNumericValue(row.temp));
    const rainRows=rows.filter(row=>row.rainAvailable===true);
    if(rows.length)active.externalProviderRows[label]=rows;
-   active.v2ProviderStatus[label]={available:rows.length>0,usable:weatherRows.length>=9,complete:weatherRows.length>=13,count:weatherRows.length,rainCount:rainRows.length,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
+   active.v2ProviderStatus[label]={available:rows.length>0,usable:weatherRows.length>=9,complete:weatherRows.length>=13,count:weatherRows.length,rainCount:rainRows.length,dataStatus:r.value.dataStatus,dailyAvailable:r.value.dailyAvailable===true,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
   }else active.v2ProviderStatus[label]={available:false,complete:false,count:0,error:r.reason?.message||String(r.reason)};
  });
  const openMeteoCount=Object.keys(active.modelRows).filter(name=>modelDefs.some(m=>m[0]===name)).length;
@@ -3173,7 +3176,8 @@ async function loadForecast(p,date,forceRefresh=false){
  names=Object.keys(active.modelRows);
  const localDay=new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Taipei"});
  const lead=Math.round((new Date(date+"T00:00:00+08:00")-new Date(localDay+"T00:00:00+08:00"))/86400000);
- if(lead>=7&&!active.v2ProviderStatus.Foreca?.complete)active.v2SourceLabel=active.v2SourceCount+"/8 來源（Foreca 無完整逐時資料）";
+ if(active.v2ProviderStatus.Foreca?.dataStatus==="daily_only")active.v2SourceLabel=active.v2SourceCount+"/8 來源（Foreca 僅有每日資料，不納入逐時融合）";
+ else if(lead>=7&&!active.v2ProviderStatus.Foreca?.complete)active.v2SourceLabel=active.v2SourceCount+"/8 來源（Foreca 無完整逐時資料）";
  else if(!active.v2ProviderStatus.Foreca?.complete)active.v2SourceLabel=active.v2SourceCount+"/8 來源（Foreca 逐時資料不完整）";
  forecastSource="八來源逐時整合（"+active.v2SourceLabel+"）";
 
@@ -3288,7 +3292,7 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
   });
   const providerAudit=["Visual Crossing","Foreca"].map(name=>{
    const p=active.v2ProviderStatus?.[name];
-   return name+"："+(p?.available?"已載入":"未載入")+"；有效逐時="+(p?.count??0)+"；更新="+(p?.generatedAt||"—")+"；原因="+(p?.error||"—");
+   return name+"："+(p?.dataStatus==="daily_only"?"僅每日資料（不納入逐時融合）":(p?.available?"已載入":"未載入"))+"；有效逐時="+(p?.count??0)+"；每日資料="+(p?.dailyAvailable?"有":"無")+"；更新="+(p?.generatedAt||"—")+"；原因="+(p?.error||"—");
   });
   const tempMetrics=await loadVerificationMetrics();
   const tempLead=tempMetrics?.variables?.temperature_c?.lead_days?.["1"]||{};
