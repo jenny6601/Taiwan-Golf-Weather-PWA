@@ -3271,8 +3271,20 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
    const p=active.v2ProviderStatus?.[name];
    return name+"："+(p?.available?"已載入":"未載入")+"；有效逐時="+(p?.count??0)+"；更新="+(p?.generatedAt||"—")+"；原因="+(p?.error||"—");
   });
+  const tempMetrics=await loadVerificationMetrics();
+  const tempLead=tempMetrics?.variables?.temperature_c?.lead_days?.["1"]||{};
+  const tempSources=["ECMWF IFS","NOAA GFS","DWD ICON","JMA GSM","Canada GEM","ECMWF AIFS","Visual Crossing","Foreca"];
+  const metricLine=name=>{
+   const m=tempLead[name];
+   return name+"：MAE "+(m?.MAE==null?"—":Number(m.MAE).toFixed(2)+"°C")+"；Bias "+(m?.Bias==null?"—":Number(m.Bias).toFixed(2)+"°C")+"；N="+(m?.sample_count??0)+"；預報批次="+(m?.distinct_vintage_count??0);
+  };
+  const minN=tempMetrics?.minimum_global_variable_samples_for_weights??200;
+  const minV=tempMetrics?.minimum_global_variable_vintages_for_weights??20;
+  const tempVerificationAudit=tempMetrics
+   ?"\n\n歷史氣溫驗證（提前1天；更新 "+(tempMetrics.generated_at||"—")+"）\n"+tempSources.map(metricLine).join("\n")+"\n權重啟用門檻：每來源至少 "+minN+" 筆且至少 "+minV+" 個獨立預報批次；目前僅供觀察，不據此調整權重。"
+   :"\n\n歷史氣溫驗證：目前無法取得資料，暫不調整來源權重。";
   const box=$("apiDiagnosticsText");
-  if(box)box.textContent+="\n\n溫度融合逐時稽核（09:00–15:00）\n"+providerAudit.join("\n")+"\n"+audit.join("\n");
+  if(box)box.textContent+="\n\n溫度融合逐時稽核（09:00–15:00）\n"+providerAudit.join("\n")+"\n"+audit.join("\n")+tempVerificationAudit;
  }catch(auditError){console.warn("temperature source audit unavailable",auditError);}
  renderPlayabilityAnalysis(base,p.name,date);
  const valid=base.filter(x=>x.available),avg=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?a.reduce((z,v)=>z+v,0)/a.length:null;},mx=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?Math.max(...a):null;};
