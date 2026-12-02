@@ -3,13 +3,14 @@ const vm = require("node:vm");
 const assert = require("node:assert/strict");
 
 const html = fs.readFileSync("index.html", "utf8");
+const temperatureHelperStart = html.indexOf("function dailyTemperatureOutlierSources(");
 const consensusStart = html.indexOf("function consensusRows(");
 const consensusEnd = html.indexOf("\n\nconst v2ProviderIndexCache", consensusStart);
 const loaderStart = html.indexOf("async function loadV2ProviderRows(");
 const loaderEnd = html.indexOf("\n\nasync function loadVisualCrossingRainRows", loaderStart);
 const vcStart = html.indexOf("async function loadVisualCrossingRainRows(");
 const vcEnd = html.indexOf("\nlet verificationWeightsPromise", vcStart);
-assert.ok(consensusStart >= 0 && consensusEnd > consensusStart, "consensusRows must exist");
+assert.ok(temperatureHelperStart >= 0 && consensusStart > temperatureHelperStart && consensusEnd > consensusStart, "temperature helper and consensusRows must exist");
 assert.ok(loaderStart >= 0 && loaderEnd > loaderStart, "loadV2ProviderRows must exist");
 assert.ok(vcStart >= 0 && vcEnd > vcStart, "loadVisualCrossingRainRows must exist");
 
@@ -42,7 +43,7 @@ const spread = values => {
 const helpers = { median, hasNumericValue, weightedRainValue, circularMean, spread };
 
 function testConsensusSeparatesRainAndWeatherHours() {
-  const snippet = html.slice(consensusStart, consensusEnd);
+  const snippet = html.slice(temperatureHelperStart, consensusEnd);
   const modelRows = {
     "ECMWF IFS": [
       { time: "06:00", temp: 20, feel: 20, rain: 10, mm: 1, wind: 5, gust: 8, dir: 0, rh: 70, cloud: 50, uv: 1, code: 1, available: true },
