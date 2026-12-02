@@ -57,6 +57,35 @@ jobs:
             --foreca-root data/foreca \
             --dates $DATES \
             --output artifacts/temperature-disagreement-57-courses.json
+      - name: Print 57-course diagnostic summary
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("artifacts/temperature-disagreement-57-courses.json").read_text(encoding="utf-8"))
+          for date in report["dates"]:
+              courses = report["courses"]
+              rows = [(name, detail[date]) for name, detail in courses.items() if date in detail]
+              disagreement_courses = [
+                  (name, item) for name, item in rows
+                  if item["hours_with_source_disagreement"] > 0
+              ]
+              total_disagreement_hours = sum(item["hours_with_source_disagreement"] for _, item in rows)
+              spreads = [item["mean_spread_c"] for _, item in rows if item["mean_spread_c"] is not None]
+              top = sorted(rows, key=lambda pair: pair[1]["max_spread_c"] or -1, reverse=True)[:5]
+              print(json.dumps({
+                  "date": date,
+                  "courses_reported": len(rows),
+                  "courses_with_source_disagreement": len(disagreement_courses),
+                  "total_source_disagreement_hours": total_disagreement_hours,
+                  "mean_course_spread_c": round(sum(spreads) / len(spreads), 2) if spreads else None,
+                  "top_5_max_spread_courses": [
+                      {"course": name, "max_spread_c": item["max_spread_c"]}
+                      for name, item in top
+                  ],
+              }, ensure_ascii=False))
+          PY
       - name: Upload diagnostic report
         uses: actions/upload-artifact@v4
         with:
