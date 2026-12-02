@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Read-only audit of hourly temperature coverage behind daily high/low verification.
+
+This tool does not alter archived data, scoring, fusion weights, or the PWA.
+It reports forecast hours, qualifying CWA observation hours, matched hours,
+and whether the existing 9-hour daily-extrema gate can be met.
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+from collections import defaultdict
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
+
+TZ = ZoneInfo("Asia/Taipei")
+SOURCES = (
+    "ECMWF IFS", "NOAA GFS", "DWD ICON", "JMA GSM",
+    "Canada GEM", "ECMWF AIFS", "Visual Crossing", "Foreca",
+)
+MIN_DAILY_HOURS = 9
+MAX_STATION_DISTANCE_KM = 15.0
+MAX_OBSERVATION_AGE_MIN = 90.0
+
+
+def parse_dt(value):
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=TZ)
+        return dt
+    except (TypeError, ValueError):
+        return None
+
+
+def name_key(value):
+    return "".join(str(value).split()).casefold()
+
+
+def read_json_gz(path):
+    with gzip.open(path, "rt", encoding="utf-8") as stream:
+        return json.load(stream)
+
+
+def load_actual_weather(observations_dir: Path, cutoff: date):
+    """Mirror production quality, distance, age and nearest-station selection."""
+    candidates = defaultdict(dict)
+    if not observations_dir.exists():
+        return {}
+    for path in sorted(observations_dir.glob("*.jsonl.gz")):
+        try:
+            file_day = date.fromisoformat(path.name.split(".")[0])
+        except ValueError:
+            continue
+        if file_day < cutoff:
+            continue
+        try:
+            with gzip.open(path, "rt", encoding="utf-8") as stream:
+                snapshots = [json.loads(line) for line in stream if line.strip()]
+        except (OSError, json.JSONDecodeError):
+            continue
+        for snapshot in snapshots:
+            if int(snapshot.get("snapshot_schema_version", 1)) < 2:
+                continue
+            for course_id, item in (snapshot.get("courses") or {}).items():
+                stamp = parse_dt(item.get("weather_station_observed_at"))
+                station = item.get("weather_station_code")
+                distance = item.get("weather_station_distance_km")
+                age = item.get("weather_station_observation_age_minutes")
+                if not station or not stamp or item.get("weather_station_quality_status") != "passed":
+                    continue
+                if distance is None or float(distance) > MAX_STATION_DISTANCE_KM:
+                    continue
+                if age is not None and float(age) > MAX_OBSERVATION_AGE_MIN:
+                    continue
+                local = stamp.astimezone(TZ)
+                if local.date() < cutoff:
+                    continue
+                course = name_key(item.get("course_name") or course_id)
+                key = (course, local.date().isoformat(), local.hour)
+                row_key = f"{station}|{stamp.isoformat()}"
+                candidates[key][row_key] = {
+                    "temperature_c": item.get("temperature_c"),
+                    "station_code": str(station),
+                    "distance_km": float(distance),
+                    "observed_at": stamp.isoformat(),
+                }
+    actual = {}
+    for key, rows in candidates.items():
+        actual[key] = min(
+            rows.values(),
+            key=lambda row: (row["distance_km"], -parse_dt(row["observed_at"]).timestamp()),
+        )
+    return actual
+
+
+def forecast_hour(row, source):
+    value = str(row.get("weather_time") or row.get("time") or "")
+    try:
+        hour = int(value[:2])
+    except (TypeError, ValueError):
+        return None
+    if source == "Visual Crossing":
+        # The archive stores VC's instantaneous weather time one hour after
+        # its precipitation-period timestamp.
+        if row.get("weather_time"):
+            return hour if 6 <= hour <= 18 else None
+        return hour + 1 if 5 <= hour <= 17 else None
+    return hour if 6 <= hour <= 18 else None
+
+
+def build_report(history_dir: Path, today=None, days=60, target_courses=None):
+    today = today or datetime.now(TZ).date()
+    cutoff = today - timedelta(days=days)
+    actual = load_actual_weather(history_dir / "observations", cutoff)
+    groups = {}
+    forecast_dir = history_dir / "forecasts"
+    if forecast_dir.exists():
+        for path in sorted(forecast_dir.glob("*.json.gz")):
+            try:
+                archive = read_json_gz(path)
+                issue_date = date.fromisoformat(archive.get("issue_date") or path.name.split(".")[0])
+            except (OSError, ValueError, json.JSONDecodeError):
+                continue
+            if issue_date < cutoff:
+                continue
+            for course_name, course in (archive.get("courses") or {}).items():
+                if target_courses and course_name not in target_courses:
+                    continue
+                course_key = name_key(course_name)
+                for valid_date, day in (course.get("valid_dates") or {}).items():
+                    if valid_date >= today.isoformat():
+                        continue
+                    lead = int(day.get("lead_days") or 0)
+                    for source, rows in (day.get("sources") or {}).items():
+                        if source not in SOURCES:
+                            continue
+                        key = (course_name, valid_date, lead, source)
+                        group = groups.setdefault(key, {
+                            "course_name": course_name,
+                            "valid_date": valid_date,
+                            "lead_day": lead,
+                            "source": source,
+                            "forecast_hours": set(),
+                            "observation_hours": set(),
+                            "matched_hours": set(),
+                            "missing_forecast_hours": set(),
+                            "missing_observation_hours": set(),
+                            "station_codes": set(),
+                        })
+                        for row in rows:
+                            hour = forecast_hour(row, source)
+                            if hour is None:
+                                continue
+                            value = row.get("temp_c")
+                            if not isinstance(value, (int, float)):
+                                continue
+                            group["forecast_hours"].add(hour)
+                            obs = actual.get((course_key, valid_date, hour))
+                            observed = obs.get("temperature_c") if obs else None
+                            if isinstance(observed, (int, float)):
+                                group["matched_hours"].add(hour)
+                                group["station_codes"].add(obs["station_code"])
+                            else:
+                                group["missing_observation_hours"].add(hour)
+    # Include dates with observed hours but no valid forecast source rows only
+    # in the aggregate observation coverage, not as false source failures.
+    rows_out = []
+    for key in sorted(groups):
+        g = groups[key]
+        hours = set(range(6, 19))
+        forecast = g["forecast_hours"]
+        matched = g["matched_hours"]
+        rows_out.append({
+            "course_name": g["course_name"],
+            "valid_date": g["valid_date"],
+            "lead_day": g["lead_day"],
+            "source": g["source"],
+            "forecast_hour_count": len(forecast),
+            "observation_matched_hour_count": len(matched),
+            "matched_hours": sorted(matched),
+            "missing_forecast_hours": sorted(hours - forecast),
+            "missing_observation_hours": sorted(g["missing_observation_hours"]),
+            "station_codes": sorted(g["station_codes"]),
+            "daily_extrema_gate_met": len(matched) >= MIN_DAILY_HOURS,
+            "gate_shortfall_hours": max(0, MIN_DAILY_HOURS - len(matched)),
+        })
+    by_source = defaultdict(lambda: {"records": 0, "forecast_hours": 0, "matched_hours": 0, "gate_met": 0})
+    for row in rows_out:
+        s = by_source[row["source"]]
+        s["records"] += 1
+        s["forecast_hours"] += row["forecast_hour_count"]
+        s["matched_hours"] += row["observation_matched_hour_count"]
+        s["gate_met"] += int(row["daily_extrema_gate_met"])
+    return {
+        "schema_version": 1,
+        "generated_at": datetime.now(TZ).isoformat(),
+        "scope": "read-only daily temperature coverage audit",
+        "history_window_days": days,
+        "forecast_hours": "06:00-18:00 Asia/Taipei",
+        "daily_extrema_minimum_matched_hours": MIN_DAILY_HOURS,
+        "observation_quality_rule": "quality_status=passed; station distance <=15 km; observation age <=90 min",
+        "forecast_record_count": len(rows_out),
+        "records_meeting_daily_extrema_gate": sum(r["daily_extrema_gate_met"] for r in rows_out),
+        "records_below_daily_extrema_gate": sum(not r["daily_extrema_gate_met"] for r in rows_out),
+        "by_source": {k: v for k, v in sorted(by_source.items())},
+        "records": rows_out,
+        "interpretation": "A source/date can enter daily high/low verification only when at least nine distinct valid hours have both a numeric forecast temperature and a qualifying CWA observed temperature.",
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--history-dir", type=Path, default=Path("history"))
+    parser.add_argument("--output", type=Path, default=Path("temperature-coverage-audit.json"))
+    parser.add_argument("--days", type=int, default=60)
+    parser.add_argument("--courses", nargs="*", default=None)
+    args = parser.parse_args()
+    report = build_report(args.history_dir, days=args.days, target_courses=set(args.courses) if args.courses else None)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps({
+        "forecast_record_count": report["forecast_record_count"],
+        "records_meeting_daily_extrema_gate": report["records_meeting_daily_extrema_gate"],
+        "records_below_daily_extrema_gate": report["records_below_daily_extrema_gate"],
+        "output": str(args.output),
+    }, ensure_ascii=False))
+    if not report["forecast_record_count"]:
+        raise SystemExit("No archived forecast temperature rows found; refusing empty success.")
+
+
+if __name__ == "__main__":
+    main()
