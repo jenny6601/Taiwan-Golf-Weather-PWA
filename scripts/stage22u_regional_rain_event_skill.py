@@ -112,7 +112,7 @@ def build_report(history_dir,as_of,window_days=60,merge_gap=2,max_gap=2):
                             a_map[rh]=observed[rh];f_map[rh]=float(mm);group["paired_hours"]+=1
     stats=defaultdict(lambda:{"actual_events":0,"forecast_events":0,"hit":0,"miss":0,"false_alarm":0,
                               "coverage":[],"offsets":[],"paired_hours":0,"course_pairs":0,"vintages":set(),
-                              "event_dates":set(),"event_signatures":set()})
+                              "event_dates":set(),"event_signatures":set(),"valid_dates":set()})
     for (source,lead,valid_date,vintage),g in grouped.items():
         a_eps=course_episodes(g["actual"]);f_eps=course_episodes(g["forecast"])
         a_eps=[{**e,"date":valid_date} for e in a_eps]
@@ -125,7 +125,7 @@ def build_report(history_dir,as_of,window_days=60,merge_gap=2,max_gap=2):
         s["hit"]+=len(matches);s["miss"]+=miss;s["false_alarm"]+=fa
         s["coverage"].extend(m["course_coverage"] for m in matches if m["course_coverage"] is not None)
         s["offsets"].extend(m["start_offset_hours"] for m in matches)
-        s["paired_hours"]+=g["paired_hours"];s["course_pairs"]+=len(g["actual"]);s["vintages"].add(vintage)
+        s["paired_hours"]+=g["paired_hours"];s["course_pairs"]+=len(g["actual"]);s["vintages"].add(vintage);s["valid_dates"].add(valid_date)
         for w in a_windows:
             s["event_dates"].add(valid_date)
             s["event_signatures"].add((valid_date,w["start"],w["end"],tuple(w["courses"])))
@@ -134,7 +134,7 @@ def build_report(history_dir,as_of,window_days=60,merge_gap=2,max_gap=2):
         den=s["hit"]+s["miss"]+s["false_alarm"]
         result.setdefault(str(lead),{})[source]={
             "paired_hour_count":s["paired_hours"],"course_date_pairs":s["course_pairs"],
-            "distinct_forecast_vintages":len(s["vintages"]),
+            "distinct_forecast_vintages":len(s["vintages"]),"forecast_vintage_dates":sorted(s["vintages"]),"paired_valid_dates":sorted(s["valid_dates"]),
             "independent_observed_regional_windows":len(s["event_signatures"]),
             "observed_wet_event_dates":len(s["event_dates"]),
             "regional_events":{"hit":s["hit"],"miss":s["miss"],"false_alarm":s["false_alarm"],
