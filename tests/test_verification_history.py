@@ -83,6 +83,30 @@ class ForecastVerificationGateTests(unittest.TestCase):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "publish-course-cache.yml").read_text(encoding="utf-8")
         self.assertIn('cron: "15 * * * *"', workflow)
 
+    def test_provider_cache_publishers_use_guarded_snapshot_push(self):
+        workflows = {
+            "foreca-pilot.yml": "foreca-cache",
+            "visual-crossing-hourly-pilot.yml": "visual-crossing-cache",
+        }
+        for filename, branch in workflows.items():
+            with self.subTest(provider_branch=branch):
+                workflow = (
+                    Path(__file__).resolve().parents[1]
+                    / ".github" / "workflows" / filename
+                ).read_text(encoding="utf-8")
+                self.assertIn(
+                    'cp scripts/push_cache_snapshot.py "$RUNNER_TEMP/push_cache_snapshot.py"',
+                    workflow,
+                )
+                self.assertIn(
+                    f'python "$RUNNER_TEMP/push_cache_snapshot.py" {branch}',
+                    workflow,
+                )
+                self.assertNotIn(
+                    f"git push origin HEAD:refs/heads/{branch} --force",
+                    workflow,
+                )
+
     def test_course_cache_splitter_blocks_incomplete_core_model_coverage(self):
         source = (Path(__file__).resolve().parents[1] / "scripts" / "split_forecast_cache.py").read_text(encoding="utf-8")
         self.assertIn("def validate_core_model_coverage(courses, model_names, forecast_date):", source)
