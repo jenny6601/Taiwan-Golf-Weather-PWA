@@ -104,8 +104,43 @@ async function testProviderLoadersKeepSeparateTimeKeys() {
   }
 }
 
+
+function testPersistentTemperatureOutlierIsExcludedForThatDay() {
+  const snippet = html.slice(consensusStart, consensusEnd);
+  const names = ["ECMWF IFS", "NOAA GFS", "DWD ICON", "JMA GSM", "Canada GEM", "ECMWF AIFS", "Visual Crossing", "Foreca"];
+  const modelRows = Object.fromEntries(names.map(name => [name, Array.from({ length: 12 }, (_, i) => ({
+    time: String(i + 6).padStart(2, "0") + ":00",
+    temp: name === "Foreca" && i < 3 ? 27 : 20,
+    feel: 21, rain: 0, mm: 0, wind: 5, gust: 8, dir: 90, rh: 70,
+    cloud: 20, uv: 1, code: 0, available: true
+  }))]));
+  const script = snippet + "\\nJSON.stringify(consensusRows(modelRows));";
+  const rows = JSON.parse(vm.runInNewContext(script, { ...helpers, modelRows }));
+  assert.ok(rows.every(row => row.temperatureExcludedSources.includes("Foreca")),
+    "persistent isolated outlier is excluded from temperature fusion for the day");
+  assert.ok(rows.every(row => row.temperatureSourceCount === 7));
+  assert.ok(rows.every(row => row.temp === 20));
+}
+function testSingleHourTemperatureOutlierIsNotExcluded() {
+  const snippet = html.slice(consensusStart, consensusEnd);
+  const names = ["ECMWF IFS", "NOAA GFS", "DWD ICON", "JMA GSM", "Canada GEM", "ECMWF AIFS", "Visual Crossing", "Foreca"];
+  const modelRows = Object.fromEntries(names.map(name => [name, Array.from({ length: 12 }, (_, i) => ({
+    time: String(i + 6).padStart(2, "0") + ":00",
+    temp: name === "Foreca" && i === 0 ? 27 : 20,
+    feel: 21, rain: 0, mm: 0, wind: 5, gust: 8, dir: 90, rh: 70,
+    cloud: 20, uv: 1, code: 0, available: true
+  }))]));
+  const script = snippet + "\\nJSON.stringify(consensusRows(modelRows));";
+  const rows = JSON.parse(vm.runInNewContext(script, { ...helpers, modelRows }));
+  assert.ok(rows.every(row => !row.temperatureExcludedSources.includes("Foreca")),
+    "one unusual hour must not exclude an entire source-day");
+  assert.ok(rows.every(row => row.temperatureSourceCount === 8));
+}
+
 (async () => {
   testConsensusSeparatesRainAndWeatherHours();
   await testProviderLoadersKeepSeparateTimeKeys();
-  console.log("Stage 22L VC rain/weather time separation: PASS");
+  testPersistentTemperatureOutlierIsExcludedForThatDay();
+  testSingleHourTemperatureOutlierIsNotExcluded();
+  console.log("V33 rain alignment and conservative temperature fusion: PASS");
 })().catch(error => { console.error(error); process.exitCode = 1; });
