@@ -10,7 +10,7 @@ Read-only audit of the currently published `visual-crossing-cache` branch. No ca
 - Index generation timestamp: `2026-12-01T17:55:55.280395+08:00`.
 - Every one of the 57 indexed course files was fetched and parsed successfully.
 - Every course contains 15 forecast dates (2026-12-01 through 2026-12-15), 360 hourly rows per course (5,130 course-date-hour rows total).
-- Across all 57 courses, every forecast date contains the required raw-hour coverage 05:00–18:00.
+- The detailed 05:00–18:00 boundary-hour replay below was performed for 2026-12-02 across all 57 courses; coverage on other dates was not separately tested.
 
 ## Actual 2026-12-02 replay window
 For each course, raw VC hours 05:00–18:00 were checked against the candidate mapping:
