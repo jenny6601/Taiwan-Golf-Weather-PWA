@@ -638,6 +638,7 @@ def archive_forecast_vintage(now: datetime) -> dict:
         "model_coverage": model_coverage,
         "visual_crossing_coverage": archive["visual_crossing_course_coverage"],
         "forecast_cache_age_hours": round(age_h, 2),
+        "capture_manifest": f"forecasts/manifests/{issue_date.isoformat()}.json.gz",
     }
 
 class Score:
