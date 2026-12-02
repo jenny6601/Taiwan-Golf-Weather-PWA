@@ -1,0 +1,66 @@
+name: Eight-source temperature disagreement report (57 courses)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/temperature_outlier_filter.py'
+      - 'scripts/temperature_source_disagreement_report.py'
+      - 'scripts/temperature_course_batch_report.py'
+      - '.github/workflows/temperature-source-disagreement-report.yml'
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: 'Forecast dates to audit (YYYY-MM-DD, space-separated)'
+        required: false
+        default: '2026-12-04 2026-12-06'
+
+permissions:
+  contents: read
+
+jobs:
+  build-temperature-disagreement-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout report scripts
+        uses: actions/checkout@v4
+      - name: Checkout six-model course cache
+        uses: actions/checkout@v4
+        with:
+          ref: course-cache
+          path: data/core
+      - name: Checkout Visual Crossing cache
+        uses: actions/checkout@v4
+        with:
+          ref: visual-crossing-cache
+          path: data/visual-crossing
+      - name: Checkout Foreca cache
+        uses: actions/checkout@v4
+        with:
+          ref: foreca-cache
+          path: data/foreca
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate read-only 57-course report
+        shell: bash
+        run: |
+          DATES="${{ github.event.inputs.dates || '2026-12-04 2026-12-06' }}"
+          python scripts/temperature_course_batch_report.py \
+            --core-index data/core/index.json \
+            --vc-index data/visual-crossing/index.json \
+            --foreca-index data/foreca/index.json \
+            --core-root data/core \
+            --vc-root data/visual-crossing \
+            --foreca-root data/foreca \
+            --dates $DATES \
+            --output artifacts/temperature-disagreement-57-courses.json
+      - name: Upload diagnostic report
+        uses: actions/upload-artifact@v4
+        with:
+          name: temperature-disagreement-57-courses
+          path: artifacts/temperature-disagreement-57-courses.json
+          if-no-files-found: error
+          retention-days: 30
