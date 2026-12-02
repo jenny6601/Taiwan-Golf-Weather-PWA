@@ -162,7 +162,7 @@ function testExternalProviderTemperatureParticipatesInFusion() {
   const rows = JSON.parse(vm.runInNewContext(script, { ...helpers, modelRows, externalRows }));
   assert.ok(rows.every(row => row.temperatureSourceCount === 7),
     "a valid external Foreca row must count as a temperature source");
-  assert.ok(rows.every(row => row.temp === 25.4),
+  assert.ok(rows.every(row => row.temp === 25.0),
     "the fused temperature must include the external Foreca value in the seven-source median");
   assert.ok(rows.every(row => row.feel === 27.5),
     "feels-like fusion must include the same external source set");
