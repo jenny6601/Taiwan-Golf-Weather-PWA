@@ -1,4 +1,10 @@
+import sys
 import unittest
+from pathlib import Path
+
+# The implementation lives in scripts/; add that directory for GitHub Actions
+# and local unittest discovery, which otherwise starts with tests/ on sys.path.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
 from temperature_outlier_filter import filter_hourly_temperatures
 
