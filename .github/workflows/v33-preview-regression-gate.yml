@@ -4,10 +4,12 @@ on:
     branches:
       - preview/v33-rain-temp-improvement-20261202
       - preview/v33.1-temp-source-audit-20261203
+      - preview/v33.2-vc-cache-retry-20261203
   pull_request:
     branches:
       - preview/v33-rain-temp-improvement-20261202
       - preview/v33-rain-temp-final-20261202
+      - preview/v33.1-temp-source-audit-20261203
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,6 +22,12 @@ jobs:
         with:
           node-version: "22"
       - run: node tests/stage22l-vc-rain-alignment.test.cjs
+      - name: Set up Python for provider retry tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Visual Crossing retry unit tests
+        run: python -m unittest discover -s tests -p 'test_visual_crossing_pilot.py' -v
       - name: Inline JavaScript syntax
         run: |
           python - <<'PY'
