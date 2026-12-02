@@ -14,10 +14,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: jenny6601/Taiwan-Golf-Weather-PWA
+          ref: verification-history
+          path: verification-history
+          sparse-checkout: |
+            forecasts
+            observations
+          sparse-checkout-cone-mode: true
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Run isolated rainfall regression tests
         run: python -m unittest discover -s tests -p 'test_stage22k_rainfall.py' -v
-      - name: Compile comparison tool
-        run: python -m py_compile scripts/stage22k_rainfall_compare.py
+      - name: Compile comparison and extraction tools
+        run: python -m py_compile scripts/stage22k_rainfall_compare.py scripts/stage22k_extract_rainfall_pairs.py
+      - name: Extract paired CWA rainfall observations and forecast vintages
+        run: python scripts/stage22k_extract_rainfall_pairs.py --forecasts-dir verification-history/forecasts --observations-dir verification-history/observations --output stage22k-paired-rainfall.csv
+      - name: Score before and after VC alignment
+        run: python scripts/stage22k_rainfall_compare.py stage22k-paired-rainfall.csv --output stage22k-rainfall-report.json
+      - name: Upload paired dataset and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage22k-rainfall-isolation-report
+          path: |
+            stage22k-paired-rainfall.csv
+            stage22k-rainfall-report.json
+          retention-days: 30
