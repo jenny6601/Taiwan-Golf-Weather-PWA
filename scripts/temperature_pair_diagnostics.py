@@ -64,7 +64,12 @@ def haversine_km(lat1, lon1, lat2, lon2):
     return 6371.0 * 2 * asin(sqrt(a))
 
 
-def build_station_candidates():
+def build_station_candidates(pair_rows=None):
+    pair_rows = pair_rows or []
+    current = {
+        course: {row["station_code"] for row in pair_rows if row["course_name"] == course}
+        for course in STATION_CANDIDATES
+    }
     out = {}
     for course_name, candidates in STATION_CANDIDATES.items():
         course = COURSE_METADATA.get(course_name, {})
@@ -87,7 +92,11 @@ def build_station_candidates():
                     round(elevation - course_elevation, 1)
                     if isinstance(course_elevation, (int, float)) else None
                 ),
-                "selection_status": "candidate_only_not_substituted",
+                "is_currently_used": code in current.get(course_name, set()),
+                "selection_status": (
+                    "currently_used" if code in current.get(course_name, set())
+                    else "candidate_only_not_substituted"
+                ),
             })
         out[course_name] = sorted(rows, key=lambda row: (abs(row["station_minus_course_elevation_m"]) if row["station_minus_course_elevation_m"] is not None else 1e9, row["distance_from_course_km"]))
     return out
@@ -285,7 +294,7 @@ def build_report(history_dir: Path, target_courses=None, today=None):
             course: sorted({r["valid_datetime_local"][11:16] for r in pair_rows if r["course_name"] == course})
             for course in sorted({r["course_name"] for r in pair_rows})
         },
-        "station_candidate_comparison": build_station_candidates(),
+        "station_candidate_comparison": build_station_candidates(pair_rows),
         "summary": summaries,
         "pairs": pair_rows,
     }
