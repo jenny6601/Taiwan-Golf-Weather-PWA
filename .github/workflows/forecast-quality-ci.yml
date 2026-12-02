@@ -16,6 +16,8 @@ on:
       - '.github/workflows/controlled-course-cache-validation.yml'
       - 'tests/**'
       - 'scripts/temperature_outlier_filter.py'
+      - 'scripts/temperature_source_disagreement_report.py'
+      - 'scripts/temperature_course_batch_report.py'
       - 'tests/test_temperature_outlier_filter.py'
       - '.github/workflows/forecast-quality-ci.yml'
   workflow_dispatch:
@@ -39,7 +41,7 @@ jobs:
         with:
           node-version: '20'
       - name: Validate Python syntax
-        run: python -m py_compile scripts/verification_history.py scripts/audit_live_sources.py scripts/audit_16_day_source_coverage.py scripts/split_forecast_cache.py scripts/push_cache_snapshot.py
+        run: python -m py_compile scripts/verification_history.py scripts/audit_live_sources.py scripts/audit_16_day_source_coverage.py scripts/split_forecast_cache.py scripts/push_cache_snapshot.py scripts/temperature_outlier_filter.py scripts/temperature_source_disagreement_report.py scripts/temperature_course_batch_report.py
       - name: Validate inline JavaScript syntax
         run: |
           python - <<'PY'
