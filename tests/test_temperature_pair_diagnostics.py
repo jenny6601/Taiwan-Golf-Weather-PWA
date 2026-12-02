@@ -24,8 +24,8 @@ class TemperaturePairDiagnosticsTests(unittest.TestCase):
                     "course-1": {
                         "course_id": "course-1",
                         "course_name": "礁溪",
-                        "weather_station_code": "C0UXXXX",
-                        "weather_station_name": "宜蘭站",
+                        "weather_station_code": "C0AC40",
+                        "weather_station_name": "大屯山",
                         "weather_station_observed_at": "2026-12-01T09:20:00+08:00",
                         "weather_station_distance_km": 4.2,
                         "weather_station_quality_status": "passed",
@@ -65,8 +65,8 @@ class TemperaturePairDiagnosticsTests(unittest.TestCase):
             report = build_report(root, today=date(2026, 12, 2))
             self.assertEqual(report["pair_count"], 1)
             pair = report["pairs"][0]
-            self.assertEqual(pair["station_code"], "C0UXXXX")
-            self.assertEqual(pair["station_name"], "宜蘭站")
+            self.assertEqual(pair["station_code"], "C0AC40")
+            self.assertEqual(pair["station_name"], "大屯山")
             self.assertEqual(pair["station_distance_km"], 4.2)
             self.assertEqual(pair["error_c_forecast_minus_observed"], 2.5)
             self.assertEqual(report["summary"][0]["MAE_C"], 2.5)
