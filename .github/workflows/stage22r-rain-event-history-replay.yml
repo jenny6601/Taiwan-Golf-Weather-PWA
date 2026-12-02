@@ -29,6 +29,12 @@ jobs:
           ref: verification-history
           path: history
           fetch-depth: 1
+      - name: Checkout canonical verifier source (pinned, read-only)
+        uses: actions/checkout@v4
+        with:
+          ref: aa42ada829d8e7109d31d24528843da6f453a3fc
+          path: canonical
+          fetch-depth: 1
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
@@ -39,6 +45,7 @@ jobs:
         run: |
           python scripts/stage22r_rain_event_history_replay.py \
             --history-dir history \
+            --canonical-dir canonical \
             --as-of "$REPLAY_DATE" \
             --window-days 60 \
             --output artifacts/stage22r-replay.json
