@@ -2734,7 +2734,7 @@ async function loadVisualCrossingRainRows(courseName,date){
    temp:x.temperature_2m??null,feel:x.apparent_temperature??null,wind:x.wind_speed_10m??null,
    gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,rh:x.relative_humidity_2m??null,
    cloud:x.cloud_cover??null,uv:x.uv_index??null,code:null,
-   available:[x.temperature_2m,x.apparent_temperature,x.wind_speed_10m,x.wind_gusts_10m,x.wind_direction_10m,x.relative_humidity_2m,x.cloud_cover,x.uv_index].some(hasNumericValue),rainAvailable:hasNumericValue(x.precipitation)||hasNumericValue(x.precipitation_probability)
+   available:[x.temperature_2m,x.apparent_temperature,x.wind_speed_10m,x.wind_gusts_10m,x.wind_direction_10m,x.relative_humidity_2m,x.cloud_cover,x.uv_index].some(hasNumericValue)
   };
  });
 }
