@@ -6,7 +6,7 @@ Scope: isolated replay against immutable `verification-history`.
 
 ## Actual execution
 
-- GitHub Actions run: [46912867077](https://github.com/jenny6601/Taiwan-Golf-Weather-PWA/actions/runs/46912867077) — **success**.
+- GitHub Actions run: [46913119523](https://github.com/jenny6601/Taiwan-Golf-Weather-PWA/actions/runs/46913119523) — **success** (including 2/2 reconciliation unit tests).
 - Replay window: 60 days ending 2026-12-02.
 - Observation archive files read: 14.
 - Canonical verifier source: `scripts/verification_history.py` from main commit `aa42ada829d8e7109d31d24528843da6f453a3fc`, checked out separately and read-only.
