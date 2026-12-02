@@ -36,6 +36,66 @@ STATION_METADATA = {
     "C0B040": {"elevation_m": 15, "name": "大武崙", "elevation_source": "https://opendata.cwa.gov.tw/dataset/climate/C-B0074-002"},
 }
 
+# Candidate stations are geometry/elevation comparisons only. They are not
+# selected as substitutes until their hourly observations are independently paired.
+STATION_CANDIDATES = {
+    "北投國華": [
+        ("C0AC40", "大屯山", 25.175675, 121.522408, 1079),
+        ("C0AI40", "石牌", 25.115597, 121.513139, 35),
+        ("466930", "竹子湖", 25.162078, 121.544547, 607.1),
+        ("466910", "鞍部", 25.182586, 121.529731, 837.6),
+        ("466900", "淡水", 25.164889, 121.448906, 19),
+    ],
+    "礁溪": [
+        ("C0UB00", "淡江大學蘭陽校園", 24.823239, 121.730383, 379),
+        ("C0U600", "礁溪", 24.817539, 121.765608, 10),
+    ],
+    "翡翠": [
+        ("C0B040", "大武崙", 25.166676, 121.706993, 15),
+    ],
+}
+
+
+def haversine_km(lat1, lon1, lat2, lon2):
+    from math import asin, cos, radians, sin, sqrt
+    p1, p2 = radians(lat1), radians(lat2)
+    dp, dl = radians(lat2 - lat1), radians(lon2 - lon1)
+    a = sin(dp / 2) ** 2 + cos(p1) * cos(p2) * sin(dl / 2) ** 2
+    return 6371.0 * 2 * asin(sqrt(a))
+
+
+def build_station_candidates():
+    out = {}
+    for course_name, candidates in STATION_CANDIDATES.items():
+        course = COURSE_METADATA.get(course_name, {})
+        # Coordinates are from the PWA's verified course catalogue.
+        course_coords = {
+            "北投國華": (25.1486, 121.5031),
+            "礁溪": (24.8389, 121.7389),
+            "翡翠": (25.1786, 121.6819),
+        }.get(course_name)
+        rows = []
+        for code, name, lat, lon, elevation in candidates:
+            distance = haversine_km(course_coords[0], course_coords[1], lat, lon)
+            course_elevation = course.get("elevation_m")
+            rows.append({
+                "station_code": code,
+                "station_name": name,
+                "station_elevation_m": elevation,
+                "distance_from_course_km": round(distance, 2),
+                "station_minus_course_elevation_m": (
+                    round(elevation - course_elevation, 1)
+                    if isinstance(course_elevation, (int, float)) else None
+                ),
+                "is_currently_used": any(
+                    pair["course_name"] == course_name and pair["station_code"] == code
+                    for pair in []
+                ),
+                "selection_status": "candidate_only_not_substituted",
+            })
+        out[course_name] = sorted(rows, key=lambda row: (abs(row["station_minus_course_elevation_m"]) if row["station_minus_course_elevation_m"] is not None else 1e9, row["distance_from_course_km"]))
+    return out
+
 
 def parse_dt(value):
     if not value:
@@ -229,6 +289,7 @@ def build_report(history_dir: Path, target_courses=None, today=None):
             course: sorted({r["valid_datetime_local"][11:16] for r in pair_rows if r["course_name"] == course})
             for course in sorted({r["course_name"] for r in pair_rows})
         },
+        "station_candidate_comparison": build_station_candidates(),
         "summary": summaries,
         "pairs": pair_rows,
     }
