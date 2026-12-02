@@ -7,6 +7,8 @@ on:
       - 'scripts/temperature_outlier_filter.py'
       - 'scripts/temperature_source_disagreement_report.py'
       - 'scripts/temperature_course_batch_report.py'
+      - 'scripts/temperature_source_bias_attribution.py'
+      - 'tests/test_temperature_source_bias_attribution.py'
       - '.github/workflows/temperature-source-disagreement-report.yml'
   workflow_dispatch:
     inputs:
@@ -86,10 +88,20 @@ jobs:
                   ],
               }, ensure_ascii=False))
           PY
+      - name: Attribute provider bias against hourly median
+        run: |
+          python -m py_compile scripts/temperature_source_bias_attribution.py
+          python scripts/temperature_source_bias_attribution.py \
+            --input artifacts/temperature-disagreement-57-courses.json \
+            --output artifacts/temperature-source-bias-attribution.json
+      - name: Run bias attribution regression tests
+        run: python -m unittest discover -s tests -p 'test_temperature_source_bias_attribution.py' -v
       - name: Upload diagnostic report
         uses: actions/upload-artifact@v4
         with:
           name: temperature-disagreement-57-courses
-          path: artifacts/temperature-disagreement-57-courses.json
+          path: |
+            artifacts/temperature-disagreement-57-courses.json
+            artifacts/temperature-source-bias-attribution.json
           if-no-files-found: error
           retention-days: 30
