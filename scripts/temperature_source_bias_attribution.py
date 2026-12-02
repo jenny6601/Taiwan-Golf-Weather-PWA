@@ -111,7 +111,19 @@ def main() -> None:
     print(json.dumps({
         "status": "ok",
         "sources": {
-            name: stats["overall"] for name, stats in result["source_statistics"].items()
+            name: {
+                **stats["overall"],
+                "highest_source_count": stats["most_often_highest_source_count"],
+                "lowest_source_count": stats["most_often_lowest_source_count"],
+            }
+            for name, stats in result["source_statistics"].items()
+        },
+        "by_date": {
+            date: {
+                name: stats["by_date"].get(date)
+                for name, stats in result["source_statistics"].items()
+            }
+            for date in sorted(result["complete_eight_source_hours_by_date"])
         },
         "complete_eight_source_hours_by_date": result["complete_eight_source_hours_by_date"],
         "output": str(args.output),
