@@ -2549,7 +2549,7 @@ function extract(data,date){
   if(!times[i].startsWith(date+"T"))continue;
   const hour=Number(times[i].slice(11,13));if(hour<6||hour>18)continue;
   const get=k=>h[k]?.[i]??null;
-  out.push({time:times[i].slice(11,16),available:true,temp:get("temperature_2m"),feel:get("apparent_temperature"),rain:null,mm:get("precipitation"),code:get("weather_code"),wind:get("wind_speed_10m"),gust:get("wind_gusts_10m"),dir:get("wind_direction_10m"),rh:get("relative_humidity_2m"),cloud:get("cloud_cover"),uv:get("uv_index")});
+  const row={time:times[i].slice(11,16),temp:get("temperature_2m"),feel:get("apparent_temperature"),rain:null,mm:get("precipitation"),code:get("weather_code"),wind:get("wind_speed_10m"),gust:get("wind_gusts_10m"),dir:get("wind_direction_10m"),rh:get("relative_humidity_2m"),cloud:get("cloud_cover"),uv:get("uv_index")};row.available=["temp","feel","wind","gust","dir","rh","cloud","uv","code"].some(k=>hasNumericValue(row[k]));row.rainAvailable=hasNumericValue(row.mm)||hasNumericValue(row.rain);out.push(row);
  }
  return out;
 }
@@ -2710,7 +2710,7 @@ async function loadV2ProviderRows(provider,courseName,date){
    wind:x.wind_speed_10m??null,gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,
    rh:x.relative_humidity_2m??null,cloud:x.cloud_cover??null,uv:x.uv_index??null,
    code:toCode(x.conditions||x.icon||x.symbol),
-   available:hasNumericValue(x.temperature_2m)&&hasNumericValue(x.precipitation)&&hasNumericValue(x.wind_speed_10m)
+   available:[x.temperature_2m,x.apparent_temperature,x.wind_speed_10m,x.wind_gusts_10m,x.wind_direction_10m,x.relative_humidity_2m,x.cloud_cover,x.uv_index].some(hasNumericValue),rainAvailable:hasNumericValue(x.precipitation)||hasNumericValue(x.precipitation_probability)
   };
  }).filter(x=>/^\d{2}:\d{2}$/.test(x.time||"")||/^\d{2}:\d{2}$/.test(x.rainTime||""));
  return {rows,generatedAt:loaded.index.generated_at,horizon:loaded.index.hourly_horizon||loaded.index.forecast_horizon||""};
@@ -2734,7 +2734,7 @@ async function loadVisualCrossingRainRows(courseName,date){
    temp:x.temperature_2m??null,feel:x.apparent_temperature??null,wind:x.wind_speed_10m??null,
    gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,rh:x.relative_humidity_2m??null,
    cloud:x.cloud_cover??null,uv:x.uv_index??null,code:null,
-   available:hasNumericValue(x.temperature_2m)&&hasNumericValue(x.precipitation)&&hasNumericValue(x.wind_speed_10m)
+   available:[x.temperature_2m,x.apparent_temperature,x.wind_speed_10m,x.wind_gusts_10m,x.wind_direction_10m,x.relative_humidity_2m,x.cloud_cover,x.uv_index].some(hasNumericValue),rainAvailable:hasNumericValue(x.precipitation)||hasNumericValue(x.precipitation_probability)
   };
  });
 }
@@ -2900,8 +2900,8 @@ function cachedCourseModels(cache,courseName,date){
  const source=entry?.dates?.[date]?.modelRows||{},out={};
  for(const [label,rows] of Object.entries(source)){
   if(!Array.isArray(rows))continue;
-  const usable=rows.filter(x=>x&&/^\d{2}:\d{2}$/.test(x.time)&&Number(x.time.slice(0,2))>=6&&Number(x.time.slice(0,2))<=18&&["temp","feel","mm","wind","dir","rh","code"].every(k=>hasNumericValue(x[k])));
-  if(usable.length>=9)out[label]=usable.map(x=>({...x,available:true,rain:x.rain??null}));
+  const usable=rows.filter(x=>x&&/^\d{2}:\d{2}$/.test(x.time)&&Number(x.time.slice(0,2))>=6&&Number(x.time.slice(0,2))<=18&&["temp","feel","mm","rain","wind","gust","dir","rh","cloud","uv","code"].some(k=>hasNumericValue(x[k])));
+  if(usable.length>=9)out[label]=usable.map(x=>({...x,available:["temp","feel","wind","gust","dir","rh","cloud","uv","code"].some(k=>hasNumericValue(x[k])),rain:x.rain??null,rainAvailable:hasNumericValue(x.mm)||hasNumericValue(x.rain)}));
  }
  return out;
 }
@@ -3157,9 +3157,11 @@ async function loadForecast(p,date,forceRefresh=false){
  ["Visual Crossing","Foreca"].forEach((label,i)=>{
   const r=providerResults[i];
   if(r.status==="fulfilled"){
-   const rows=(r.value.rows||[]).filter(row=>row.available!==false);
+   const rows=(r.value.rows||[]).filter(row=>row.available!==false||row.rainAvailable===true);
+   const weatherRows=rows.filter(row=>row.available!==false&&hasNumericValue(row.temp));
+   const rainRows=rows.filter(row=>row.rainAvailable===true);
    if(rows.length)active.externalProviderRows[label]=rows;
-   active.v2ProviderStatus[label]={available:rows.length>0,usable:rows.length>=9,complete:rows.length>=13,count:rows.length,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
+   active.v2ProviderStatus[label]={available:rows.length>0,usable:weatherRows.length>=9,complete:weatherRows.length>=13,count:weatherRows.length,rainCount:rainRows.length,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
   }else active.v2ProviderStatus[label]={available:false,complete:false,count:0,error:r.reason?.message||String(r.reason)};
  });
  const openMeteoCount=Object.keys(active.modelRows).filter(name=>modelDefs.some(m=>m[0]===name)).length;
