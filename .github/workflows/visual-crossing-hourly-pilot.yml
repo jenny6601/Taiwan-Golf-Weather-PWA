@@ -30,6 +30,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Test Visual Crossing retry and error handling
+        run: python -m unittest discover -s tests -p 'test_visual_crossing_pilot.py' -v
       - name: Fetch 57-course 15-day hourly forecasts
         env:
           VISUAL_CROSSING_API_KEY: ${{ secrets.VISUAL_CROSSING_API_KEY }}
