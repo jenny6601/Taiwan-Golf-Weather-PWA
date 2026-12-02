@@ -16,6 +16,7 @@ on:
       - '.github/workflows/controlled-course-cache-validation.yml'
       - 'tests/**'
       - '.github/workflows/forecast-quality-ci.yml'
+      - '.github/workflows/verification-history.yml'
   workflow_dispatch:
 
 permissions:
@@ -81,4 +82,44 @@ jobs:
         run: node tests/consensus-fusion.test.js
       - name: Run forecast verification regression tests
         run: python -m unittest discover -s tests -v
+      - name: Checkout temperature verification history
+        uses: actions/checkout@v4
+        with:
+          ref: preview/stage4-course-temperature-diagnostics-20261202
+          path: verification-history
+          fetch-depth: 1
+      - name: Run temperature audit regression tests
+        working-directory: verification-history/verification
+        run: python -m unittest -v test_temperature_audit.py
+      - name: Validate temperature audit against current metrics
+        run: |
+          python verification-history/verification/temperature_audit.py \
+            --metrics verification-history/verification/metrics/latest.json \
+            --weights verification-history/verification/weights.json \
+            --output /tmp/temperature-audit-pr-check.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("/tmp/temperature-audit-pr-check.json").read_text(encoding="utf-8"))
+          diagnostics = report.get("course_diagnostics", {})
+          print("Course diagnostics covered:", diagnostics.get("course_count", 0))
+          for lead in ("1", "2", "3", "7", "14", "16"):
+              section = (diagnostics.get("lead_days") or {}).get(lead, {})
+              worst = section.get("provisional_worst_courses") or []
+              if worst:
+                  item = worst[0]
+                  print(
+                      f"D{lead} provisional highest course error: "
+                      f"{item.get('course')} / median MAE {item.get('median_source_mae_c')} C"
+                  )
+              source_rows = (diagnostics.get("source_across_courses") or {}).get(lead, {})
+              ranked_sources = sorted(
+                  ((name, row.get("median_course_mae_c")) for name, row in source_rows.items()
+                   if row.get("median_course_mae_c") is not None),
+                  key=lambda item: item[1],
+                  reverse=True,
+              )
+              if ranked_sources:
+                  print(f"D{lead} highest median source MAE across courses: {ranked_sources[0][0]} / {ranked_sources[0][1]} C")
+          PY
 
