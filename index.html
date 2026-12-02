@@ -82,6 +82,8 @@ footer{color:var(--muted);font-size:12px;padding:18px 0}
 @media(max-width:600px){.live-observation-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.live-observation-grid .metric{padding:9px}.live-observation-grid .metric strong{font-size:18px}}
 
 @media(max-width:850px){.course-list{grid-template-columns:repeat(2,minmax(0,1fr))}.controls,.grid2,.keyrow{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}.modelgrid,.sourcegrid{grid-template-columns:repeat(2,1fr)}}
+/* 試運行預覽：最終預報為八來源融合結果，隱藏來源間數值比較表，保留來源可用狀態。 */
+#providerComparison{display:none!important}
 /* V30 修正：單一完整逐時表；核心六欄在左，其餘欄位依序在右 */
 .hourly-table-wrap{overflow-x:auto!important;overflow-y:auto;max-width:100%;-webkit-overflow-scrolling:touch;}
 #hourlyForecastTable{width:max-content;min-width:1320px;table-layout:auto;font-size:13px;}
@@ -701,8 +703,8 @@ footer{color:var(--muted);font-size:12px;padding:18px 0}
 <p class="muted">模型：ECMWF IFS、NOAA GFS、DWD ICON、JMA GSM、加拿大 GEM、ECMWF AIFS。AIFS 原始資料為 6 小時解析度，顯示逐時序列由 Open-Meteo 內插；不提供原生降雨機率、陣風及 UV。</p>
 </section>
 <section class="card provider-panel" id="commercialProviderPanel">
-<h3>外部氣象服務｜Visual Crossing＋Foreca 獨立逐時整合</h3>
-<p class="muted">本區與六個 Open-Meteo 數值模式分開呈現。Visual Crossing 與 Foreca 均由 GitHub Actions 後端建立獨立快取；兩者在完成各自歷史回測與權重門檻前，不納入六模型中位數。</p>
+<h3>八來源預報整合狀態</h3>
+<p class="muted">Visual Crossing 與 Foreca 已接入逐時預測融合。使用者看到的氣溫、體感、降雨、天氣型態及其他欄位，均由當次可用的六個數值模式與兩個商業來源共同計算；來源快取過期或缺漏時自動排除。尚未達歷史樣本門檻的欄位採可用來源中位數，不預先給予未驗證權重。</p>
 <div class="provider-grid">
 <div class="provider-card"><strong>Visual Crossing Timeline API</strong><span class="provider-pill">已整合｜57座球場15天逐時</span><div class="provider-status" id="visualCrossingProviderStatus">等待每日 GitHub Actions 更新全台預報快取。</div><div class="provider-links"><a href="https://www.visualcrossing.com/weather-api/" rel="noopener" target="_blank">API 文件</a><a href="https://www.visualcrossing.com/resources/documentation/weather-api/free-weather-api-no-key/" rel="noopener" target="_blank">免費方案說明</a></div></div>
 <div class="provider-card"><strong>Windy Point Forecast</strong><span class="provider-pill">免費測試資料不可上線</span><div class="provider-status" id="windyProviderStatus">尚未設定正式 API；Trial 僅供開發測試，回傳資料隨機擾動。</div><div class="provider-links"><a href="https://api.windy.com/point-forecast/pricing" rel="noopener" target="_blank">方案與價格</a><a href="https://api.windy.com/" rel="noopener" target="_blank">申請 API Key</a></div></div>
@@ -714,10 +716,10 @@ footer{color:var(--muted);font-size:12px;padding:18px 0}
 <div class="status" id="providerCacheStatus" style="margin-top:10px">外部服務資料：尚未載入快取。Visual Crossing 與 Foreca 獨立讀取；六模型仍正常運作。</div>
 <div class="provider-table-wrap" id="providerComparison"></div>
 </section>
-<section class="card" id="v27ConsensusPanel"><h3>V30 降雨機率與雨量驗證中心</h3><p class="muted">歷史驗證暖機期間採六模型等權中位數；目前依 1、3、5、7、10、14 天提前期及球場回測誤差，對已納入驗證的來源進行雨量與可用降雨機率加權。Foreca 已獨立提供逐時資料，但尚未納入此歷史驗證權重，故不顯示虛構的 MAE 或權重。</p><div class="v26-grid" id="v26Stats"><div class="v26-stat">整合模型<b>—</b></div><div class="v26-stat">降雨機率分歧<b>—</b></div><div class="v26-stat">氣溫分歧<b>—</b></div><div class="v26-stat">陣風分歧<b>—</b></div></div><div class="status" id="v26Interpretation">選擇球場後顯示模型共識與分歧。</div></section>
+<section class="card" id="v27ConsensusPanel"><h3>整合預報品質資訊</h3><p class="muted">目前即時逐時預報已納入 Visual Crossing 與 Foreca。歷史樣本達門檻的變數才會啟用來源權重；尚未完成歷史驗證的來源不會套用臆測權重，暫以當次有效來源中位數融合。</p><div class="v26-grid" id="v26Stats"><div class="v26-stat">整合模型<b>—</b></div><div class="v26-stat">降雨機率分歧<b>—</b></div><div class="v26-stat">氣溫分歧<b>—</b></div><div class="v26-stat">陣風分歧<b>—</b></div></div><div class="status" id="v26Interpretation">選擇球場後顯示模型共識與分歧。</div></section>
 <section class="card" id="forecastVerificationPanel">
  <h3>歷史降雨預報驗證與動態權重</h3>
- <p class="muted">每日留存已啟用驗證的數值模型與 Visual Crossing 預報版本，使用 CWA 雨量站逐時實況驗證。Foreca 目前獨立供應預報，但尚未納入歷史評分及動態權重；累積足夠樣本後才會加入，樣本不足不以 0 代替。</p>
+ <p class="muted">此區用於檢驗整合後預報是否接近 CWA 實際觀測。Visual Crossing 與 Foreca 已參與即時預報融合；Foreca 的歷史樣本尚未達權重啟用條件前，不會給予額外權重。</p>
  <div class="status" id="verificationHistoryStatus">歷史資料累積中；尚未啟用動態權重。</div>
  <div id="verificationLeadTable"></div>
  <div id="verificationSourceTable"></div>
