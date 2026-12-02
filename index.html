@@ -2591,7 +2591,7 @@ function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,exte
  // Historical weights override the equal-source median only when the evidence gate passes.
  const sourceRows={...modelRows,...externalRainRows};
  const names=Object.keys(sourceRows);
- const times=[...new Set(names.flatMap(name=>(sourceRows[name]||[]).map(row=>row.time)))].filter(time=>/^\d{2}:\d{2}$/.test(time)).sort();
+ const times=[...new Set(names.flatMap(name=>(sourceRows[name]||[]).map(row=>row.time)))].filter(time=>/^\d{2}:\d{2}$/.test(time)&&Number(time.slice(0,2))>=6&&Number(time.slice(0,2))<=18).sort();
  return times.map(time=>{
   const pairs=names.map(name=>{
     const rows=sourceRows[name]||[];
@@ -2600,7 +2600,7 @@ function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,exte
    const rs=pairs.map(x=>x.row).filter(Boolean);
    const tempPairs=pairs.filter(x=>x.row&&hasNumericValue(x.row.temp));
    const tempRows=tempPairs.map(x=>x.row);
-   const rainPairs=pairs.map(x=>({name:x.name,row:x.rainRow||x.row})).filter(x=>x.row);
+   const rainPairs=pairs.map(x=>({name:x.name,row:x.rainRow||(x.row&&!x.row.rainTime?x.row:null)})).filter(x=>x.row);
    const get=key=>median(rs.map(x=>x[key]));
    const codes=rs.map(x=>x.code).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v)));
    let code=null;
