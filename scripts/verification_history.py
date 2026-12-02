@@ -307,6 +307,62 @@ def build_forecast_coverage_summary(archive: dict) -> dict:
     }
 
 
+def build_capture_manifest_source_summary(
+    issue_date_value: str,
+    sources: list[str],
+    raw_coverage_by_course: dict,
+    normalized_courses: dict,
+) -> dict:
+    """Aggregate raw cache and normalized archive temperature coverage by source/lead."""
+    issue_date = date.fromisoformat(issue_date_value)
+    result = {}
+    for source in sources:
+        lead_rows = {}
+        for lead in LEADS:
+            valid_date = (issue_date + timedelta(days=lead)).isoformat()
+            raw_courses = raw_hours = raw_rows = available_true_rows = provider_status_ok_rows = 0
+            for course_raw in raw_coverage_by_course.values():
+                item = course_raw.get(valid_date, {}).get(source, {})
+                hours = int(item.get("raw_numeric_temperature_hours", 0) or 0)
+                raw_rows += int(item.get("raw_rows", 0) or 0)
+                raw_hours += hours
+                available_true_rows += int(item.get("available_true_rows", 0) or 0)
+                provider_status_ok_rows += int(item.get("provider_status_ok_rows", 0) or 0)
+                raw_courses += int(hours > 0)
+            normalized_courses_count = normalized_hours = 0
+            for course in normalized_courses.values():
+                rows = (
+                    course.get("valid_dates", {})
+                    .get(valid_date, {})
+                    .get("sources", {})
+                    .get(source, [])
+                )
+                hours = {
+                    str(row.get("weather_time") or row.get("time") or "")[:5]
+                    for row in rows
+                    if isinstance(row.get("temp_c"), (int, float))
+                    and str(row.get("weather_time") or row.get("time") or "")[:5]
+                    in {f"{hour:02d}:00" for hour in range(6, 19)}
+                }
+                normalized_hours += len(hours)
+                normalized_courses_count += int(bool(hours))
+            lead_rows[str(lead)] = {
+                "valid_date": valid_date,
+                "raw_courses_with_numeric_temperature": raw_courses,
+                "raw_numeric_temperature_hours": raw_hours,
+                "raw_rows": raw_rows,
+                "available_true_rows": available_true_rows,
+                "provider_status_ok_rows": provider_status_ok_rows,
+                "normalized_courses_with_numeric_temperature": normalized_courses_count,
+                "normalized_numeric_temperature_hours": normalized_hours,
+                "normalization_retention_pct": (
+                    round(100 * normalized_hours / raw_hours, 1) if raw_hours else None
+                ),
+            }
+        result[source] = lead_rows
+    return result
+
+
 def archive_forecast_vintage(now: datetime) -> dict:
     issue_date = now.astimezone(TZ).date()
     out_path = ROOT / "forecasts" / f"{issue_date.isoformat()}.json.gz"
@@ -566,42 +622,9 @@ def archive_forecast_vintage(now: datetime) -> dict:
 
     # Capture manifest preserves both pre-normalization cache coverage and
     # post-normalization archive coverage for this immutable daily vintage.
-    manifest_sources = {}
-    for source in archive["sources"]:
-        lead_rows = {}
-        for lead in LEADS:
-            valid_date = (issue_date + timedelta(days=lead)).isoformat()
-            raw_courses = 0
-            raw_hours = 0
-            raw_rows = 0
-            available_true_rows = 0
-            for course_raw in raw_coverage_by_course.values():
-                item = course_raw.get(valid_date, {}).get(source, {})
-                raw_rows += item.get("raw_rows", 0)
-                raw_hours += item.get("raw_numeric_temperature_hours", 0)
-                available_true_rows += item.get("available_true_rows", 0)
-                raw_courses += int(item.get("raw_numeric_temperature_hours", 0) > 0)
-            normalized_courses = 0
-            normalized_hours = 0
-            for course in archive["courses"].values():
-                rows = (course.get("valid_dates", {}).get(valid_date, {}).get("sources", {}).get(source, []))
-                hours = {
-                    str(row.get("weather_time") or row.get("time") or "")[:5]
-                    for row in rows if isinstance(row.get("temp_c"), (int, float))
-                }
-                normalized_hours += len(hours)
-                normalized_courses += int(bool(hours))
-            lead_rows[str(lead)] = {
-                "valid_date": valid_date,
-                "raw_courses_with_numeric_temperature": raw_courses,
-                "raw_numeric_temperature_hours": raw_hours,
-                "raw_rows": raw_rows,
-                "available_true_rows": available_true_rows,
-                "normalized_courses_with_numeric_temperature": normalized_courses,
-                "normalized_numeric_temperature_hours": normalized_hours,
-                "normalization_retention_pct": round(100 * normalized_hours / raw_hours, 1) if raw_hours else None,
-            }
-        manifest_sources[source] = lead_rows
+    manifest_sources = build_capture_manifest_source_summary(
+        issue_date.isoformat(), archive["sources"], raw_coverage_by_course, archive["courses"]
+    )
 
     capture_manifest = {
         "manifest_version": 1,
