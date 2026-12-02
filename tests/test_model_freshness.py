@@ -3,7 +3,7 @@ import unittest
 from datetime import datetime, timezone
 from pathlib import Path
 
-MODULE_PATH = Path(__file__).parents[1] / "audit_model_freshness.py"
+MODULE_PATH = Path(__file__).parents[1] / "scripts" / "audit_model_freshness.py"
 SPEC = importlib.util.spec_from_file_location("audit_model_freshness", MODULE_PATH)
 MODULE = importlib.util.module_from_spec(SPEC)
 assert SPEC and SPEC.loader
