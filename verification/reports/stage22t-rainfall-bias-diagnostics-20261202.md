@@ -39,7 +39,7 @@ Lead 1 and lead 3 had no observed wet hours in the paired sample. All-hour MAE/b
 - Five forecast vintages provide only a small number of independent forecast opportunities.
 - The event start offsets were all zero for the matched lead-5 episodes, but this is a course-level overlap match within paired hours, not proof that the models predicted the true storm onset accurately.
 - Amount bias among wet hours was negative for most sources in this single event; JMA GSM was close to neutral. This is a case-specific diagnostic, not a basis for permanent source ranking or weight changes.
-- Stage 22R exact rainfall reconciliation remains outstanding; these results must be treated as provisional.
+- Stage 22R has now passed exact reconciliation: 1,140/1,140 course/date/hour keys and rainfall amounts match the canonical verifier with zero mismatches. The forecast-bias results nevertheless remain provisional because the daytime wet sample is one regional event repeated across five forecast vintages.
 
 ## Safety
 Read-only history checkout. No changes to production UI, forecast caches, immutable archives, weights, main branch, or deployment.
