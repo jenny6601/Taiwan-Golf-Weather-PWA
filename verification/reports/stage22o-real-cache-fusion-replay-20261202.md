@@ -21,7 +21,7 @@ Forecast date replayed: 2026-12-04 (Asia/Taipei)
 - Baseline VC rows: 741 (13 × 57).
 - Candidate VC row objects: 798 (14 × 57); split mapping yields 13 weather slots and 13 rainfall slots per course.
 - Non-rain fields compared (temperature, feels-like, wind, gust, direction, humidity, cloud, UV, weather code, weather source count): **0 differences**.
-- Rain-source count differences: **0**; every compared hour retained the same seven available rain sources (six models + VC).
+- Rain-source count differences: **0**. In the hours where rainfall outputs changed, both versions retained seven rain sources (six models + VC); no source-count change was detected across the replay.
 - Rainfall outputs changed in **17 field values across 8 courses** (probability and/or amount). This confirms the split changes rain timing/values where the underlying VC signal affects the median, while preserving non-rain outputs.
 
 ## Per-course rainfall differences
