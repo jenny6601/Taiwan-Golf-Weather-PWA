@@ -328,7 +328,7 @@ def build_report(history_dir: Path, today=None, days=60, target_courses=None):
         "forecast_hours": "06:00-18:00 Asia/Taipei",
         "daily_extrema_minimum_matched_hours": MIN_DAILY_HOURS,
         "observation_quality_rule": "quality_status=passed; station distance <=15 km; observation age <=90 min",
-        "observation_archive_diagnostics": audit_observation_archives(history_dir / "observations", cutoff),\n        "observation_archive_diagnostics": audit_observation_archives(history_dir / "observations", cutoff),
+        "observation_archive_diagnostics": audit_observation_archives(history_dir / "observations", cutoff),
         "forecast_record_count": len(rows_out),
         "records_meeting_daily_extrema_gate": sum(r["daily_extrema_gate_met"] for r in rows_out),
         "records_below_daily_extrema_gate": sum(not r["daily_extrema_gate_met"] for r in rows_out),
