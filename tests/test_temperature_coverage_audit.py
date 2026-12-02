@@ -7,7 +7,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from temperature_coverage_audit import build_report
+from temperature_coverage_audit import build_report, load_actual_weather
 
 
 class TemperatureCoverageAuditTests(unittest.TestCase):
@@ -64,6 +64,44 @@ class TemperatureCoverageAuditTests(unittest.TestCase):
             self.assertEqual(row["forecast_hour_count"], 9)
             self.assertEqual(row["observation_matched_hour_count"], 9)
             self.assertTrue(row["daily_extrema_gate_met"])
+
+    def test_legacy_rainfall_only_snapshot_is_not_temperature_actual(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            root.mkdir(exist_ok=True)
+            snapshots = [
+                {
+                    "snapshot_schema_version": 1,
+                    "courses": {
+                        "c1": {
+                            "course_name": "Test Course",
+                            "station_code": "ST01",
+                            "station_observed_at": "2026-12-01T10:10:00+08:00",
+                            "distance_km": 3.0,
+                            "quality_status": "passed",
+                            "precipitation_10m_mm": 0.0,
+                        }
+                    },
+                },
+                {
+                    "snapshot_schema_version": 2,
+                    "courses": {
+                        "c1": {
+                            "course_name": "Test Course",
+                            "station_code": "ST01",
+                            "station_observed_at": "2026-12-01T11:10:00+08:00",
+                            "distance_km": 3.0,
+                            "quality_status": "passed",
+                            "precipitation_10m_mm": 0.0,
+                        }
+                    },
+                },
+            ]
+            with gzip.open(root / "2026-12-01.jsonl.gz", "wt", encoding="utf-8") as stream:
+                for snapshot in snapshots:
+                    stream.write(json.dumps(snapshot) + "\\n")
+            actual = load_actual_weather(root, date(2026, 12, 1))
+            self.assertEqual(actual, {})
 
     def test_missing_observations_report_shortfall_instead_of_lowering_gate(self):
         with tempfile.TemporaryDirectory() as tmp:
