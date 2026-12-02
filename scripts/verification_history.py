@@ -259,6 +259,12 @@ def archive_forecast_vintage(now: datetime) -> dict:
     age_h = (now.astimezone(timezone.utc) - course_generated).total_seconds() / 3600
     if age_h < -1 or age_h > FORECAST_MAX_AGE_HOURS:
         raise RuntimeError(f"Course forecast cache is stale: age={age_h:.1f} hours")
+    cache_local_date = course_generated.astimezone(TZ).date()
+    if cache_local_date != issue_date:
+        raise RuntimeError(
+            "Course forecast cache belongs to a different Taiwan local date: "
+            f"cache_date={cache_local_date.isoformat()} issue_date={issue_date.isoformat()}"
+        )
     names = course_index.get("courses", {})
     if len(names) != 57:
         raise RuntimeError(f"Course forecast index must contain all 57 courses; found {len(names)}")
