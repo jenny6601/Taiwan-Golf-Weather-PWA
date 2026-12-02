@@ -112,7 +112,7 @@ function testPersistentTemperatureOutlierIsExcludedForThatDay() {
   const modelRows = Object.fromEntries(names.map(name => [name, Array.from({ length: 12 }, (_, i) => ({
     time: String(i + 6).padStart(2, "0") + ":00",
     temp: name === "Foreca" && i < 3 ? 27 : 20,
-    feel: 21, rain: 0, mm: 0, wind: 5, gust: 8, dir: 90, rh: 70,
+    feel: name === "Foreca" && i < 3 ? 35 : 21, rain: 0, mm: 0, wind: 5, gust: 8, dir: 90, rh: 70,
     cloud: 20, uv: 1, code: 0, available: true
   }))]));
   const script = snippet + "\nJSON.stringify(consensusRows(modelRows));";
@@ -121,6 +121,7 @@ function testPersistentTemperatureOutlierIsExcludedForThatDay() {
     "persistent isolated outlier is excluded from temperature fusion for the day");
   assert.ok(rows.every(row => row.temperatureSourceCount === 7));
   assert.ok(rows.every(row => row.temp === 20));
+  assert.ok(rows.every(row => row.feel === 21), "feels-like fusion uses the same temperature-valid source set");
 }
 function testSingleHourTemperatureOutlierIsNotExcluded() {
   const snippet = html.slice(temperatureHelperStart, consensusEnd);
