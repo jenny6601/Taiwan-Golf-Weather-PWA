@@ -160,7 +160,7 @@ footer{color:var(--muted);font-size:12px;padding:18px 0}
 #coursePickerPanel #apiDiagnostics{margin-top:14px}
 .date-field-title{display:block;font-size:17px;font-weight:900;color:#173f35;margin:0 0 8px}.county-field-title{display:block;font-size:17px;font-weight:900;color:#173f35;margin:12px 0 8px}.tee-time-picker{display:block;clear:both;margin:12px 0 14px;padding:14px 15px;border:2px solid #8ab9a7;border-radius:12px;background:#eaf4ef;max-width:360px;box-shadow:0 2px 7px #145c4312}.tee-time-picker label{display:block;font-size:18px;font-weight:900;color:#fff;background:#4b5563;padding:9px 12px;border-radius:8px;margin-bottom:10px;letter-spacing:.02em}.tee-time-picker select{width:100%;min-height:50px;font-size:17px;font-weight:700;background:#fff;border:1.5px solid #6f9f8c;border-radius:8px;color:#1e293b;padding:8px 10px}.tee-time-picker .muted{margin-top:5px;font-size:13px;color:#49685d}
 
-.provider-panel{margin-top:14px}.provider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.provider-card{border:1px solid var(--line);border-radius:11px;padding:12px;background:#fff}.provider-card strong{display:block;font-size:16px}.provider-status{font-size:12px;color:#64748b;margin:6px 0}.provider-links{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}.provider-pill{display:inline-block;border-radius:999px;padding:3px 8px;background:#fff7e6;color:#8a5a00;font-size:11px;font-weight:700}.provider-table-wrap{overflow-x:auto}.provider-table{width:100%;border-collapse:collapse;font-size:13px}.provider-table th,.provider-table td{border-bottom:1px solid var(--line);padding:7px;text-align:right;white-space:nowrap}.provider-table th:first-child,.provider-table td:first-child{text-align:left}.provider-note{background:#f4f8fb;border-radius:9px;padding:10px;font-size:13px;color:#475569;line-height:1.6}@media(max-width:600px){.provider-grid{grid-template-columns:1fr}}
+.provider-panel{margin-top:14px}#providerComparison{display:none!important}.provider-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}.provider-card{border:1px solid var(--line);border-radius:11px;padding:12px;background:#fff}.provider-card strong{display:block;font-size:16px}.provider-status{font-size:12px;color:#64748b;margin:6px 0}.provider-links{display:flex;gap:10px;flex-wrap:wrap;font-size:13px}.provider-pill{display:inline-block;border-radius:999px;padding:3px 8px;background:#fff7e6;color:#8a5a00;font-size:11px;font-weight:700}.provider-table-wrap{overflow-x:auto}.provider-table{width:100%;border-collapse:collapse;font-size:13px}.provider-table th,.provider-table td{border-bottom:1px solid var(--line);padding:7px;text-align:right;white-space:nowrap}.provider-table th:first-child,.provider-table td:first-child{text-align:left}.provider-note{background:#f4f8fb;border-radius:9px;padding:10px;font-size:13px;color:#475569;line-height:1.6}@media(max-width:600px){.provider-grid{grid-template-columns:1fr}}
 @media(min-width:601px){#mobileDetailWrap{display:none!important}} @media(max-width:600px){#mobileDetailWrap .tablewrap{overflow-x:auto!important}#mobileDetailWrap table{min-width:760px!important;table-layout:auto!important;font-size:12px!important}#mobileDetailWrap th,#mobileDetailWrap td{white-space:nowrap!important;padding:8px 7px!important}}
 /* Mobile: keep the first seven forecast columns visible without horizontal scrolling. */
 @media(max-width:600px){
@@ -701,8 +701,8 @@ footer{color:var(--muted);font-size:12px;padding:18px 0}
 <p class="muted">模型：ECMWF IFS、NOAA GFS、DWD ICON、JMA GSM、加拿大 GEM、ECMWF AIFS。AIFS 原始資料為 6 小時解析度，顯示逐時序列由 Open-Meteo 內插；不提供原生降雨機率、陣風及 UV。</p>
 </section>
 <section class="card provider-panel" id="commercialProviderPanel">
-<h3>外部氣象服務｜Visual Crossing＋Foreca 獨立逐時整合</h3>
-<p class="muted">本區與六個 Open-Meteo 數值模式分開呈現。Visual Crossing 與 Foreca 均由 GitHub Actions 後端建立獨立快取；兩者在完成各自歷史回測與權重門檻前，不納入六模型中位數。</p>
+<h3>八來源逐時預報整合狀態</h3>
+<p class="muted">Visual Crossing 與 Foreca 已接入正式逐時預報融合，與六個 Open-Meteo 數值模式共同計算使用者看到的氣溫、體感、降雨、風速及其他欄位。系統先檢查快取新鮮度與逐時資料完整度；通過檢查的來源才參與當次融合。尚未達歷史驗證門檻的欄位採可用來源中位數，不使用未經驗證的權重。</p>
 <div class="provider-grid">
 <div class="provider-card"><strong>Visual Crossing Timeline API</strong><span class="provider-pill">已整合｜57座球場15天逐時</span><div class="provider-status" id="visualCrossingProviderStatus">等待每日 GitHub Actions 更新全台預報快取。</div><div class="provider-links"><a href="https://www.visualcrossing.com/weather-api/" rel="noopener" target="_blank">API 文件</a><a href="https://www.visualcrossing.com/resources/documentation/weather-api/free-weather-api-no-key/" rel="noopener" target="_blank">免費方案說明</a></div></div>
 <div class="provider-card"><strong>Windy Point Forecast</strong><span class="provider-pill">免費測試資料不可上線</span><div class="provider-status" id="windyProviderStatus">尚未設定正式 API；Trial 僅供開發測試，回傳資料隨機擾動。</div><div class="provider-links"><a href="https://api.windy.com/point-forecast/pricing" rel="noopener" target="_blank">方案與價格</a><a href="https://api.windy.com/" rel="noopener" target="_blank">申請 API Key</a></div></div>
@@ -2800,10 +2800,10 @@ async function loadV28ProviderCache(courseName,date){
  }
  if(rows.length){
   target.innerHTML='<table class="provider-table"><thead><tr><th>外部來源</th><th>平均氣溫</th><th>平均體感</th><th>最高降雨機率</th><th>平均雨量</th><th>平均風速</th><th>最大陣風</th><th>時數</th></tr></thead><tbody>'+rows.map(x=>'<tr><td>'+esc(x.provider)+'</td><td>'+x.temp+'</td><td>'+x.feel+'</td><td>'+(x.rain==="—"?"—":x.rain+"%")+'</td><td>'+x.mm+' mm</td><td>'+x.wind+'</td><td>'+x.gust+'</td><td>'+x.count+'/13</td></tr>').join("")+'</tbody></table>';
-  status.textContent="外部來源獨立快取｜"+courseName+"｜"+date+"｜"+rows.map(x=>x.provider+" "+x.count+"/13小時").join("；")+"。外部來源獨立顯示，是否納入雨量融合仍依歷史驗證權重門檻決定。";
+  status.textContent="來源快取狀態｜"+courseName+"｜"+date+"｜"+rows.map(x=>x.provider+" "+x.count+"/13小時").join("；")+"。有效來源已納入當次八來源融合。";
  }else{
-  target.innerHTML='<div class="muted">所選球場／日期目前沒有可顯示的外部來源逐時資料；六個 Open-Meteo 模型仍獨立運作。</div>';
-  status.textContent="外部來源快取目前無可用逐時資料。";
+  target.innerHTML='<div class="muted">VC、Foreca 快取目前沒有可用逐時資料；本次預報僅使用通過檢查的可用來源。</div>';
+  status.textContent="VC、Foreca 快取目前無可用逐時資料；其餘有效來源仍可正常產生預報。";
  }
 }
 
