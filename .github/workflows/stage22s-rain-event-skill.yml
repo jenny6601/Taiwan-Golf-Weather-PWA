@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - "scripts/stage22s_rain_event_skill.py"
+      - "scripts/stage22_rain_observations.py"
       - ".github/workflows/stage22s-rain-event-skill.yml"
       - "tests/test_stage22s_rain_event_skill.py"
   workflow_dispatch:
