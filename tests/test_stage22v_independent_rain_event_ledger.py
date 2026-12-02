@@ -11,12 +11,12 @@ class Stage22VTests(unittest.TestCase):
         self.assertEqual(len(wins),1)
         self.assertEqual(len(wins[0]["courses"]),3)
 
-    def test_event_identity_stable_and_course_sensitive(self):
+    def test_event_identity_stable_when_course_coverage_expands(self):
         a={"date":"2026-11-24","start":9,"end":10,"courses":["A","B"]}
         b={"date":"2026-11-24","start":9,"end":10,"courses":["B","A"]}
         c={"date":"2026-11-24","start":9,"end":10,"courses":["A","C"]}
         self.assertEqual(event_id(a),event_id(b))
-        self.assertNotEqual(event_id(a),event_id(c))
+        self.assertEqual(event_id(a),event_id(c))
 
     def test_one_to_one_matching_prevents_duplicate_forecast_hits(self):
         actual=[{"date":"2026-11-24","start":9,"end":10,"courses":["A"]}]
