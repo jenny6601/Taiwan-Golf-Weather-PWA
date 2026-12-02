@@ -3267,6 +3267,25 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
    const fused=base.find(x=>x.time===time);
    return time+": 融合="+(fused?.temp==null?"—":Number(fused.temp).toFixed(1)+"°C")+"；有效來源="+(fused?.temperatureSourceCount??0)+"；來源值["+values.join("、")+"]；排除="+(fused?.temperatureExcludedSources||[]).join("、");
   });
+  // V33.1: persistent source divergence is reported separately from hard outlier exclusion.
+  // This is diagnostic only: it must not remove a provider or alter fusion weights.
+  const divergenceAudit=Object.keys(sourceRows).map(name=>{
+   const diffs=auditTimes.map(time=>{
+    const row=(sourceRows[name]||[]).find(x=>x.time===time);
+    if(!row||row.available===false||!hasNumericValue(row.temp))return null;
+    const peerTemps=Object.entries(sourceRows).filter(([other])=>other!==name).map(([,rows])=>{
+     const peer=(rows||[]).find(x=>x.time===time);
+     return peer&&peer.available!==false&&hasNumericValue(peer.temp)?Number(peer.temp):null;
+    }).filter(v=>v!==null);
+    if(peerTemps.length<3)return null;
+    const sorted=peerTemps.sort((a,b)=>a-b),mid=sorted.length%2?sorted[(sorted.length-1)/2]:(sorted[sorted.length/2-1]+sorted[sorted.length/2])/2;
+    return Number(row.temp)-mid;
+   }).filter(v=>v!==null);
+   const high=diffs.filter(v=>v>=3).length,low=diffs.filter(v=>v<=-3).length;
+   const mean=diffs.length?diffs.reduce((a,b)=>a+b,0)/diffs.length:null;
+   const warning=high>=3?"持續偏高分歧":low>=3?"持續偏低分歧":"未達持續分歧門檻";
+   return name+"：相對其他來源中位數平均差="+(mean===null?"—":(mean>0?"+":"")+mean.toFixed(1)+"°C")+"；高於3°C時段="+high+"；低於-3°C時段="+low+"；"+warning;
+  });
   const providerAudit=["Visual Crossing","Foreca"].map(name=>{
    const p=active.v2ProviderStatus?.[name];
    return name+"："+(p?.available?"已載入":"未載入")+"；有效逐時="+(p?.count??0)+"；更新="+(p?.generatedAt||"—")+"；原因="+(p?.error||"—");
@@ -3284,7 +3303,7 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
    ?"\n\n歷史氣溫驗證（提前1天；更新 "+(tempMetrics.generated_at||"—")+"）\n"+tempSources.map(metricLine).join("\n")+"\n權重啟用門檻：每來源至少 "+minN+" 筆且至少 "+minV+" 個獨立預報批次；目前僅供觀察，不據此調整權重。"
    :"\n\n歷史氣溫驗證：目前無法取得資料，暫不調整來源權重。";
   const box=$("apiDiagnosticsText");
-  if(box)box.textContent+="\n\n溫度融合逐時稽核（09:00–15:00）\n"+providerAudit.join("\n")+"\n"+audit.join("\n")+tempVerificationAudit;
+  if(box)box.textContent+="\n\n溫度融合逐時稽核（09:00–15:00）\n"+providerAudit.join("\n")+"\n"+audit.join("\n")+"\n來源持續分歧偵測（相對其他有效來源中位數；僅警示、不自動排除、不調整權重）\n"+divergenceAudit.join("\n")+tempVerificationAudit;
  }catch(auditError){console.warn("temperature source audit unavailable",auditError);}
  renderPlayabilityAnalysis(base,p.name,date);
  const valid=base.filter(x=>x.available),avg=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?a.reduce((z,v)=>z+v,0)/a.length:null;},mx=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?Math.max(...a):null;};
