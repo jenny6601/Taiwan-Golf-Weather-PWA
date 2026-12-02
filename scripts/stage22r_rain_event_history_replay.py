@@ -10,16 +10,23 @@ from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from scripts.stage22q_rain_event_catalog import (
-    build_course_episodes, cluster_regional_windows, load_hourly_rain,
-)
+try:
+    from scripts.stage22q_rain_event_catalog import (
+        build_course_episodes, cluster_regional_windows, load_hourly_rain,
+    )
+except ModuleNotFoundError:
+    from stage22q_rain_event_catalog import (
+        build_course_episodes, cluster_regional_windows, load_hourly_rain,
+    )
 
 TZ = ZoneInfo("Asia/Taipei")
 
 
-def canonical_actual(history_dir: Path, as_of: date):
-    # The verifier's ROOT is selected from argv[2] at module import time.
+def canonical_actual(history_dir: Path, as_of: date, canonical_dir: Path):
+    # The immutable history branch stores data only. Load the verifier source
+    # from the pinned, read-only canonical code checkout.
     sys.argv = ["verification_history.py", "verify", str(history_dir)]
+    sys.path.insert(0, str(canonical_dir.resolve()))
     import scripts.verification_history as verifier
     verifier.ROOT = history_dir
     now = datetime.combine(as_of, time(23, 59), tzinfo=TZ)
@@ -87,6 +94,7 @@ def summarize_events(hourly, merge_gap):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--history-dir", default="history")
+    parser.add_argument("--canonical-dir", default="canonical")
     parser.add_argument("--as-of", default="2026-12-02")
     parser.add_argument("--window-days", type=int, default=60)
     parser.add_argument("--output", default="artifacts/stage22r-replay.json")
@@ -97,7 +105,7 @@ def main():
     catalog_hourly = load_hourly_rain(
         history_dir / "observations", as_of - timedelta(days=args.window_days - 1)
     )
-    verifier, verifier_hourly = canonical_actual(history_dir, as_of)
+    verifier, verifier_hourly = canonical_actual(history_dir, as_of, Path(args.canonical_dir))
     report = {
         "schema_version": 1,
         "stage": "22R",
