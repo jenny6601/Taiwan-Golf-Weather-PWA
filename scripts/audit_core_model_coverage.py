@@ -6,7 +6,9 @@ import argparse
 import json
 import statistics
 import sys
+from datetime import datetime
 from pathlib import Path
+from zoneinfo import ZoneInfo
 from typing import Any
 
 CORE_MODELS = (
@@ -46,7 +48,7 @@ def field_rows(rows: Any, field: str) -> int:
     )
 
 
-def audit_cache(cache_dir: Path) -> dict:
+def audit_cache(cache_dir: Path, as_of_date: str | None = None) -> dict:
     index_path = cache_dir / "index.json"
     index = json.loads(index_path.read_text(encoding="utf-8"))
     courses = index.get("courses")
@@ -74,6 +76,28 @@ def audit_cache(cache_dir: Path) -> dict:
         for entry in course_payloads.values()
         for date in (entry.get("dates") or {})
     })
+    generated_at = index.get("generated_at")
+    if not isinstance(generated_at, str):
+        raise ValueError("course-cache index is missing generated_at")
+    try:
+        generated_dt = datetime.fromisoformat(generated_at.replace("Z", "+00:00"))
+    except ValueError as exc:
+        raise ValueError("course-cache generated_at is invalid") from exc
+    if generated_dt.tzinfo is None:
+        raise ValueError("course-cache generated_at must include a timezone")
+    zone_name = index.get("timezone") or "Asia/Taipei"
+    try:
+        zone = ZoneInfo(zone_name)
+    except Exception as exc:
+        raise ValueError(f"invalid cache timezone: {zone_name}") from exc
+    effective_date = as_of_date or generated_dt.astimezone(zone).date().isoformat()
+    try:
+        cutoff = datetime.fromisoformat(effective_date).date()
+    except ValueError as exc:
+        raise ValueError("as_of_date must use YYYY-MM-DD") from exc
+    forecast_dates = [date for date in all_dates if datetime.fromisoformat(date).date() >= cutoff]
+    excluded_past_dates = len(all_dates) - len(forecast_dates)
+    all_dates = forecast_dates
     date_reports = []
     exceptions = []
     for date in all_dates:
@@ -137,7 +161,9 @@ def audit_cache(cache_dir: Path) -> dict:
     return {
         "schema_version": 1,
         "diagnostic": "six_core_model_course_date_coverage",
-        "generated_at": index.get("generated_at"),
+        "generated_at": generated_at,
+        "as_of_date": effective_date,
+        "historical_dates_excluded": excluded_past_dates,
         "course_count": len(course_payloads),
         "model_names": list(CORE_MODELS),
         "daytime_window": "06:00-18:00",
@@ -158,9 +184,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache_dir", type=Path, help="Directory containing index.json and courses/")
     parser.add_argument("--output", type=Path, help="Optional JSON report path")
+    parser.add_argument("--as-of-date", help="Override local forecast start date (YYYY-MM-DD)")
     args = parser.parse_args()
     try:
-        report = audit_cache(args.cache_dir)
+        report = audit_cache(args.cache_dir, as_of_date=args.as_of_date)
     except (OSError, json.JSONDecodeError, ValueError) as exc:
         print(f"Core model coverage audit failed: {exc}", file=sys.stderr)
         return 2
@@ -176,7 +203,7 @@ def main() -> int:
         )
         print(
             f"{item['date']} | courses={item['course_count']} | "
-            f">=5/6={item['courses_with_at_least_5_of_6']} | "
+            f">=5/6={item['courses_with_at_least_5_of_6_models']} | "
             f"<5/6={item['courses_below_5_of_6']} | {coverage}"
         )
     return 0
