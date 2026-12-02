@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from datetime import datetime
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import verification_history as vh
@@ -149,6 +150,17 @@ class ForecastVerificationGateTests(unittest.TestCase):
         entry["dates"]["2026-11-29"]["modelRows"].pop(vh.CORE_MODEL_SOURCES[0])
         with self.assertRaisesRegex(RuntimeError, "only 4/6"):
             audit.validate_core_course_coverage("Test Course", entry, "2026-11-29")
+
+    def test_forecast_vintage_rejects_fresh_cache_from_previous_local_date(self):
+        now = datetime(2026, 12, 2, 0, 30, tzinfo=vh.TZ)
+        previous_local_day_cache = {
+            "generated_at": "2026-12-01T14:00:00+00:00",
+            "courses": {},
+            "model_names": list(vh.CORE_MODEL_SOURCES),
+        }
+        with patch.object(vh, "get_json", return_value=previous_local_day_cache):
+            with self.assertRaisesRegex(RuntimeError, "different Taiwan local date"):
+                vh.archive_forecast_vintage(now)
 
     def test_all_sixteen_lead_days_are_archived(self):
         self.assertEqual(tuple(range(1, 17)), vh.LEADS)
