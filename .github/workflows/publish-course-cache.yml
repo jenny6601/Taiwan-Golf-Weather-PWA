@@ -48,6 +48,7 @@ jobs:
         env:
           CACHE_OUT: ${{ runner.temp }}/course-cache
         run: |
+          cp scripts/push_cache_snapshot.py "$RUNNER_TEMP/push_cache_snapshot.py"
           git config user.name "github-actions[bot]"
           cp scripts/push_cache_snapshot.py "$RUNNER_TEMP/push_cache_snapshot.py"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
