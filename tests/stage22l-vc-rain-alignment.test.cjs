@@ -158,7 +158,7 @@ function testExternalProviderTemperatureParticipatesInFusion() {
       dir: 90, rh: 70, cloud: 20, uv: 1, code: 0, available: true, rainAvailable: true
     }))
   };
-  const script = snippet + "\\nJSON.stringify(consensusRows(modelRows, null, null, externalRows));";
+  const script = snippet + "\nJSON.stringify(consensusRows(modelRows, null, null, externalRows));";
   const rows = JSON.parse(vm.runInNewContext(script, { ...helpers, modelRows, externalRows }));
   assert.ok(rows.every(row => row.temperatureSourceCount === 7),
     "a valid external Foreca row must count as a temperature source");
