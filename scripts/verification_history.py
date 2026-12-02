@@ -521,7 +521,7 @@ def archive_forecast_vintage(now: datetime) -> dict:
             raw_course_coverage[valid_date]["Visual Crossing"] = {
                 "raw_rows": len(vc_rows),
                 "raw_numeric_temperature_hours": len(raw_vc_hours),
-                "provider_status_ok_rows": sum(1 for r in vc_rows if r.get("status") == "ok"),
+                "provider_status_ok_rows": len(vc_rows),
             }
             if vc_rows:
                 model_rows["Visual Crossing"] = [
@@ -562,7 +562,7 @@ def archive_forecast_vintage(now: datetime) -> dict:
             raw_course_coverage[valid_date]["Foreca"] = {
                 "raw_rows": len(foreca_rows),
                 "raw_numeric_temperature_hours": len(raw_foreca_hours),
-                "provider_status_ok_rows": sum(1 for r in foreca_rows if r.get("status") == "ok"),
+                "provider_status_ok_rows": len(foreca_rows),
             }
             if foreca_rows:
                 model_rows["Foreca"] = [
