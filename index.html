@@ -2586,33 +2586,67 @@ function weightedRainValue(pairs,weights,key,minSources=3){
  if(total<=0)return null;
  return usable.reduce((z,x)=>z+Number(x.row[key])*Number(weights[x.name]),0)/total;
 }
+function dailyTemperatureOutlierSources(sourceRows,names,weatherTimes){
+ const flags=new Map();
+ const validCounts=new Map();
+ names.forEach(name=>{
+  const rows=(sourceRows[name]||[]).filter(row=>/^\\d{2}:\\d{2}$/.test(row.time||"")&&row.available!==false&&hasNumericValue(row.temp));
+  validCounts.set(name,rows.length);
+ });
+ weatherTimes.forEach(time=>{
+  const valid=names.map(name=>({name,row:(sourceRows[name]||[]).find(x=>x.time===time)}))
+   .filter(x=>x.row&&x.row.available!==false&&hasNumericValue(x.row.temp));
+  if(valid.length<4)return;
+  const center=median(valid.map(x=>x.row.temp));
+  const support=valid.filter(x=>Math.abs(Number(x.row.temp)-center)<=2.5).length;
+  const required=Math.max(4,Math.ceil(valid.length*0.625));
+  if(support<required)return;
+  valid.forEach(x=>{
+   if(Math.abs(Number(x.row.temp)-center)>=4){
+    const stat=flags.get(x.name)||{flagged:0};
+    stat.flagged++;flags.set(x.name,stat);
+   }
+  });
+ });
+ const excluded=new Set();
+ flags.forEach((stat,name)=>{
+  const valid=validCounts.get(name)||0;
+  if(stat.flagged>=3&&valid>0&&stat.flagged/valid>=0.25)excluded.add(name);
+ });
+ return excluded;
+}
 function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,externalRainRows={},variableWeights={}){
  // Keep Visual Crossing rainfall-period time separate from its following-hour weather time.
- // Other providers use the same timestamp for both rainfall and weather.
+ // Other providers use the same timestamp for both.
  const sourceRows={...modelRows,...externalRainRows};
  const names=Object.keys(sourceRows);
  const rainTimeOf=row=>Object.prototype.hasOwnProperty.call(row,"rainTime")?row.rainTime:row.time;
- const times=[...new Set(names.flatMap(name=>(sourceRows[name]||[]).flatMap(row=>[row.time,rainTimeOf(row)])))].filter(time=>/^\d{2}:\d{2}$/.test(time)).sort();
+ const times=[...new Set(names.flatMap(name=>(sourceRows[name]||[]).flatMap(row=>[row.time,rainTimeOf(row)])))].filter(time=>/^\\d{2}:\\d{2}$/.test(time)).sort();
+ const weatherTimes=[...new Set(names.flatMap(name=>(sourceRows[name]||[]).map(row=>row.time)))].filter(time=>/^\\d{2}:\\d{2}$/.test(time)).sort();
+ const temperatureExcludedSources=dailyTemperatureOutlierSources(sourceRows,names,weatherTimes);
  return times.map(time=>{
   const pairs=names.map(name=>({name,row:(sourceRows[name]||[]).find(x=>x.time===time)}))
    .filter(x=>x.row&&x.row.available!==false);
   const rainPairs=names.map(name=>({name,row:(sourceRows[name]||[]).find(x=>rainTimeOf(x)===time)}))
    .filter(x=>x.row&&(x.row.rainAvailable!==undefined?x.row.rainAvailable:x.row.available!==false));
   const rs=pairs.map(x=>x.row),rainRows=rainPairs.map(x=>x.row);
+  const temperaturePairs=pairs.filter(x=>!temperatureExcludedSources.has(x.name)&&hasNumericValue(x.row.temp));
   const get=key=>median(rs.map(x=>x[key])),getRain=key=>median(rainRows.map(x=>x[key]));
   const codes=rs.map(x=>x.code).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v)));
   let code=null;
   if(codes.length){const counts={};codes.forEach(v=>counts[v]=(counts[v]||0)+1);code=Number(Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]);}
   const amounts=rainRows.map(x=>x.mm).filter(v=>hasNumericValue(v)).map(Number);
+  const rainProbabilitySourceCount=rainRows.filter(x=>hasNumericValue(x.rain)).length;
+  const rainAmountSourceCount=rainRows.filter(x=>hasNumericValue(x.mm)).length;
   const weightedAmount=weightedRainValue(rainPairs,amountWeights,"mm");
   const weightedProbability=weightedRainValue(rainPairs,probabilityWeights,"rain");
-  const weightedTemp=weightedRainValue(pairs,variableWeights.temperature_c,"temp");
+  const weightedTemp=weightedRainValue(temperaturePairs,variableWeights.temperature_c,"temp");
   const weightedWind=weightedRainValue(pairs,variableWeights.wind_speed_kmh,"wind");
   const weightedGust=weightedRainValue(pairs,variableWeights.wind_gust_kmh,"gust");
   const weightedHumidity=weightedRainValue(pairs,variableWeights.relative_humidity_pct,"rh");
   return {
    time,available:rs.length>0||rainRows.length>0,
-   temp:weightedTemp===null?get("temp"):weightedTemp,
+   temp:weightedTemp===null?median(temperaturePairs.map(x=>x.row.temp)):weightedTemp,
    feel:get("feel"),
    rain:weightedProbability===null?getRain("rain"):weightedProbability,
    mm:weightedAmount===null?getRain("mm"):weightedAmount,
@@ -2622,7 +2656,9 @@ function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,exte
    dir:circularMean(rs.map(x=>x.dir)),
    rh:weightedHumidity===null?get("rh"):weightedHumidity,
    cloud:get("cloud"),uv:get("uv"),modelCount:rs.length,sourceCount:rs.length,rainSourceCount:rainRows.length,
-   spreads:{rain:null,mmMin:amounts.length?Math.min(...amounts):undefined,mmMax:amounts.length?Math.max(...amounts):undefined,temp:spread(rs.map(x=>x.temp)),gust:spread(rs.map(x=>x.gust))}
+   rainProbabilitySourceCount,rainAmountSourceCount,temperatureSourceCount:temperaturePairs.length,
+   temperatureExcludedSources:[...temperatureExcludedSources],
+   spreads:{rain:null,mmMin:amounts.length?Math.min(...amounts):undefined,mmMax:amounts.length?Math.max(...amounts):undefined,temp:spread(temperaturePairs.map(x=>x.row.temp)),gust:spread(rs.map(x=>x.gust))}
   };
  });
 }
@@ -3190,7 +3226,30 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
  let base=consensusRows(active.modelRows,amountWeights,probabilityWeights,externalRainRows,variableWeights);
  if(probabilityWeights&&!base.some(x=>x.probabilityWeightingApplied))weightingLabel+="（本次機率採系集資料，尚未套用來源機率權重）";
  if(!base.length)throw Error("所選日期沒有06:00–18:00逐時資料。");
- let rainProbInfo;const allHoursProbabilityCalibrated=base.length>0&&base.every(x=>x.probabilityWeightingApplied);if(allHoursProbabilityCalibrated){rainProbInfo={source:'歷史Brier校準融合',detail:'所有有效時段均已套用達標的歷史降雨機率權重。'};}else{const sourceRainFallback=base.map(x=>x.rain);try{rainProbInfo=await getRainProbability(p.lat,p.lon,date);base=base.map((x,i)=>{if(x.probabilityWeightingApplied)return x;const ensemble=rainProbInfo.rows?.[x.time];return {...x,rain:ensemble?.prob??sourceRainFallback[i]??null,rainMembers:ensemble?.members??null};});}catch(e){rainProbInfo={source:sourceRainFallback.some(v=>v!==null&&v!==undefined)?'來源機率備援':'不可用',detail:'系集降雨機率服務未回傳資料，保留可用來源機率：'+e.message};base=base.map((x,i)=>x.probabilityWeightingApplied?x:{...x,rain:sourceRainFallback[i]??null});}}
+ let rainProbInfo;
+ const allHoursProbabilityCalibrated=base.length>0&&base.every(x=>x.probabilityWeightingApplied);
+ if(allHoursProbabilityCalibrated){
+  rainProbInfo={source:'歷史Brier校準融合',detail:'所有有效時段均已套用達標的歷史降雨機率權重。'};
+ }else{
+  const sourceRainFallback=base.map(x=>x.rain);
+  const needsEnsembleFallback=base.some(x=>!x.probabilityWeightingApplied&&(x.rainProbabilitySourceCount||0)<3);
+  if(!needsEnsembleFallback){
+   rainProbInfo={source:'八來源逐時降雨機率中位數',detail:'有效來源數達三個以上的時段，優先保留八來源逐時降雨機率融合。'};
+  }else{
+   try{
+    rainProbInfo=await getRainProbability(p.lat,p.lon,date);
+    base=base.map((x,i)=>{
+     if(x.probabilityWeightingApplied||(x.rainProbabilitySourceCount||0)>=3)return x;
+     const ensemble=rainProbInfo.rows?.[x.time];
+     return {...x,rain:ensemble?.prob??sourceRainFallback[i]??null,rainMembers:ensemble?.members??null,rainProbabilityFallback:true};
+    });
+    rainProbInfo={...rainProbInfo,detail:'八來源有效降雨機率不足三個的時段，才使用系集機率補位；不覆蓋已有三個以上來源的融合結果。'};
+   }catch(e){
+    rainProbInfo={source:sourceRainFallback.some(v=>v!==null&&v!==undefined)?'八來源機率備援':'不可用',detail:'系集降雨機率服務未回傳資料，保留八來源可用機率：'+e.message};
+    base=base.map((x,i)=>x.probabilityWeightingApplied||(x.rainProbabilitySourceCount||0)>=3?x:{...x,rain:sourceRainFallback[i]??null});
+   }
+  }
+ }
  active.rows=base;
  renderPlayabilityAnalysis(base,p.name,date);
  const valid=base.filter(x=>x.available),avg=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?a.reduce((z,v)=>z+v,0)/a.length:null;},mx=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?Math.max(...a):null;};
