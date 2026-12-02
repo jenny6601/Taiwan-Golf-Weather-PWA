@@ -50,6 +50,7 @@ class VerificationReadinessTests(unittest.TestCase):
             root = Path(tmp)
             self.write_gzip_jsonl(root / "observations" / "2026-12-01.jsonl.gz", [{
                 "snapshot_at": "2026-12-01T10:00:00+00:00",
+                "snapshot_schema_version": 2,
                 "courses": {
                     "1": {
                         "weather_station_code": "A001", "temperature_c": 22,
@@ -64,6 +65,35 @@ class VerificationReadinessTests(unittest.TestCase):
             self.assertEqual(result["observation_snapshot_count"], 1)
             self.assertEqual(result["observation_days"][0]["minimum_quality_weather_courses"], 1)
             self.assertEqual(result["observation_days"][0]["minimum_quality_rainfall_courses"], 1)
+
+    def test_legacy_observation_snapshots_are_not_counted_as_weather_validation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_gzip_jsonl(root / "observations" / "2026-12-01.jsonl.gz", [
+                {"snapshot_at": "2026-12-01T09:00:00+00:00", "snapshot_schema_version": 1, "courses": {"1": {"temperature_c": 22}}},
+                {"snapshot_at": "2026-12-01T10:00:00+00:00", "snapshot_schema_version": 2, "courses": {"1": {
+                    "weather_station_code": "A001", "temperature_c": 22,
+                    "weather_station_quality_status": "passed", "weather_station_distance_km": 4,
+                    "station_code": "A001", "precipitation_1h_mm": 0,
+                    "quality_status": "passed", "distance_km": 4,
+                }}},
+            ])
+            result = audit(root)
+            day = result["observation_days"][0]
+            self.assertEqual(day["snapshot_count"], 2)
+            self.assertEqual(day["schema_v2_snapshot_count"], 1)
+            self.assertEqual(day["minimum_quality_weather_courses"], 1)
+
+    def test_latest_report_contributes_actual_hour_coverage(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.write_json(root / "verification" / "reports" / "2026-12-01.json", {
+                "actual_course_hours": 1140, "actual_weather_course_hours": 399,
+            })
+            result = audit(root)
+            self.assertEqual(result["actual_course_hours"], 1140)
+            self.assertEqual(result["actual_weather_course_hours"], 399)
+            self.assertEqual(result["latest_verification_report_date"], "2026-12-01")
 
     def test_only_ranks_sources_when_sample_and_vintage_gates_pass(self):
         with tempfile.TemporaryDirectory() as tmp:
