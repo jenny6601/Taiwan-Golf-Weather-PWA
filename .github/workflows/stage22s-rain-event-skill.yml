@@ -29,7 +29,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Unit tests
-        run: python -m unittest tests.test_stage22s_rain_event_skill -v
+        run: python -m unittest discover -s tests -p 'test_stage22s_rain_event_skill.py' -v
       - name: Evaluate sources
         env:
           REPLAY_DATE: ${{ inputs.as_of || '2026-12-02' }}
