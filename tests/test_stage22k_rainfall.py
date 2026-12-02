@@ -29,6 +29,22 @@ class Stage22KRainfallTests(unittest.TestCase):
   self.assertEqual(result["coverage"]["hourly_source_coverage"]["after"][0]["source_count"],8)
   self.assertEqual(result["versions"]["after"]["amount_event"]["hits"],1)
   self.assertNotIn("warning",result)
+ def test_unmatched_rows_are_excluded_from_scoring(self):
+  rows=[]
+  for version in ("before","after"):
+   base={"course":"Jiaoxi","date":"2026-12-01","issue_date":"2026-11-30","lead_days":"1","hour":"07:00","version":version,"observed_mm":.7}
+   rows.append({**base,"source":"AVAILABLE_SOURCE_MEDIAN_CONTROL","probability":80,"amount_mm":.8})
+   rows.append({**base,"source":"Visual Crossing","probability":80,"amount_mm":.8})
+  extra={"course":"Jiaoxi","date":"2026-12-01","issue_date":"2026-11-30","lead_days":"1","hour":"08:00","version":"after","observed_mm":0,"source":"Visual Crossing","probability":0,"amount_mm":0}
+  rows.append(extra)
+  with tempfile.TemporaryDirectory() as d:
+   path=Path(d)/"paired.csv";fields=["course","date","issue_date","lead_days","hour","version","source","probability","amount_mm","observed_mm"]
+   with path.open("w",newline="",encoding="utf-8") as f:
+    w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(rows)
+   result=compare(path,50)
+  self.assertEqual(result["pair_audit"]["by_source"]["Visual Crossing"]["matched_keys"],1)
+  self.assertEqual(result["pair_audit"]["by_source"]["Visual Crossing"]["after_only"],1)
+  self.assertEqual(result["source_scores"]["after"]["Visual Crossing"]["n"],1)
  def test_empty_or_unpaired_archive_fails_closed(self):
   fields=["course","date","issue_date","lead_days","hour","version","source","probability","amount_mm","observed_mm"]
   with tempfile.TemporaryDirectory() as d:
