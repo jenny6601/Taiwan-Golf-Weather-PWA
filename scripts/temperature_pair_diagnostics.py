@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""Read-only per-pair temperature diagnostics with CWA station attribution.
+
+Reads the immutable forecast/observation archives on verification-history and
+writes a standalone JSON report. It does not change forecast fusion or weights.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import sys
+from collections import defaultdict
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from statistics import median
+from zoneinfo import ZoneInfo
+
+TZ = ZoneInfo("Asia/Taipei")
+MIN_STATION_DISTANCE_KM = 15.0
+MAX_OBSERVATION_AGE_MIN = 90.0
+SOURCES = (
+    "ECMWF IFS", "NOAA GFS", "DWD ICON", "JMA GSM",
+    "Canada GEM", "ECMWF AIFS", "Visual Crossing", "Foreca",
+)
+
+
+def parse_dt(value):
+    if not value:
+        return None
+    try:
+        dt = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=TZ)
+        return dt
+    except (TypeError, ValueError):
+        return None
+
+
+def name_key(value):
+    return "".join(str(value).split()).casefold()
+
+
+def load_actual_weather(observations_dir: Path, cutoff: date):
+    """Mirror the production CWA quality/distance/hour selection, retaining station names."""
+    candidates = defaultdict(dict)
+    for path in sorted(observations_dir.glob("*.jsonl.gz")):
+        try:
+            import gzip
+            with gzip.open(path, "rt", encoding="utf-8") as stream:
+                snapshots = [json.loads(line) for line in stream if line.strip()]
+        except (OSError, json.JSONDecodeError):
+            continue
+        for snapshot in snapshots:
+            if int(snapshot.get("snapshot_schema_version", 1)) < 2:
+                continue
+            for course_id, item in (snapshot.get("courses") or {}).items():
+                stamp = parse_dt(item.get("weather_station_observed_at"))
+                station = item.get("weather_station_code")
+                distance = item.get("weather_station_distance_km")
+                age = item.get("weather_station_observation_age_minutes")
+                if not station or not stamp or item.get("weather_station_quality_status") != "passed":
+                    continue
+                if distance is None or float(distance) > MIN_STATION_DISTANCE_KM:
+                    continue
+                if age is not None and float(age) > MAX_OBSERVATION_AGE_MIN:
+                    continue
+                local = stamp.astimezone(TZ)
+                if local.date() < cutoff:
+                    continue
+                course = name_key(item.get("course_name") or course_id)
+                key = (course, local.date().isoformat(), local.hour)
+                row = {
+                    "station_code": str(station),
+                    "station_name": item.get("weather_station_name"),
+                    "distance_km": float(distance),
+                    "observed_at": stamp.isoformat(),
+                    "observation_age_minutes": float(age) if age is not None else None,
+                    "temperature_c": item.get("temperature_c"),
+                }
+                candidates[key][f"{station}|{stamp.isoformat()}"] = row
+
+    actual = {}
+    for key, rows in candidates.items():
+        actual[key] = min(
+            rows.values(),
+            key=lambda row: (row["distance_km"], -parse_dt(row["observed_at"]).timestamp()),
+        )
+    return actual
+
+
+def summarize(rows):
+    errors = [r["forecast_temperature_c"] - r["observed_temperature_c"] for r in rows]
+    stations = defaultdict(int)
+    for row in rows:
+        label = f'{row.get("station_code")} {row.get("station_name") or ""}'.strip()
+        stations[label] += 1
+    distances = [r["station_distance_km"] for r in rows if r.get("station_distance_km") is not None]
+    return {
+        "sample_count": len(rows),
+        "distinct_vintages": len({r["forecast_issue_date"] for r in rows}),
+        "MAE_C": round(sum(abs(x) for x in errors) / len(errors), 3),
+        "RMSE_C": round(math.sqrt(sum(x*x for x in errors) / len(errors)), 3),
+        "Bias_C_forecast_minus_observed": round(sum(errors) / len(errors), 3),
+        "median_station_distance_km": round(median(distances), 2) if distances else None,
+        "max_station_distance_km": round(max(distances), 2) if distances else None,
+        "station_distribution": dict(sorted(stations.items(), key=lambda x: -x[1])),
+    }
+
+
+def build_report(history_dir: Path, target_courses=None, today=None):
+    today = today or datetime.now(TZ).date()
+    cutoff = today - timedelta(days=60)
+    actual = load_actual_weather(history_dir / "observations", cutoff)
+    pair_rows = []
+    forecast_dir = history_dir / "forecasts"
+    for path in sorted(forecast_dir.glob("*.json.gz")):
+        try:
+            import gzip
+            with gzip.open(path, "rt", encoding="utf-8") as stream:
+                archive = json.load(stream)
+        except (OSError, json.JSONDecodeError):
+            continue
+        issue_date = archive.get("issue_date") or path.name.split(".")[0]
+        if date.fromisoformat(issue_date) < cutoff:
+            continue
+        for course_name, course in (archive.get("courses") or {}).items():
+            if target_courses and course_name not in target_courses:
+                continue
+            course_id = course.get("course_id")
+            course_key = name_key(course_name)
+            for valid_date, day in (course.get("valid_dates") or {}).items():
+                if valid_date >= today.isoformat():
+                    continue
+                lead = str(day.get("lead_days"))
+                for source, hours in (day.get("sources") or {}).items():
+                    if source not in SOURCES:
+                        continue
+                    for row in hours:
+                        weather_time = str(row.get("weather_time") or row.get("time") or "")
+                        try:
+                            hour = int(weather_time[:2])
+                        except (TypeError, ValueError):
+                            continue
+                        if not 6 <= hour <= 18:
+                            continue
+                        obs = actual.get((course_key, valid_date, hour))
+                        forecast_temp = row.get("temp_c")
+                        observed_temp = obs.get("temperature_c") if obs else None
+                        if not obs or not isinstance(forecast_temp, (int, float)) or not isinstance(observed_temp, (int, float)):
+                            continue
+                        model_generated = archive.get("model_generated_at") or {}
+                        source_vintage = model_generated.get(source)
+                        if source == "Visual Crossing":
+                            source_vintage = archive.get("visual_crossing_generated_at")
+                        elif source == "Foreca":
+                            source_vintage = archive.get("foreca_generated_at")
+                        pair_rows.append({
+                            "course_id": course_id,
+                            "course_name": course_name,
+                            "forecast_source": source,
+                            "lead_day": int(lead),
+                            "valid_datetime_local": f"{valid_date}T{hour:02d}:00:00+08:00",
+                            "forecast_issue_date": issue_date,
+                            "forecast_issued_at": archive.get("issued_at"),
+                            "source_vintage_at": source_vintage,
+                            "forecast_temperature_c": float(forecast_temp),
+                            "observed_temperature_c": float(observed_temp),
+                            "error_c_forecast_minus_observed": round(float(forecast_temp) - float(observed_temp), 3),
+                            "station_code": obs["station_code"],
+                            "station_name": obs["station_name"],
+                            "station_distance_km": obs["distance_km"],
+                            "station_observed_at": obs["observed_at"],
+                            "station_observation_age_minutes": obs["observation_age_minutes"],
+                            "course_elevation_m": None,
+                            "station_elevation_m": None,
+                        })
+
+    grouped = defaultdict(list)
+    for row in pair_rows:
+        grouped[(row["course_name"], row["lead_day"], row["forecast_source"])].append(row)
+    summaries = []
+    for (course, lead, source), rows in sorted(grouped.items()):
+        summaries.append({
+            "course_name": course,
+            "lead_day": lead,
+            "forecast_source": source,
+            **summarize(rows),
+        })
+    return {
+        "schema_version": 1,
+        "generated_at": datetime.now(TZ).isoformat(),
+        "scope": "read-only hourly temperature pair diagnostics",
+        "forecast_hours": "06:00-18:00 Asia/Taipei",
+        "station_quality_rule": "quality_status=passed; station distance <=15 km; observation age <=90 min",
+        "pair_count": len(pair_rows),
+        "courses_covered": len({r["course_name"] for r in pair_rows}),
+        "sources_covered": sorted({r["forecast_source"] for r in pair_rows}),
+        "limitations": [
+            "Course and station elevation are not present in the archived forecast/observation schemas and are left null.",
+            "Visual Crossing and Foreca source-specific vintage timestamps are null when not recorded in the archive.",
+            "Rows are paired by course, local valid date and hour using the nearest qualifying CWA weather station, matching the production verifier's selection rule.",
+        ],
+        "summary": summaries,
+        "pairs": pair_rows,
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--history-dir", type=Path, default=Path("history"))
+    parser.add_argument("--output", type=Path, default=Path("temperature-pair-diagnostics.json"))
+    parser.add_argument("--courses", nargs="*", default=None)
+    args = parser.parse_args()
+    report = build_report(args.history_dir, set(args.courses) if args.courses else None)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps({
+        "pair_count": report["pair_count"],
+        "courses_covered": report["courses_covered"],
+        "sources_covered": report["sources_covered"],
+        "output": str(args.output),
+    }, ensure_ascii=False))
+    if not report["pair_count"]:
+        raise SystemExit("No eligible temperature pairs found; refusing empty success.")
+
+
+if __name__ == "__main__":
+    main()
