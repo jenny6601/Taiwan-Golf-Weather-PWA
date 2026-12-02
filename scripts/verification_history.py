@@ -1410,6 +1410,29 @@ def main():
                 result["verification"] = {"status": "error", "error": str(exc)}
                 print(f"Verification warning: {exc}")
 
+    # Keep the focused temperature report synchronized even when today's
+    # full verification metrics were already computed by an earlier run.
+    metrics_path = ROOT / "verification" / "metrics" / "latest.json"
+    weights_path = ROOT / "verification" / "weights.json"
+    if metrics_path.exists() and weights_path.exists():
+        try:
+            metrics_doc = json.loads(metrics_path.read_text(encoding="utf-8"))
+            weights_doc = json.loads(weights_path.read_text(encoding="utf-8"))
+            temperature_report = build_temperature_verification_report(metrics_doc, weights_doc)
+            temperature_dir = ROOT / "verification" / "temperature"
+            temperature_dir.mkdir(parents=True, exist_ok=True)
+            (temperature_dir / "latest.json").write_text(
+                json.dumps(temperature_report, ensure_ascii=False, indent=2), encoding="utf-8"
+            )
+            result["temperature_verification_report"] = {
+                "status": temperature_report["status"],
+                "generated_at": temperature_report["generated_at"],
+                "path": "verification/temperature/latest.json",
+            }
+        except Exception as exc:
+            result["temperature_verification_report"] = {"status": "error", "error": str(exc)}
+            print(f"Temperature verification report warning: {exc}")
+
     cutoff = now.date() - timedelta(days=RETENTION_DAYS)
     prune_old_files(ROOT / "observations", cutoff)
     prune_old_files(ROOT / "forecasts", cutoff)
