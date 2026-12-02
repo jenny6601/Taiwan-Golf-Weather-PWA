@@ -2683,7 +2683,7 @@ async function loadV2ProviderRows(provider,courseName,date){
  const generatedAt=loaded.index?.generated_at,generatedMs=Date.parse(generatedAt||"");
  if(!Number.isFinite(generatedMs))throw Error(provider+" 快取缺少有效更新時間");
  const ageHours=(Date.now()-generatedMs)/3600000;
- if(ageHours < -0.083 || ageHours > 36)throw Error(provider+" 快取已過期或更新時間異常（"+ageHours.toFixed(1)+" 小時）");
+ if(ageHours < -0.083 || ageHours > 12)throw Error(provider+" 快取已超過12小時或更新時間異常（"+ageHours.toFixed(1)+" 小時）");
  const hours=loaded.course?.[date]?.providers?.[provider]?.hourly||[];
  const toCode=x=>{
   const t=String(x||"").toLowerCase();
@@ -2719,6 +2719,8 @@ async function loadV2ProviderRows(provider,courseName,date){
 async function loadVisualCrossingRainRows(courseName,date){
  const base="https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather-PWA/visual-crossing-cache/";
  const index=await fetchJsonBounded(base+"index.json?ts="+Date.now(),6000,"no-store");
+ const generatedMs=Date.parse(index.generated_at||""),ageHours=(Date.now()-generatedMs)/3600000;
+ if(!Number.isFinite(generatedMs)||ageHours < -0.083||ageHours > 12)throw Error("Visual Crossing 快取已超過12小時或更新時間異常");
  const rel=index.courses?.[courseName];
  if(!rel)return [];
  const cache=await fetchJsonBounded(base+rel+"?v="+encodeURIComponent(index.generated_at||"latest"),6000,"no-cache");
