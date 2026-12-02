@@ -24,6 +24,18 @@ SOURCES = (
     "Canada GEM", "ECMWF AIFS", "Visual Crossing", "Foreca",
 )
 
+# Publicly documented elevations. Unknown values remain null.
+COURSE_METADATA = {
+    "北投國華": {"elevation_m": 270, "elevation_source": "https://tickets.golface.com.tw/home/courseInfo/fpAC3cywRa"},
+    "礁溪": {"elevation_m": 270, "elevation_source": "https://www.tad.gov.tw/m1.aspx?gid=60&sNo=0030361"},
+    "翡翠": {"elevation_m": None, "elevation_source": None},
+}
+STATION_METADATA = {
+    "C0AC40": {"elevation_m": 1079, "name": "大屯山", "elevation_source": "https://opendata.cwa.gov.tw/dataset/climate/C-B0074-002"},
+    "C0UB00": {"elevation_m": 379, "name": "淡江大學蘭陽校園", "elevation_source": "CWA station inventory"},
+    "C0B040": {"elevation_m": 15, "name": "大武崙", "elevation_source": "https://opendata.cwa.gov.tw/dataset/climate/C-B0074-002"},
+}
+
 
 def parse_dt(value):
     if not value:
@@ -155,6 +167,10 @@ def build_report(history_dir: Path, target_courses=None, today=None):
                             source_vintage = archive.get("visual_crossing_generated_at")
                         elif source == "Foreca":
                             source_vintage = archive.get("foreca_generated_at")
+                        course_meta = COURSE_METADATA.get(course_name, {})
+                        station_meta = STATION_METADATA.get(obs["station_code"], {})
+                        course_elevation = course_meta.get("elevation_m")
+                        station_elevation = station_meta.get("elevation_m")
                         pair_rows.append({
                             "course_id": course_id,
                             "course_name": course_name,
@@ -172,8 +188,15 @@ def build_report(history_dir: Path, target_courses=None, today=None):
                             "station_distance_km": obs["distance_km"],
                             "station_observed_at": obs["observed_at"],
                             "station_observation_age_minutes": obs["observation_age_minutes"],
-                            "course_elevation_m": None,
-                            "station_elevation_m": None,
+                            "course_elevation_m": course_elevation,
+                            "course_elevation_source": course_meta.get("elevation_source"),
+                            "station_elevation_m": station_elevation,
+                            "station_elevation_source": station_meta.get("elevation_source"),
+                            "station_minus_course_elevation_m": (
+                                station_elevation - course_elevation
+                                if isinstance(station_elevation, (int, float))
+                                and isinstance(course_elevation, (int, float)) else None
+                            ),
                         })
 
     grouped = defaultdict(list)
@@ -197,10 +220,15 @@ def build_report(history_dir: Path, target_courses=None, today=None):
         "courses_covered": len({r["course_name"] for r in pair_rows}),
         "sources_covered": sorted({r["forecast_source"] for r in pair_rows}),
         "limitations": [
-            "Course and station elevation are not present in the archived forecast/observation schemas and are left null.",
+            "Course elevations are populated only where a public course source was found; unknown values remain null.",
             "Visual Crossing and Foreca source-specific vintage timestamps are null when not recorded in the archive.",
             "Rows are paired by course, local valid date and hour using the nearest qualifying CWA weather station, matching the production verifier's selection rule.",
+            "The archived snapshots currently provide only a 10:00 local temperature pair for each course/date in this selected sample; this is not a full 06:00-18:00 hourly verification series.",
         ],
+        "observed_pair_hours_by_course": {
+            course: sorted({r["valid_datetime_local"][11:16] for r in pair_rows if r["course_name"] == course})
+            for course in sorted({r["course_name"] for r in pair_rows})
+        },
         "summary": summaries,
         "pairs": pair_rows,
     }
