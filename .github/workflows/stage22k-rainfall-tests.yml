@@ -1,0 +1,23 @@
+name: Stage 22K isolated rainfall tests
+on:
+  push:
+    branches:
+      - test/stage22k-rainfall-isolation-20261202
+  pull_request:
+    branches:
+      - preview/stage14-18-rain-probability-20261202
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rainfall-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run isolated rainfall regression tests
+        run: python -m unittest discover -s tests -p 'test_stage22k_rainfall.py' -v
+      - name: Compile comparison tool
+        run: python -m py_compile scripts/stage22k_rainfall_compare.py
