@@ -91,6 +91,18 @@ jobs:
             --history-dir "$RUNNER_TEMP/verification-history" \
             --courses 北投國華 礁溪 翡翠 \
             --output "$RUNNER_TEMP/temperature-pair-diagnostics.json"
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, os
+          from pathlib import Path
+          p=json.loads(Path(os.environ['RUNNER_TEMP']+'/temperature-pair-diagnostics.json').read_text(encoding='utf-8'))
+          print('## Stage 5 temperature pair diagnostics')
+          print(f"- Eligible hourly pairs: {p['pair_count']}")
+          print(f"- Courses covered: {p['courses_covered']}")
+          print(f"- Sources covered: {', '.join(p['sources_covered'])}")
+          print('- Course/source/lead summaries:')
+          for row in p['summary']:
+              print(f"  - {row['course_name']} D{row['lead_day']} / {row['forecast_source']}: n={row['sample_count']}, MAE={row['MAE_C']}°C, Bias={row['Bias_C_forecast_minus_observed']}°C, station distance median={row['median_station_distance_km']} km")
+          PY
       - name: Upload Stage 5 temperature diagnostics
         uses: actions/upload-artifact@v4
         with:
