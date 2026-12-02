@@ -1,0 +1,25 @@
+name: Stage 1 model freshness diagnostic tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - improve/stage1-model-freshness
+    paths:
+      - 'scripts/audit_model_freshness.py'
+      - 'tests/test_model_freshness.py'
+      - '.github/workflows/stage1-model-freshness-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run model freshness unit tests
+        run: python -m unittest discover -s tests -p 'test_model_freshness.py' -v
