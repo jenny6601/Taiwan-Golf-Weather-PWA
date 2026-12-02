@@ -3272,7 +3272,7 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
    return name+"："+(p?.available?"已載入":"未載入")+"；有效逐時="+(p?.count??0)+"；更新="+(p?.generatedAt||"—")+"；原因="+(p?.error||"—");
   });
   const box=$("apiDiagnosticsText");
-  if(box)box.textContent+="\\n\\n溫度融合逐時稽核（09:00–15:00）\\n"+providerAudit.join("\\n")+"\\n"+audit.join("\\n");
+  if(box)box.textContent+="\n\n溫度融合逐時稽核（09:00–15:00）\n"+providerAudit.join("\n")+"\n"+audit.join("\n");
  }catch(auditError){console.warn("temperature source audit unavailable",auditError);}
  renderPlayabilityAnalysis(base,p.name,date);
  const valid=base.filter(x=>x.available),avg=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?a.reduce((z,v)=>z+v,0)/a.length:null;},mx=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?Math.max(...a):null;};
