@@ -240,6 +240,11 @@ def build_report(history_dir: Path, today=None, days=60, target_courses=None):
         if isinstance(obs.get("temperature_c"), (int, float)) and 6 <= hour <= 18:
             observation_hours_by_course_date[(course_key, valid_date)].add(hour)
     forecast_dir = history_dir / "forecasts"
+    archive_coverage = defaultdict(lambda: {
+        "vintages": set(), "course_dates": set(), "numeric_temperature_hours": 0,
+        "course_dates_with_temperature": set(), "expected_course_dates": set(),
+    })
+    archive_vintage_dates = set()
     if forecast_dir.exists():
         for path in sorted(forecast_dir.glob("*.json.gz")):
             try:
@@ -249,6 +254,28 @@ def build_report(history_dir: Path, today=None, days=60, target_courses=None):
                 continue
             if issue_date < cutoff:
                 continue
+            archive_vintage_dates.add(issue_date.isoformat())
+            for course_name, course in (archive.get("courses") or {}).items():
+                for valid_date, day in (course.get("valid_dates") or {}).items():
+                    lead = int(day.get("lead_days") or 0)
+                    if valid_date >= today.isoformat():
+                        continue
+                    for source in SOURCES:
+                        coverage = archive_coverage[(source, lead)]
+                        coverage["vintages"].add(issue_date.isoformat())
+                        course_date_key = (issue_date.isoformat(), course_name, valid_date)
+                        coverage["expected_course_dates"].add(course_date_key)
+                        rows = (day.get("sources") or {}).get(source, [])
+                        numeric_hours = {
+                            forecast_hour(row, source)
+                            for row in rows
+                            if isinstance(row.get("temp_c"), (int, float))
+                        }
+                        numeric_hours.discard(None)
+                        coverage["numeric_temperature_hours"] += len(numeric_hours)
+                        if numeric_hours:
+                            coverage["course_dates_with_temperature"].add(course_date_key)
+                        coverage["course_dates"].add(course_date_key)
             for course_name, course in (archive.get("courses") or {}).items():
                 if target_courses and course_name not in target_courses:
                     continue
@@ -325,8 +352,23 @@ def build_report(history_dir: Path, today=None, days=60, target_courses=None):
         s["forecast_hours"] += row["forecast_hour_count"]
         s["matched_hours"] += row["observation_matched_hour_count"]
         s["gate_met"] += int(row["daily_extrema_gate_met"])
+    forecast_coverage_rows = []
+    for (source, lead), coverage in sorted(archive_coverage.items()):
+        expected = len(coverage["expected_course_dates"])
+        observed = len(coverage["course_dates_with_temperature"])
+        forecast_coverage_rows.append({
+            "source": source,
+            "lead_day": lead,
+            "vintage_count": len(coverage["vintages"]),
+            "expected_course_dates": expected,
+            "course_dates_with_numeric_temperature": observed,
+            "course_date_coverage_pct": round(100 * observed / expected, 1) if expected else None,
+            "numeric_temperature_hours": coverage["numeric_temperature_hours"],
+            "expected_hours_at_13_per_course_date": expected * 13,
+            "hour_coverage_pct": round(100 * coverage["numeric_temperature_hours"] / (expected * 13), 1) if expected else None,
+        })
     return {
-        "schema_version": 1,
+        "schema_version": 2,
         "generated_at": datetime.now(TZ).isoformat(),
         "scope": "read-only daily temperature coverage audit",
         "history_window_days": days,
@@ -334,6 +376,9 @@ def build_report(history_dir: Path, today=None, days=60, target_courses=None):
         "daily_extrema_minimum_matched_hours": MIN_DAILY_HOURS,
         "observation_quality_rule": "quality_status=passed; station distance <=15 km; observation age <=90 min",
         "observation_archive_diagnostics": audit_observation_archives(history_dir / "observations", cutoff),
+        "forecast_archive_vintage_count": len(archive_vintage_dates),
+        "forecast_archive_vintage_dates": sorted(archive_vintage_dates),
+        "forecast_archive_coverage_by_source_lead": forecast_coverage_rows,
         "forecast_record_count": len(rows_out),
         "records_meeting_daily_extrema_gate": sum(r["daily_extrema_gate_met"] for r in rows_out),
         "records_below_daily_extrema_gate": sum(not r["daily_extrema_gate_met"] for r in rows_out),
