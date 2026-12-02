@@ -109,7 +109,8 @@ def compare(path,threshold):
  for t in (30.0,50.0,70.0):
   report["threshold_sensitivity"][str(t)]={v:scores([r for r in paired if r["version"]==v],t,"AVAILABLE_SOURCE_MEDIAN_CONTROL") for v in versions}
  vc_versions={v for v in versions if any(r["version"]==v and r["source"].casefold()=="visual crossing" for r in rows)}
- if vc_versions!={"before","after"}:report["warning"]="Visual Crossing rows are not available in both paired versions; no VC alignment conclusion is valid."
+ vc_matched=pair_audit["by_source"].get("Visual Crossing",{}).get("matched_keys",0)
+ if vc_versions!={"before","after"} or vc_matched==0:report["warning"]="Visual Crossing has no identical before/after keys; no VC alignment conclusion is valid."
  report["interpretation_note"]="AVAILABLE_SOURCE_MEDIAN_CONTROL is an unweighted median diagnostic, not the PWA production fusion. Production fusion is not present in the immutable forecast archive."
  return report
 def main():
