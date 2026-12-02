@@ -2687,18 +2687,27 @@ async function loadV2ProviderRows(provider,courseName,date){
 async function loadVisualCrossingRainRows(courseName,date){
  const base="https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather-PWA/visual-crossing-cache/";
  const index=await fetchJsonBounded(base+"index.json?ts="+Date.now(),6000,"no-store");
+ const generatedMs=Date.parse(index.generated_at||"");
+ if(!Number.isFinite(generatedMs))throw Error("Visual Crossing 快取缺少有效更新時間");
+ const ageHours=(Date.now()-generatedMs)/3600000;
+ if(ageHours < -0.083 || ageHours > 12)throw Error("Visual Crossing 快取已超過12小時或更新時間異常（"+ageHours.toFixed(1)+" 小時）");
  const rel=index.courses?.[courseName];
  if(!rel)return [];
  const cache=await fetchJsonBounded(base+rel+"?v="+encodeURIComponent(index.generated_at||"latest"),6000,"no-cache");
  const key=(cache.courses||{})[courseName]||Object.entries(cache.courses||{}).find(([n])=>String(n).trim().normalize("NFC")===String(courseName).trim().normalize("NFC"))?.[1];
  const hours=key?.[date]?.providers?.["Visual Crossing"]?.hourly||[];
- return hours.filter(x=>{const h=Number(String(x.time||"").slice(11,13));return h>=5&&h<=17;}).map(x=>({
-  time:String(Number(String(x.time||"").slice(11,13))+1).padStart(2,"0")+":00",mm:x.precipitation??null,rain:x.precipitation_probability??null,
-  temp:x.temperature_2m??null,feel:x.apparent_temperature??null,wind:x.wind_speed_10m??null,
-  gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,rh:x.relative_humidity_2m??null,
-  cloud:x.cloud_cover??null,uv:x.uv_index??null,code:null,
-  available:hasNumericValue(x.temperature_2m)
- }));
+ return hours.filter(x=>{const h=Number(String(x.time||"").slice(11,13));return h>=5&&h<=17;}).map(x=>{
+  const sourceTime=String(x.time||"").slice(11,16),sourceHour=Number(sourceTime.slice(0,2));
+  return {
+   time:sourceTime,
+   rainTime:sourceHour>=5&&sourceHour<=17?String(sourceHour+1).padStart(2,"0")+":00":sourceTime,
+   mm:x.precipitation??null,rain:x.precipitation_probability??null,
+   temp:x.temperature_2m??null,feel:x.apparent_temperature??null,wind:x.wind_speed_10m??null,
+   gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,rh:x.relative_humidity_2m??null,
+   cloud:x.cloud_cover??null,uv:x.uv_index??null,code:null,
+   available:hasNumericValue(x.temperature_2m)
+  };
+ });
 }
 let verificationWeightsPromise=null;
 async function loadVerificationWeights(){
