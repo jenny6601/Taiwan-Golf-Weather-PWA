@@ -2129,11 +2129,11 @@ function playabilityFactorScore(rows){
  const mean=a=>a.length?a.reduce((z,v)=>z+v,0)/a.length:null;
  const max=a=>a.length?Math.max(...a):null;
  const sum=a=>a.length?a.reduce((z,v)=>z+v,0):null;
- const probs=collect("rain"),rainAmounts=collect("mm"),winds=collect("wind"),gusts=collect("gust"),feels=collect("feel");
+ const probs=collect("rain"),rainAmounts=collect("mm"),rainAmountComplete=vals.length>0&&rainAmounts.length===vals.length,winds=collect("wind"),gusts=collect("gust"),feels=collect("feel");
  const codes=vals.map(x=>playabilityNumber(x.code)).filter(v=>v!==null);
  let rainParts=[];
  if(probs.length)rainParts.push({v:Math.max(0,100-max(probs)),w:.6});
- if(rainAmounts.length){const total=sum(rainAmounts);const amountScore=total<=0?100:total<=1?80:total<=3?60:total<=5?35:0;rainParts.push({v:amountScore,w:.4});}
+ if(rainAmountComplete){const total=sum(rainAmounts);const amountScore=total<=0?100:total<=1?80:total<=3?60:total<=5?35:0;rainParts.push({v:amountScore,w:.4});}
  const rain=rainParts.length?rainParts.reduce((z,x)=>z+x.v*x.w,0)/rainParts.reduce((z,x)=>z+x.w,0):null;
  const windParts=[];
  if(winds.length)windParts.push({v:Math.max(0,Math.min(100,100-Math.max(0,mean(winds)-10)*3.33)),w:.5});
@@ -2149,7 +2149,7 @@ function playabilityFactorScore(rows){
   const fog=codes.filter(v=>[45,48].includes(v)).length;
   visibility=Math.max(0,100-(fog/codes.length)*85);
  }
- const parts=[{key:"rain",label:"降雨風險",weight:50,value:rain,detail:probs.length?("最高降雨機率 "+Math.round(max(probs))+"%｜累積雨量 "+(rainAmounts.length?sum(rainAmounts).toFixed(1)+" mm":"無資料")):("降雨機率無資料｜累積雨量 "+(rainAmounts.length?sum(rainAmounts).toFixed(1)+" mm":"無資料"))},
+ const parts=[{key:"rain",label:"降雨風險",weight:50,value:rain,detail:(probs.length?"最高降雨機率 "+Math.round(max(probs))+"%":"降雨機率無資料")+"｜雨量 "+(rainAmountComplete?sum(rainAmounts).toFixed(1)+" mm":"資料不完整 "+rainAmounts.length+"/"+vals.length+" 小時")},
  {key:"wind",label:"風速與陣風",weight:15,value:wind,detail:"平均風速 "+(winds.length?mean(winds).toFixed(1)+" km/h":"無資料")+"｜最大陣風 "+(gusts.length?max(gusts).toFixed(1)+" km/h":"無資料")},
  {key:"temp",label:"氣溫與體感",weight:15,value:temp,detail:"平均體感 "+(feels.length?mean(feels).toFixed(1)+"°C":"無資料")},
  {key:"stability",label:"天氣穩定度",weight:10,value:stability,detail:codes.length?"依逐時天氣現象變化評估":"天氣現象資料不足"},
@@ -2158,7 +2158,7 @@ function playabilityFactorScore(rows){
  const score=weight?Math.round(available.reduce((z,x)=>z+x.value*x.weight,0)/weight):null;
  const alerts=[];
  if(codes.some(v=>[95,96,99].includes(v)))alerts.push({type:"danger",text:"預報時段出現雷雨訊號：建議暫緩下場，並以中央氣象署即時雷雨及安全警示為準。"});
- if(rainAmounts.length&&sum(rainAmounts)>=5)alerts.push({type:"danger",text:"預報累積雨量達5 mm以上，需留意球道濕滑及降雨期間，建議重新評估下場。"});
+ if(rainAmountComplete&&sum(rainAmounts)>=5)alerts.push({type:"danger",text:"預報完整時段累積雨量達5 mm以上，需留意球道濕滑及降雨期間，建議重新評估下場。"});
  if(codes.some(v=>[45,48].includes(v)))alerts.push({type:"warn",text:"預報出現霧：清晨能見度可能受影響，開球前確認球場視線及安全狀況。"});
  if(gusts.length&&max(gusts)>=40)alerts.push({type:"warn",text:"最大陣風達"+max(gusts).toFixed(1)+" km/h：注意開球方向、球道落點及短桿穩定性。"});
  if(winds.length&&mean(winds)>=25)alerts.push({type:"warn",text:"平均風速約"+mean(winds).toFixed(1)+" km/h：球路及球桿距離可能受持續風勢影響。"});
@@ -2166,7 +2166,7 @@ function playabilityFactorScore(rows){
  if(feels.length&&mean(feels)<=10)alerts.push({type:"danger",text:"平均體感溫度達10°C以下：屬極低溫，建議評估延後開球並加強保暖。"}); else if(feels.length&&mean(feels)<=15)alerts.push({type:"warn",text:"平均體感溫度達15°C以下：屬低溫，建議分層穿著並充分暖身。"});
  if(feels.length&&max(feels)>30)alerts.push({type:"warn",text:"部分時段體感超過30°C：注意補水、防曬及休息。"});
  if(!alerts.length)alerts.push({type:"good",text:"目前逐時資料未顯示明顯降雨、強風或霧況警訊；仍請於出發前確認最新預報及球場公告。"});
- return {score,parts,weight,alerts,rows:vals,avgWind:mean(winds),maxGust:max(gusts),maxProb:max(probs),rainTotal:sum(rainAmounts),avgFeel:mean(feels),codes};
+ return {score,parts,weight,alerts,rows:vals,avgWind:mean(winds),maxGust:max(gusts),maxProb:max(probs),rainTotal:rainAmountComplete?sum(rainAmounts):null,rainAmountCount:rainAmounts.length,rainAmountExpected:vals.length,avgFeel:mean(feels),codes};
 }
 
 function playabilityGrade(v){
@@ -3312,9 +3312,10 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
  renderPlayabilityAnalysis(base,p.name,date);
  const valid=base.filter(x=>x.available),avg=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?a.reduce((z,v)=>z+v,0)/a.length:null;},mx=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?Math.max(...a):null;};
  const fmt=(v,d=1)=>v===null||v===undefined?"—":Number(v).toFixed(d);
- $("metrics").innerHTML=[["最高降雨機率",fmt(mx("rain"),0)+"%"],["06–18時預報累積雨量",fmt(valid.reduce((z,x)=>z+(x.mm||0),0))+" mm"],["平均氣溫",fmt(avg("temp"))+" °C"],["平均體感溫度",fmt(avg("feel"))+" °C"],["平均風速",fmt(avg("wind"))+" km/h"],["最大陣風",fmt(mx("gust"))+" km/h"]].map(([a,b])=>`<div class="metric"><small>${a}</small><strong class="${a==='平均體感溫度'?'feel-temp':''}">${b}</strong></div>`).join("");
- const rainTotal=valid.reduce((z,x)=>z+(x.mm||0),0),wet=valid.filter(x=>(x.mm||0)>0.1).sort((a,b)=>(b.mm||0)-(a.mm||0))[0],four=valid.map((x,i)=>({start:x.time,total:valid.slice(i,i+4).reduce((z,y)=>z+(y.mm||0),0)})).filter(x=>valid.findIndex(y=>y.time===x.start)+3<valid.length).sort((a,b)=>b.total-a.total)[0];
- $("rainMetrics").innerHTML=[["06–18時最高降雨機率",fmt(mx("rain"),0)+"%"],["06–18時累積雨量",fmt(rainTotal)+" mm"],["雨量最大小時",wet?wet.time+"｜"+fmt(wet.mm)+" mm":"—"],["最大連續4小時雨量",four?four.start+"起｜"+fmt(four.total)+" mm":"—"],["機率資料來源",rainProbInfo.source]].map(([a,b])=>`<div class="metric"><small>${a}</small><strong style="font-size:18px">${b}</strong></div>`).join("");
+ const rainAmountRows=valid.filter(x=>playabilityNumber(x.mm)!==null),rainAmountCoverage=rainAmountRows.length+"/"+valid.length,rainAmountSum=valid.length>0&&rainAmountRows.length===valid.length?rainAmountRows.reduce((z,x)=>z+Number(x.mm),0):null;
+ $("metrics").innerHTML=[["最高降雨機率",fmt(mx("rain"),0)+"%"],["06–18時預報累積雨量",rainAmountSum===null?"資料不足（"+rainAmountCoverage+"時）":fmt(rainAmountSum)+" mm"],["平均氣溫",fmt(avg("temp"))+" °C"],["平均體感溫度",fmt(avg("feel"))+" °C"],["平均風速",fmt(avg("wind"))+" km/h"],["最大陣風",fmt(mx("gust"))+" km/h"]].map(([a,b])=>`<div class="metric"><small>${a}</small><strong class="${a==='平均體感溫度'?'feel-temp':''}">${b}</strong></div>`).join("");
+ const rainTotal=rainAmountSum,wet=rainAmountRows.filter(x=>Number(x.mm)>0.1).sort((a,b)=>Number(b.mm)-Number(a.mm))[0],four=valid.map((x,i)=>{const group=valid.slice(i,i+4),amounts=group.map(y=>playabilityNumber(y.mm));return {start:x.time,total:group.length===4&&amounts.every(v=>v!==null)?amounts.reduce((z,v)=>z+v,0):null};}).filter(x=>x.total!==null).sort((a,b)=>b.total-a.total)[0];
+ $("rainMetrics").innerHTML=[["06–18時最高降雨機率",fmt(mx("rain"),0)+"%"],["06–18時累積雨量",rainTotal===null?"資料不足（"+rainAmountCoverage+"時）":fmt(rainTotal)+" mm"],["雨量最大小時",wet?wet.time+"｜"+fmt(wet.mm)+" mm":"—"],["最大連續4小時雨量",four?four.start+"起｜"+fmt(four.total)+" mm":"—"],["機率資料來源",rainProbInfo.source]].map(([a,b])=>`<div class="metric"><small>${a}</small><strong style="font-size:18px">${b}</strong></div>`).join("");
  $("rainMethodStatus").textContent=rainProbInfo.detail+`。雨量與其他天氣欄位均納入有效的八來源資料；有足夠歷史驗證時採變數專屬權重，否則使用可用來源中位數；${weightingLabel}；每小時同時呈現來源範圍，累積雨量為06:00–18:00逐時合計。`;
  renderSelectedHourlySections(base);
  const chartTimes=base.map(x=>x.time);
