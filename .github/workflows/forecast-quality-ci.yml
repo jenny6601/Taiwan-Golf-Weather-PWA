@@ -97,4 +97,20 @@ jobs:
             --metrics verification-history/verification/metrics/latest.json \
             --weights verification-history/verification/weights.json \
             --output /tmp/temperature-audit-pr-check.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("/tmp/temperature-audit-pr-check.json").read_text(encoding="utf-8"))
+          diagnostics = report.get("course_diagnostics", {})
+          print("Course diagnostics covered:", diagnostics.get("course_count", 0))
+          for lead in ("1", "2", "3", "7", "14", "16"):
+              section = (diagnostics.get("lead_days") or {}).get(lead, {})
+              worst = section.get("provisional_worst_courses") or []
+              if worst:
+                  item = worst[0]
+                  print(
+                      f"D{lead} provisional highest course error: "
+                      f"{item.get('course')} / median MAE {item.get('median_source_mae_c')} C"
+                  )
+          PY
 
