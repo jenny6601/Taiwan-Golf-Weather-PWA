@@ -137,10 +137,10 @@ def build_report(metrics: dict[str, Any], weights: dict[str, Any]) -> dict[str, 
         middle = len(ordered) // 2
         return ordered[middle] if len(ordered) % 2 else (ordered[middle - 1] + ordered[middle]) / 2
 
-    source_course_mae: dict[str, list[float]] = {}
-    source_course_bias: dict[str, list[float]] = {}
     for lead in LEADS:
         course_rows = []
+        source_course_mae: dict[str, list[float]] = {}
+        source_course_bias: dict[str, list[float]] = {}
         for course, lead_rows in course_input.items():
             rows = (lead_rows or {}).get(lead) or {}
             values = [
@@ -179,17 +179,17 @@ def build_report(metrics: dict[str, Any], weights: dict[str, Any]) -> dict[str, 
             "provisional_best_courses": list(reversed(course_rows[-10:])),
             "all_courses_ranked": course_rows,
         }
-
-    for source in sorted(set(source_course_mae) | set(source_course_bias)):
-        mae_values = source_course_mae.get(source, [])
-        bias_values = source_course_bias.get(source, [])
-        course_diagnostics["source_across_courses"][source] = {
-            "course_count": len(mae_values),
-            "median_course_mae_c": round(median_value(mae_values), 3) if mae_values else None,
-            "mean_course_mae_c": round(sum(mae_values) / len(mae_values), 3) if mae_values else None,
-            "median_course_bias_c": round(median_value(bias_values), 3) if bias_values else None,
-            "interpretation": "provisional; course rows may contain only one forecast vintage",
-        }
+        course_diagnostics["source_across_courses"][lead] = {}
+        for source in sorted(set(source_course_mae) | set(source_course_bias)):
+            mae_values = source_course_mae.get(source, [])
+            bias_values = source_course_bias.get(source, [])
+            course_diagnostics["source_across_courses"][lead][source] = {
+                "course_count": len(mae_values),
+                "median_course_mae_c": round(median_value(mae_values), 3) if mae_values else None,
+                "mean_course_mae_c": round(sum(mae_values) / len(mae_values), 3) if mae_values else None,
+                "median_course_bias_c": round(median_value(bias_values), 3) if bias_values else None,
+                "interpretation": "provisional; course rows may contain only one forecast vintage",
+            }
 
     global_weight_values = [
         value for value in (weight_variable.get("lead_days") or {}).values()
