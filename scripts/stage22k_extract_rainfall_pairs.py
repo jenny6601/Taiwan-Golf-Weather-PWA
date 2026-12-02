@@ -57,6 +57,8 @@ def build_actual(obs_dir):
    chosen=sorted(candidates,key=lambda x:(x[3]!="sum_10min",-x[1]))[0]
    actual[cid][key]={"observed_mm":chosen[0],"observation_samples":chosen[1],"station_code":chosen[2],"observation_method":chosen[3]}
  return actual
+def mapped_hour(source,raw_hour,version):
+ return raw_hour+(1 if source.casefold()=="visual crossing" and version=="after" else 0)
 def extract(forecast_dir,obs_dir,output):
  actual=build_actual(obs_dir);rows=[]
  forecast_files=sorted(Path(forecast_dir).glob("*.json.gz"))
@@ -72,9 +74,11 @@ def extract(forecast_dir,obs_dir,output):
       raw=str(item.get("time") or "")
       try:raw_hour=int(raw[:2])
       except Exception:continue
-      if raw_hour not in HOURS:continue
+      if source.casefold()=="visual crossing":
+       if raw_hour<5 or raw_hour>17:continue
+      elif raw_hour not in HOURS:continue
       for version in ("before","after"):
-       valid_hour=raw_hour+(1 if source.casefold()=="visual crossing" and version=="after" else 0)
+       valid_hour=mapped_hour(source,raw_hour,version)
        if valid_hour not in HOURS:continue
        obs=actual.get(cid,{}).get((valid_date,valid_hour))
        if obs is None:continue
