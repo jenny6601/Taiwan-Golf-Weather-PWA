@@ -234,6 +234,135 @@ def fetch_foreca_cache(name: str, rel: str):
         entry = next((v for k, v in payload.get("courses", {}).items() if name_key(k) == name_key(name)), None)
     return entry if isinstance(entry, dict) else {}
 
+def build_forecast_coverage_summary(archive: dict) -> dict:
+    """Summarize numeric daytime temperature coverage without rejecting partial native horizons."""
+    course_names = list((archive.get("courses") or {}).keys())
+    expected_courses = len(course_names)
+    expected_hours_per_course = 13
+    issue_date = date.fromisoformat(archive["issue_date"])
+    source_names = archive.get("sources") or []
+    rows = []
+    max_lead_by_source = {}
+
+    for source in source_names:
+        per_lead = {}
+        max_lead = 0
+        for lead in LEADS:
+            valid_date = (issue_date + timedelta(days=lead)).isoformat()
+            course_count = 0
+            numeric_hours = 0
+            for course in (archive.get("courses") or {}).values():
+                day = (course.get("valid_dates") or {}).get(valid_date, {})
+                source_rows = (day.get("sources") or {}).get(source, [])
+                hours = set()
+                for row in source_rows:
+                    if not isinstance(row.get("temp_c"), (int, float)):
+                        continue
+                    stamp = str(row.get("weather_time") or row.get("time") or "")
+                    try:
+                        hour = int(stamp[:2])
+                    except (TypeError, ValueError):
+                        continue
+                    if 6 <= hour <= 18:
+                        hours.add(hour)
+                numeric_hours += len(hours)
+                course_count += int(bool(hours))
+            if numeric_hours:
+                max_lead = lead
+            per_lead[lead] = {
+                "source": source,
+                "lead_day": lead,
+                "valid_date": valid_date,
+                "courses_with_temperature": course_count,
+                "expected_courses": expected_courses,
+                "numeric_temperature_hours": numeric_hours,
+                "expected_temperature_hours": expected_courses * expected_hours_per_course,
+                "hour_coverage_pct": round(
+                    100 * numeric_hours / (expected_courses * expected_hours_per_course), 1
+                ) if expected_courses else None,
+            }
+        max_lead_by_source[source] = max_lead
+        for lead in LEADS:
+            row = per_lead[lead]
+            if row["numeric_temperature_hours"] == row["expected_temperature_hours"] and expected_courses:
+                status = "complete"
+            elif row["numeric_temperature_hours"] > 0:
+                status = "partial"
+            elif max_lead and lead > max_lead:
+                status = "beyond_available_horizon"
+            elif max_lead == 0:
+                status = "source_unavailable"
+            else:
+                status = "missing_within_available_horizon"
+            row["status"] = status
+            row["max_lead_with_temperature"] = max_lead
+            rows.append(row)
+
+    return {
+        "version": 1,
+        "expected_course_count": expected_courses,
+        "daytime_hours": "06:00-18:00 Asia/Taipei",
+        "source_max_lead_with_temperature": max_lead_by_source,
+        "source_lead": rows,
+    }
+
+
+def build_capture_manifest_source_summary(
+    issue_date_value: str,
+    sources: list[str],
+    raw_coverage_by_course: dict,
+    normalized_courses: dict,
+) -> dict:
+    """Aggregate raw cache and normalized archive temperature coverage by source/lead."""
+    issue_date = date.fromisoformat(issue_date_value)
+    result = {}
+    for source in sources:
+        lead_rows = {}
+        for lead in LEADS:
+            valid_date = (issue_date + timedelta(days=lead)).isoformat()
+            raw_courses = raw_hours = raw_rows = available_true_rows = provider_status_ok_rows = 0
+            for course_raw in raw_coverage_by_course.values():
+                item = course_raw.get(valid_date, {}).get(source, {})
+                hours = int(item.get("raw_numeric_temperature_hours", 0) or 0)
+                raw_rows += int(item.get("raw_rows", 0) or 0)
+                raw_hours += hours
+                available_true_rows += int(item.get("available_true_rows", 0) or 0)
+                provider_status_ok_rows += int(item.get("provider_status_ok_rows", 0) or 0)
+                raw_courses += int(hours > 0)
+            normalized_courses_count = normalized_hours = 0
+            for course in normalized_courses.values():
+                rows = (
+                    course.get("valid_dates", {})
+                    .get(valid_date, {})
+                    .get("sources", {})
+                    .get(source, [])
+                )
+                hours = {
+                    str(row.get("weather_time") or row.get("time") or "")[:5]
+                    for row in rows
+                    if isinstance(row.get("temp_c"), (int, float))
+                    and str(row.get("weather_time") or row.get("time") or "")[:5]
+                    in {f"{hour:02d}:00" for hour in range(6, 19)}
+                }
+                normalized_hours += len(hours)
+                normalized_courses_count += int(bool(hours))
+            lead_rows[str(lead)] = {
+                "valid_date": valid_date,
+                "raw_courses_with_numeric_temperature": raw_courses,
+                "raw_numeric_temperature_hours": raw_hours,
+                "raw_rows": raw_rows,
+                "available_true_rows": available_true_rows,
+                "provider_status_ok_rows": provider_status_ok_rows,
+                "normalized_courses_with_numeric_temperature": normalized_courses_count,
+                "normalized_numeric_temperature_hours": normalized_hours,
+                "normalization_retention_pct": (
+                    round(100 * normalized_hours / raw_hours, 1) if raw_hours else None
+                ),
+            }
+        result[source] = lead_rows
+    return result
+
+
 def archive_forecast_vintage(now: datetime) -> dict:
     issue_date = now.astimezone(TZ).date()
     out_path = ROOT / "forecasts" / f"{issue_date.isoformat()}.json.gz"
@@ -247,7 +376,11 @@ def archive_forecast_vintage(now: datetime) -> dict:
                 and previous_vintage.get("hour_alignment_version") == 3
                 and previous_vintage.get("lead_days") == list(LEADS)
             ):
-                return {"status": "already_archived", "issue_date": issue_date.isoformat()}
+                return {
+                    "status": "already_archived" if previous_vintage.get("coverage_summary_version") == 1
+                    else "already_archived_legacy_without_coverage_summary",
+                    "issue_date": issue_date.isoformat(),
+                }
         except Exception:
             pass
         out_path.unlink(missing_ok=True)
@@ -338,11 +471,23 @@ def archive_forecast_vintage(now: datetime) -> dict:
             vc_entry = {}
             print(f"Visual Crossing cache unavailable for {name}: {exc}")
         valid = {}
+        raw_course_coverage = {}
         for valid_date, lead in valid_dates.items():
             day = entry.get("dates", {}).get(valid_date, {})
             model_rows = {}
+            raw_course_coverage[valid_date] = {}
             for model in model_names:
                 rows = day.get("modelRows", {}).get(model, [])
+                raw_numeric_hours = {
+                    str(r.get("time", ""))[:5] for r in rows
+                    if isinstance(r.get("temp"), (int, float))
+                    and str(r.get("time", ""))[:5] in {f"{h:02d}:00" for h in range(6, 19)}
+                }
+                raw_course_coverage[valid_date][model] = {
+                    "raw_rows": len(rows),
+                    "raw_numeric_temperature_hours": len(raw_numeric_hours),
+                    "available_true_rows": sum(1 for r in rows if r.get("available") is True),
+                }
                 model_rows[model] = [
                     {
                         "time": str(r.get("time", ""))[:5],
@@ -367,6 +512,17 @@ def archive_forecast_vintage(now: datetime) -> dict:
             vc_day = vc_entry.get(valid_date, {})
             vc_provider = (vc_day.get("providers") or {}).get("Visual Crossing", {})
             vc_rows = vc_provider.get("hourly", []) if vc_provider.get("status") == "ok" else []
+            raw_vc_hours = {
+                str(r.get("time", ""))[11:16] for r in vc_rows
+                if isinstance(r.get("temperature_2m"), (int, float))
+                and str(r.get("time", ""))[11:13].isdigit()
+                and 5 <= int(str(r.get("time", ""))[11:13]) <= 17
+            }
+            raw_course_coverage[valid_date]["Visual Crossing"] = {
+                "raw_rows": len(vc_rows),
+                "raw_numeric_temperature_hours": len(raw_vc_hours),
+                "provider_status_ok_rows": len(vc_rows),
+            }
             if vc_rows:
                 model_rows["Visual Crossing"] = [
                     {
@@ -397,6 +553,17 @@ def archive_forecast_vintage(now: datetime) -> dict:
             foreca_day = foreca_entry.get(valid_date, {})
             foreca_provider = (foreca_day.get("providers") or {}).get("Foreca", {})
             foreca_rows = foreca_provider.get("hourly", []) if foreca_provider.get("status") == "ok" else []
+            raw_foreca_hours = {
+                str(r.get("time", ""))[11:16] for r in foreca_rows
+                if isinstance(r.get("temperature_2m"), (int, float))
+                and str(r.get("time", ""))[11:13].isdigit()
+                and 6 <= int(str(r.get("time", ""))[11:13]) <= 18
+            }
+            raw_course_coverage[valid_date]["Foreca"] = {
+                "raw_rows": len(foreca_rows),
+                "raw_numeric_temperature_hours": len(raw_foreca_hours),
+                "provider_status_ok_rows": len(foreca_rows),
+            }
             if foreca_rows:
                 model_rows["Foreca"] = [
                     {"time": str(r.get("time", ""))[11:16],
@@ -418,14 +585,16 @@ def archive_forecast_vintage(now: datetime) -> dict:
                 ]
             valid[valid_date] = {"lead_days": lead, "sources": model_rows}
         course_id = course_id_by_name.get(name_key(name))
-        return name, {"course_id": course_id, "valid_dates": valid}
+        return name, {"course_id": course_id, "valid_dates": valid}, raw_course_coverage
 
+    raw_coverage_by_course = {}
     with concurrent.futures.ThreadPoolExecutor(max_workers=10) as pool:
         futures = [pool.submit(one_course, item) for item in course_items]
         for future in concurrent.futures.as_completed(futures):
             try:
-                name, value = future.result()
+                name, value, raw_coverage = future.result()
                 archive["courses"][name] = value
+                raw_coverage_by_course[name] = raw_coverage
             except Exception as exc:
                 archive["errors"].append(str(exc))
     if len(archive["courses"]) != 57:
@@ -446,6 +615,44 @@ def archive_forecast_vintage(now: datetime) -> dict:
         1 for course in archive["courses"].values()
         if any(day.get("sources", {}).get("Foreca") for day in course["valid_dates"].values())
     )
+    # Store the exact source/lead temperature coverage observed at capture time.
+    # Native horizon cutoffs are classified separately from unexpected data gaps.
+    archive["coverage_summary_version"] = 1
+    archive["source_lead_coverage"] = build_forecast_coverage_summary(archive)
+
+    # Capture manifest preserves both pre-normalization cache coverage and
+    # post-normalization archive coverage for this immutable daily vintage.
+    manifest_sources = build_capture_manifest_source_summary(
+        issue_date.isoformat(), archive["sources"], raw_coverage_by_course, archive["courses"]
+    )
+
+    capture_manifest = {
+        "manifest_version": 1,
+        "issue_date": issue_date.isoformat(),
+        "captured_at": now.astimezone(TZ).isoformat(),
+        "forecast_cache_index_generated_at": course_index.get("generated_at"),
+        "visual_crossing_index_generated_at": vc_index.get("generated_at") if vc_index else None,
+        "foreca_index_generated_at": foreca_index.get("generated_at") if foreca_index else None,
+        "forecast_cache_age_hours": round(age_h, 2),
+        "visual_crossing_cache_age_hours": round(vc_age_h, 2) if vc_age_h is not None else None,
+        "foreca_cache_age_hours": round(foreca_age_h, 2) if foreca_age_h is not None else None,
+        "indexed_course_count": len(names),
+        "visual_crossing_indexed_course_count": len(vc_names),
+        "foreca_indexed_course_count": len(foreca_names),
+        "course_files_fetched_successfully": len(archive["courses"]),
+        "course_file_fetch_errors": archive["errors"],
+        "model_names": model_names,
+        "model_generated_at": course_index.get("model_generated_at", {}),
+        "sources": manifest_sources,
+    }
+    archive["capture_manifest_version"] = 1
+    archive["capture_manifest_summary"] = {
+        "captured_at": capture_manifest["captured_at"],
+        "course_files_fetched_successfully": capture_manifest["course_files_fetched_successfully"],
+        "manifest_path": f"forecasts/manifests/{issue_date.isoformat()}.json.gz",
+    }
+    manifest_path = ROOT / "forecasts" / "manifests" / f"{issue_date.isoformat()}.json.gz"
+    write_gzip_json(manifest_path, capture_manifest)
     write_gzip_json(out_path, archive)
     return {
         "status": "archived",
@@ -454,6 +661,7 @@ def archive_forecast_vintage(now: datetime) -> dict:
         "model_coverage": model_coverage,
         "visual_crossing_coverage": archive["visual_crossing_course_coverage"],
         "forecast_cache_age_hours": round(age_h, 2),
+        "capture_manifest": f"forecasts/manifests/{issue_date.isoformat()}.json.gz",
     }
 
 class Score:

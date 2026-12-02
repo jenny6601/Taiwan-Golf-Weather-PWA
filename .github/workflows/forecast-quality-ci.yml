@@ -37,7 +37,7 @@ jobs:
         with:
           node-version: '20'
       - name: Validate Python syntax
-        run: python -m py_compile scripts/verification_history.py scripts/audit_live_sources.py scripts/audit_16_day_source_coverage.py scripts/split_forecast_cache.py scripts/push_cache_snapshot.py
+        run: python -m py_compile scripts/verification_history.py scripts/live_forecast_cache_coverage.py scripts/audit_live_sources.py scripts/audit_16_day_source_coverage.py scripts/split_forecast_cache.py scripts/push_cache_snapshot.py
       - name: Validate inline JavaScript syntax
         run: |
           python - <<'PY'
@@ -82,3 +82,22 @@ jobs:
       - name: Run forecast verification regression tests
         run: python -m unittest discover -s tests -v
 
+
+      - name: Checkout immutable verification history
+        uses: actions/checkout@v4
+        with:
+          ref: verification-history
+          path: history
+      - name: Run 60-day archived temperature coverage audit
+        run: |
+          python scripts/temperature_coverage_audit.py \
+            --history-dir history \
+            --days 60 \
+            --output temperature-coverage-audit.json
+      - name: Upload archived temperature coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-temperature-coverage-audit
+          path: temperature-coverage-audit.json
+          if-no-files-found: error
+          retention-days: 30

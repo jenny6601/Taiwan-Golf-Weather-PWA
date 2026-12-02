@@ -1,0 +1,61 @@
+name: Daily temperature coverage audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/temperature_coverage_audit.py'
+      - 'scripts/live_forecast_cache_coverage.py'
+      - 'scripts/simulate_live_capture_manifest.py'
+      - 'scripts/verification_history.py'
+      - 'tests/test_temperature_coverage_audit.py'
+      - 'tests/test_live_forecast_cache_coverage.py'
+      - '.github/workflows/temperature-coverage-audit.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit-archived-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout audit code
+        uses: actions/checkout@v4
+      - name: Checkout immutable verification history
+        uses: actions/checkout@v4
+        with:
+          ref: verification-history
+          path: history
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run synthetic regression tests
+        run: python -m unittest tests/test_temperature_coverage_audit.py -v
+      - name: Run 60-day archived coverage audit
+        run: |
+          python scripts/temperature_coverage_audit.py \
+            --history-dir history \
+            --days 60 \
+            --output temperature-coverage-audit.json
+      - name: Run live 57-course cache coverage audit
+        run: |
+          python -m unittest tests/test_live_forecast_cache_coverage.py -v
+          python scripts/live_forecast_cache_coverage.py \
+            --output live-forecast-cache-coverage.json
+      - name: Simulate capture manifest from live cache payloads (temporary output only)
+        run: |
+          python scripts/simulate_live_capture_manifest.py \
+            --output capture-manifest-live-simulation.json
+      - name: Upload archived and live cache audit reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-temperature-coverage-audit
+          path: |
+            temperature-coverage-audit.json
+            live-forecast-cache-coverage.json
+            capture-manifest-live-simulation.json
+          if-no-files-found: error
+          retention-days: 30
