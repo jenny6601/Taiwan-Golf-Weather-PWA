@@ -19,6 +19,7 @@ class CaptureManifestSummaryTests(unittest.TestCase):
                         "raw_rows": 13,
                         "raw_numeric_temperature_hours": 13 if include_temperature else 0,
                         "available_true_rows": 13 if available else 0,
+                        "provider_status_ok_rows": 13,
                     }
                 }
             }
@@ -52,6 +53,7 @@ class CaptureManifestSummaryTests(unittest.TestCase):
         self.assertEqual(row["normalized_courses_with_numeric_temperature"], 1)
         self.assertEqual(row["normalized_numeric_temperature_hours"], 13)
         self.assertEqual(row["normalization_retention_pct"], 100.0)
+        self.assertEqual(row["provider_status_ok_rows"], 13)
 
     def test_partial_normalization_loss_is_quantified(self):
         row = self.summary(self.make_raw(), self.make_normalized(7))
