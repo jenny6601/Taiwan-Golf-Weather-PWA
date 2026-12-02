@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Replay the Stage 22Q rain-event catalog against the canonical verifier."""
+"""Replay the Stage 22Q rain-event catalog against the canonical verifier.
+
+The PR workflow also runs the focused reconciliation unit tests before replay.
+"""
 from __future__ import annotations
 
 import argparse
