@@ -70,6 +70,9 @@ class TemperaturePairDiagnosticsTests(unittest.TestCase):
             self.assertEqual(pair["station_distance_km"], 4.2)
             self.assertEqual(pair["error_c_forecast_minus_observed"], 2.5)
             self.assertEqual(report["summary"][0]["MAE_C"], 2.5)
+            self.assertEqual(pair["course_elevation_m"], 270)
+            self.assertEqual(pair["station_elevation_m"], 1079)
+            self.assertEqual(pair["station_minus_course_elevation_m"], 809)
 
     def test_station_beyond_15km_is_excluded(self):
         with tempfile.TemporaryDirectory() as tmp:
