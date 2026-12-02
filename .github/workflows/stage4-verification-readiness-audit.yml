@@ -1,0 +1,46 @@
+name: Stage 4 forecast-observation verification readiness audit
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main, improve/stage3-provider-cache-safety]
+    paths:
+      - 'scripts/audit_verification_readiness.py'
+      - 'tests/test_verification_readiness.py'
+      - '.github/workflows/stage4-verification-readiness-audit.yml'
+  push:
+    branches:
+      - improve/stage4-verification-readiness-audit
+    paths:
+      - 'scripts/audit_verification_readiness.py'
+      - 'tests/test_verification_readiness.py'
+      - '.github/workflows/stage4-verification-readiness-audit.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run verification readiness unit tests
+        run: PYTHONPATH=scripts python -m unittest discover -s tests -p 'test_verification_readiness.py' -v
+      - name: Fetch read-only verification history
+        run: |
+          git fetch --no-tags --depth=1 origin verification-history
+          mkdir -p "$RUNNER_TEMP/verification-history"
+          git archive FETCH_HEAD forecasts observations verification | tar -x -C "$RUNNER_TEMP/verification-history"
+      - name: Audit forecast and CWA observation verification readiness
+        run: |
+          python scripts/audit_verification_readiness.py "$RUNNER_TEMP/verification-history" --output verification-readiness-report.json
+      - name: Upload readiness report
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage4-verification-readiness-report
+          path: verification-readiness-report.json
+          if-no-files-found: error
+          retention-days: 30
