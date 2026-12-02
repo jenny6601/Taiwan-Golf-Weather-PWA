@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Evaluate archived source forecasts against observed CWA rain episodes."""
 from __future__ import annotations
-import argparse,gzip,json,math,sys
+import argparse,gzip,json,math
 from collections import defaultdict
 from datetime import date,datetime,time,timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
+from stage22_rain_observations import build_actual_hourly, normalize_course_name
 TZ=ZoneInfo("Asia/Taipei")
 SOURCES=("ECMWF IFS","NOAA GFS","DWD ICON","JMA GSM","Canada GEM","ECMWF AIFS","Visual Crossing","Foreca")
 THRESHOLDS=(20,30,40,50,60,70,80)
@@ -32,10 +33,7 @@ def event_counts(actual,predicted):
 def main():
  ap=argparse.ArgumentParser();ap.add_argument("--history-dir",default="history");ap.add_argument("--as-of",default="2026-12-02");ap.add_argument("--window-days",type=int,default=60);ap.add_argument("--output",default="artifacts/stage22s-event-skill.json");args=ap.parse_args()
  root=Path(args.history_dir);asof=date.fromisoformat(args.as_of);cutoff=asof-timedelta(days=args.window_days-1)
- sys.argv=["verification_history.py","verify",str(root)]
- import scripts.verification_history as verifier
- verifier.ROOT=root
- actual=verifier.build_actual_hourly(datetime.combine(asof,time(23,59),tzinfo=TZ))
+ actual=build_actual_hourly(root/"observations",asof,args.window_days)
  stats=defaultdict(lambda:{"hn":0,"hh":0,"hm":0,"hf":0,"aw":0,"pw":0,"an":0,"pn":0,"eh":0,"em":0,"ef":0,"v":set(),"prob":{str(t):{"n":0,"hit":0,"miss":0,"false_alarm":0,"actual_wet":0} for t in THRESHOLDS}})
  vintage_n=0;course_days=0
  for path in sorted((root/"forecasts").glob("*.json.gz")):
@@ -44,7 +42,7 @@ def main():
   if issue<cutoff:continue
   vintage=str(archive.get("issue_date",path.stem));vintage_n+=1
   for cname,course in (archive.get("courses") or {}).items():
-   ck=verifier.name_key(cname)
+   ck=normalize_course_name(cname)
    for vd,day in (course.get("valid_dates") or {}).items():
     try:valid=date.fromisoformat(vd);lead=int(day.get("lead_days"))
     except Exception:continue
