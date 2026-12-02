@@ -112,5 +112,14 @@ jobs:
                       f"D{lead} provisional highest course error: "
                       f"{item.get('course')} / median MAE {item.get('median_source_mae_c')} C"
                   )
+              source_rows = (diagnostics.get("source_across_courses") or {}).get(lead, {})
+              ranked_sources = sorted(
+                  ((name, row.get("median_course_mae_c")) for name, row in source_rows.items()
+                   if row.get("median_course_mae_c") is not None),
+                  key=lambda item: item[1],
+                  reverse=True,
+              )
+              if ranked_sources:
+                  print(f"D{lead} highest median source MAE across courses: {ranked_sources[0][0]} / {ranked_sources[0][1]} C")
           PY
 
