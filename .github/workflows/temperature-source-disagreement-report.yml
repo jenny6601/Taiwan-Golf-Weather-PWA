@@ -1,0 +1,107 @@
+name: Eight-source temperature disagreement report (57 courses)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/temperature_outlier_filter.py'
+      - 'scripts/temperature_source_disagreement_report.py'
+      - 'scripts/temperature_course_batch_report.py'
+      - 'scripts/temperature_source_bias_attribution.py'
+      - 'tests/test_temperature_source_bias_attribution.py'
+      - '.github/workflows/temperature-source-disagreement-report.yml'
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: 'Forecast dates to audit (YYYY-MM-DD, space-separated)'
+        required: false
+        default: '2026-12-04 2026-12-06'
+
+permissions:
+  contents: read
+
+jobs:
+  build-temperature-disagreement-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout report scripts
+        uses: actions/checkout@v4
+      - name: Checkout six-model course cache
+        uses: actions/checkout@v4
+        with:
+          ref: course-cache
+          path: data/core
+      - name: Checkout Visual Crossing cache
+        uses: actions/checkout@v4
+        with:
+          ref: visual-crossing-cache
+          path: data/visual-crossing
+      - name: Checkout Foreca cache
+        uses: actions/checkout@v4
+        with:
+          ref: foreca-cache
+          path: data/foreca
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Generate read-only 57-course report
+        shell: bash
+        run: |
+          DATES="${{ github.event.inputs.dates || '2026-12-04 2026-12-06' }}"
+          python scripts/temperature_course_batch_report.py \
+            --core-index data/core/index.json \
+            --vc-index data/visual-crossing/index.json \
+            --foreca-index data/foreca/index.json \
+            --core-root data/core \
+            --vc-root data/visual-crossing \
+            --foreca-root data/foreca \
+            --dates $DATES \
+            --output artifacts/temperature-disagreement-57-courses.json
+      - name: Print 57-course diagnostic summary
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("artifacts/temperature-disagreement-57-courses.json").read_text(encoding="utf-8"))
+          for date in report["dates"]:
+              courses = report["courses"]
+              rows = [(name, detail[date]) for name, detail in courses.items() if date in detail]
+              disagreement_courses = [
+                  (name, item) for name, item in rows
+                  if item["hours_with_source_disagreement"] > 0
+              ]
+              total_disagreement_hours = sum(item["hours_with_source_disagreement"] for _, item in rows)
+              spreads = [item["mean_spread_c"] for _, item in rows if item["mean_spread_c"] is not None]
+              top = sorted(rows, key=lambda pair: pair[1]["max_spread_c"] or -1, reverse=True)[:5]
+              print(json.dumps({
+                  "date": date,
+                  "courses_reported": len(rows),
+                  "courses_with_source_disagreement": len(disagreement_courses),
+                  "total_source_disagreement_hours": total_disagreement_hours,
+                  "mean_course_spread_c": round(sum(spreads) / len(spreads), 2) if spreads else None,
+                  "top_5_max_spread_courses": [
+                      {"course": name, "max_spread_c": item["max_spread_c"]}
+                      for name, item in top
+                  ],
+              }, ensure_ascii=False))
+          PY
+      - name: Attribute provider bias against hourly median
+        run: |
+          python -m py_compile scripts/temperature_source_bias_attribution.py
+          python scripts/temperature_source_bias_attribution.py \
+            --input artifacts/temperature-disagreement-57-courses.json \
+            --output artifacts/temperature-source-bias-attribution.json
+      - name: Run bias attribution regression tests
+        run: python -m unittest discover -s tests -p 'test_temperature_source_bias_attribution.py' -v
+      - name: Upload diagnostic report
+        uses: actions/upload-artifact@v4
+        with:
+          name: temperature-disagreement-57-courses
+          path: |
+            artifacts/temperature-disagreement-57-courses.json
+            artifacts/temperature-source-bias-attribution.json
+          if-no-files-found: error
+          retention-days: 30
