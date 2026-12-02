@@ -85,7 +85,7 @@ jobs:
       - name: Checkout temperature verification history
         uses: actions/checkout@v4
         with:
-          ref: verification-history
+          ref: preview/stage4-course-temperature-diagnostics-20261202
           path: verification-history
           fetch-depth: 1
       - name: Run temperature audit regression tests
