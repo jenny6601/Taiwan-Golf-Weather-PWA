@@ -107,7 +107,7 @@ async function testProviderLoadersKeepSeparateTimeKeys() {
 
 
 function testPersistentTemperatureOutlierIsExcludedForThatDay() {
-  const snippet = html.slice(consensusStart, consensusEnd);
+  const snippet = html.slice(temperatureHelperStart, consensusEnd);
   const names = ["ECMWF IFS", "NOAA GFS", "DWD ICON", "JMA GSM", "Canada GEM", "ECMWF AIFS", "Visual Crossing", "Foreca"];
   const modelRows = Object.fromEntries(names.map(name => [name, Array.from({ length: 12 }, (_, i) => ({
     time: String(i + 6).padStart(2, "0") + ":00",
@@ -123,7 +123,7 @@ function testPersistentTemperatureOutlierIsExcludedForThatDay() {
   assert.ok(rows.every(row => row.temp === 20));
 }
 function testSingleHourTemperatureOutlierIsNotExcluded() {
-  const snippet = html.slice(consensusStart, consensusEnd);
+  const snippet = html.slice(temperatureHelperStart, consensusEnd);
   const names = ["ECMWF IFS", "NOAA GFS", "DWD ICON", "JMA GSM", "Canada GEM", "ECMWF AIFS", "Visual Crossing", "Foreca"];
   const modelRows = Object.fromEntries(names.map(name => [name, Array.from({ length: 12 }, (_, i) => ({
     time: String(i + 6).padStart(2, "0") + ":00",
