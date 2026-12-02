@@ -26,10 +26,10 @@ A full-coverage day means 57/57 courses × 13/13 daytime hours.
 | NOAA GFS | D15 | None | D16 absent |
 | DWD ICON | D7 | None | D8 onward absent |
 | JMA GSM | D10 | None | D11 onward absent |
-| Canada GEM | D9 | D10: 13/57 courses (171/741 hours) | D11 onward absent |
+| Canada GEM | D9 | D10: 171/741 hours (23.1%; all 57 courses have at least one hour) | D11 onward absent |
 | ECMWF AIFS | D14 | None | D15–D16 absent |
 | Visual Crossing | D13 | None | D14–D16 absent |
-| Foreca | D5 | D6: 13/57 courses (228/741 hours) | D7 onward absent |
+| Foreca | D5 | D6: 228/741 hours (30.8%; all 57 courses have at least one hour) | D7 onward absent |
 
 ## Interpretation
 
