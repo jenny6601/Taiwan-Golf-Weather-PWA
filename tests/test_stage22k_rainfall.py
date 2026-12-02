@@ -1,35 +1,24 @@
-import csv, tempfile, unittest
+import csv,tempfile,unittest
 from pathlib import Path
-from scripts.stage22k_rainfall_compare import compare, event_periods, HOURS
-
+from scripts.stage22k_rainfall_compare import compare,event_periods,HOURS
 class Stage22KRainfallTests(unittest.TestCase):
-    def test_hour_window_is_13_hours(self):
-        self.assertEqual(len(HOURS), 13)
-        self.assertEqual(HOURS[0], "06:00")
-        self.assertEqual(HOURS[-1], "18:00")
-
-    def test_contiguous_rain_periods(self):
-        hours=["06:00","07:00","08:00","09:00","10:00"]
-        wet={"07:00","08:00","10:00"}
-        self.assertEqual(event_periods(hours,lambda h:h in wet),
-                         [{"start":"07:00","end":"08:00"},{"start":"10:00","end":"10:00"}])
-
-    def test_paired_metrics_and_source_coverage(self):
-        rows=[]
-        for version,prob,mm in [("before",20,.0),("after",90,.8)]:
-            rows.append({"course":"Jiaoxi","date":"2026-12-01","issue_date":"2026-11-30","lead_days":"1","hour":"07:00","version":version,
-                         "source":"FUSED","probability":prob,"amount_mm":mm,"observed_mm":.7})
-            for source in ["IFS","GFS","ICON","JMA","GEM","AIFS","VC","Foreca"]:
-                rows.append({"course":"Jiaoxi","date":"2026-12-01","hour":"07:00","version":version,
-                             "source":source,"probability":prob,"amount_mm":mm,"observed_mm":.7})
-        with tempfile.TemporaryDirectory() as d:
-            f=Path(d)/"rain.csv"
-            with f.open("w",newline="",encoding="utf-8") as out:
-                w=csv.DictWriter(out,fieldnames=["course","date","issue_date","lead_days","hour","version","source","probability","amount_mm","observed_mm"])
-                w.writeheader();w.writerows(rows)
-            result=compare(f,50)
-        self.assertEqual(result["versions"]["before"]["hits"],0)
-        self.assertEqual(result["versions"]["after"]["hits"],1)
-        self.assertEqual(result["coverage"]["hourly_source_coverage"]["after"][0]["source_count"],9)
-
-if __name__=="__main__": unittest.main()
+ def test_hour_window(self):self.assertEqual((len(HOURS),HOURS[0],HOURS[-1]),(13,"06:00","18:00"))
+ def test_periods(self):
+  h=["06:00","07:00","08:00","09:00","10:00"];wet={"07:00","08:00","10:00"}
+  self.assertEqual(event_periods(h,lambda x:x in wet),[{"start":"07:00","end":"08:00"},{"start":"10:00","end":"10:00"}])
+ def test_paired_metrics_and_eight_source_coverage(self):
+  rows=[]
+  for version,prob,mm in [("before",20,0),("after",90,.8)]:
+   base={"course":"Jiaoxi","date":"2026-12-01","issue_date":"2026-11-30","lead_days":"1","hour":"07:00","version":version,"observed_mm":.7}
+   rows.append({**base,"source":"AVAILABLE_SOURCE_MEDIAN_CONTROL","probability":prob,"amount_mm":mm})
+   for source in ["IFS","GFS","ICON","JMA","GEM","AIFS","VC","Foreca"]:rows.append({**base,"source":source,"probability":prob,"amount_mm":mm})
+  with tempfile.TemporaryDirectory() as d:
+   path=Path(d)/"rain.csv";fields=["course","date","issue_date","lead_days","hour","version","source","probability","amount_mm","observed_mm"]
+   with path.open("w",newline="",encoding="utf-8") as f:
+    w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(rows)
+   result=compare(path,50)
+  self.assertEqual(result["versions"]["before"]["probability_event"]["hits"],0)
+  self.assertEqual(result["versions"]["after"]["probability_event"]["hits"],1)
+  self.assertEqual(result["coverage"]["hourly_source_coverage"]["after"][0]["source_count"],8)
+  self.assertEqual(result["versions"]["after"]["amount_event"]["hits"],1)
+if __name__=="__main__":unittest.main()
