@@ -62,4 +62,27 @@ const fallback = consensusRows(
 assert.equal(fallback.rain, 30);
 assert.equal(fallback.probabilityWeightingApplied, false);
 
+// The equal-source median must adapt to the sources actually present at each lead.
+const threeSources = consensusRows({
+  "ECMWF IFS": [row({temp:20})],
+  "NOAA GFS": [row({temp:22})],
+  "JMA GSM": [row({temp:28})],
+}, null, null, {}, {})[0];
+assert.equal(threeSources.modelCount, 3);
+assert.equal(threeSources.temp, 22);
+
+const twoSources = consensusRows({
+  "ECMWF IFS": [row({temp:20})],
+  "NOAA GFS": [row({temp:28})],
+}, null, null, {}, {})[0];
+assert.equal(twoSources.modelCount, 2);
+assert.equal(twoSources.temp, 24);
+
+const oneSource = consensusRows({
+  "NOAA GFS": [row({temp:28})],
+}, null, null, {}, {})[0];
+assert.equal(oneSource.modelCount, 1);
+assert.equal(oneSource.temp, 28);
+
+console.log("Dynamic-source median tests: PASS");
 console.log("Eight-source hourly consensus tests: PASS");
