@@ -140,6 +140,34 @@ function testSingleHourTemperatureOutlierIsNotExcluded() {
 }
 
 
+
+function testExternalProviderTemperatureParticipatesInFusion() {
+  const snippet = html.slice(temperatureHelperStart, consensusEnd);
+  const names = ["ECMWF AIFS", "ECMWF IFS", "NOAA GFS", "DWD ICON", "JMA GSM", "Canada GEM"];
+  const modelRows = Object.fromEntries(names.map((name, i) => [name, Array.from({ length: 12 }, (_, h) => ({
+    time: String(h + 6).padStart(2, "0") + ":00",
+    temp: [21.3, 25.0, 25.4, 24.0, 23.3, 26.2][i],
+    feel: [23.4, 27.0, 27.5, 27.8, 26.7, 27.5][i],
+    rain: 0, mm: 0, wind: 5, gust: 8, dir: 90, rh: 70,
+    cloud: 20, uv: 1, code: 0, available: true
+  }))]));
+  const externalRows = {
+    "Foreca": Array.from({ length: 12 }, (_, h) => ({
+      time: String(h + 6).padStart(2, "0") + ":00",
+      temp: 28.6, feel: 29.0, rain: 0, mm: 0, wind: 5, gust: 8,
+      dir: 90, rh: 70, cloud: 20, uv: 1, code: 0, available: true, rainAvailable: true
+    }))
+  };
+  const script = snippet + "\\nJSON.stringify(consensusRows(modelRows, null, null, externalRows));";
+  const rows = JSON.parse(vm.runInNewContext(script, { ...helpers, modelRows, externalRows }));
+  assert.ok(rows.every(row => row.temperatureSourceCount === 7),
+    "a valid external Foreca row must count as a temperature source");
+  assert.ok(rows.every(row => row.temp === 25.4),
+    "the fused temperature must include the external Foreca value in the seven-source median");
+  assert.ok(rows.every(row => row.feel === 27.5),
+    "feels-like fusion must include the same external source set");
+}
+
 function testRainAndWeatherFieldAvailabilityAreIndependent() {
   const snippet = html.slice(temperatureHelperStart, consensusEnd);
   const modelRows = {
@@ -165,5 +193,6 @@ function testRainAndWeatherFieldAvailabilityAreIndependent() {
   testPersistentTemperatureOutlierIsExcludedForThatDay();
   testSingleHourTemperatureOutlierIsNotExcluded();
   testRainAndWeatherFieldAvailabilityAreIndependent();
+  testExternalProviderTemperatureParticipatesInFusion();
   console.log("V33 rain alignment and conservative temperature fusion: PASS");
 })().catch(error => { console.error(error); process.exitCode = 1; });
