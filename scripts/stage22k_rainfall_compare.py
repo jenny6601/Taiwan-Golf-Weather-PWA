@@ -74,9 +74,7 @@ def scores(rows, probability_threshold, source_name="FUSED"):
     for (course, date, issue_date, lead_days), g in groups.items():
         common = {h:r for h,r in g.items() if r["observed_mm"] is not None}
         obs = {h for h,r in common.items() if r["observed_mm"] > .1}
-        pred = {h for h,r in common.items() if
-                (r["probability"] is not None and r["probability"] >= probability_threshold) or
-                (r["amount_mm"] is not None and r["amount_mm"] > .1)}
+        pred = {h for h,r in common.items() if r["probability"] is not None and r["probability"] >= probability_threshold}
         hits += len(obs & pred); misses += len(obs - pred); false += len(pred - obs)
         ordered = [h for h in HOURS if h in common]
         op = event_periods(ordered, lambda h: h in obs)
@@ -86,6 +84,12 @@ def scores(rows, probability_threshold, source_name="FUSED"):
             timing.append({"course":course,"date":date,"issue_date":issue_date,"lead_days":lead_days,"observed_periods":op,"forecast_periods":pp,
                 "first_onset_error_min": (mins(pp[0]["start"])-mins(op[0]["start"])) if op and pp else None,
                 "last_end_error_min": (mins(pp[-1]["end"])-mins(op[-1]["end"])) if op and pp else None})
+    amount_hits = amount_misses = amount_false = 0
+    for (course, date), g in groups.items():
+        common = {h:r for h,r in g.items() if r["observed_mm"] is not None}
+        obs = {h for h,r in common.items() if r["observed_mm"] > .1}
+        pred = {h for h,r in common.items() if r["amount_mm"] is not None and r["amount_mm"] > .1}
+        amount_hits += len(obs & pred); amount_misses += len(obs - pred); amount_false += len(pred - obs)
     return {"n":len(pairs), "probability_n":len(prob_pairs), "brier":brier,
         "amount_n":len(amount_pairs),
         "amount_mae_mm":sum(abs(x) for x in errors)/len(errors) if errors else None,
@@ -95,10 +99,14 @@ def scores(rows, probability_threshold, source_name="FUSED"):
         "wet_amount_mae_mm":sum(abs(x) for x in wet_errors)/len(wet_errors) if wet_errors else None,
         "wet_amount_rmse_mm":math.sqrt(sum(x*x for x in wet_errors)/len(wet_errors)) if wet_errors else None,
         "wet_amount_bias_mm":sum(wet_errors)/len(wet_errors) if wet_errors else None,
-        "hits":hits,"misses":misses,"false_alarms":false,
-        "pod":hits/(hits+misses) if hits+misses else None,
-        "far":false/(hits+false) if hits+false else None,
-        "csi":hits/(hits+misses+false) if hits+misses+false else None,
+        "probability_event_hits":hits,"probability_event_misses":misses,"probability_event_false_alarms":false,
+        "probability_event_pod":hits/(hits+misses) if hits+misses else None,
+        "probability_event_far":false/(hits+false) if hits+false else None,
+        "probability_event_csi":hits/(hits+misses+false) if hits+misses+false else None,
+        "amount_event_hits":amount_hits,"amount_event_misses":amount_misses,"amount_event_false_alarms":amount_false,
+        "amount_event_pod":amount_hits/(amount_hits+amount_misses) if amount_hits+amount_misses else None,
+        "amount_event_far":amount_false/(amount_hits+amount_false) if amount_hits+amount_false else None,
+        "amount_event_csi":amount_hits/(amount_hits+amount_misses+amount_false) if amount_hits+amount_misses+amount_false else None,
         "event_cases":len(timing),"event_timing":timing}
 
 def coverage(rows):
