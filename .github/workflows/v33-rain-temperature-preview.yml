@@ -1,0 +1,41 @@
+name: V33 Rainfall and Temperature Preview Tests
+on:
+  push:
+    branches:
+      - preview/v33-rain-temp-improvement-20261202
+  pull_request:
+    branches:
+      - preview/stage14-18-rain-probability-20261202
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  forecast-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Rainfall alignment and temperature consensus regression tests
+        run: node tests/stage22l-vc-rain-alignment.test.cjs
+      - name: Syntax-check all inline JavaScript blocks
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re, subprocess, tempfile
+          source = Path("index.html").read_text(encoding="utf-8")
+          blocks = re.findall(r"<script\\b[^>]*>(.*?)</script>", source, flags=re.I | re.S)
+          checked = 0
+          for block in blocks:
+              if not block.strip():
+                  continue
+              with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as f:
+                  f.write(block)
+                  name = f.name
+              subprocess.run(["node", "--check", name], check=True)
+              checked += 1
+          if not checked:
+              raise SystemExit("No inline JavaScript blocks found")
+          print(f"Inline JavaScript syntax check: PASS ({checked} blocks)")
+          PY
