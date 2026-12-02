@@ -2591,34 +2591,40 @@ function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,exte
  // Historical weights override the equal-source median only when the evidence gate passes.
  const sourceRows={...modelRows,...externalRainRows};
  const names=Object.keys(sourceRows);
- const times=[...new Set(names.flatMap(name=>(sourceRows[name]||[]).map(row=>row.time)))].filter(time=>/^\d{2}:\d{2}$/.test(time)).sort();
+ const times=[...new Set(names.flatMap(name=>(sourceRows[name]||[]).map(row=>row.time)))].filter(time=>/^\d{2}:\d{2}$/.test(time)&&Number(time.slice(0,2))>=6&&Number(time.slice(0,2))<=18).sort();
  return times.map(time=>{
-  const pairs=names.map(name=>({name,row:(sourceRows[name]||[]).find(x=>x.time===time)}))
-   .filter(x=>x.row&&x.row.available!==false);
-  const rs=pairs.map(x=>x.row),get=key=>median(rs.map(x=>x[key]));
-  const codes=rs.map(x=>x.code).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v)));
-  let code=null;
-  if(codes.length){const counts={};codes.forEach(v=>counts[v]=(counts[v]||0)+1);code=Number(Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]);}
-  const amounts=rs.map(x=>x.mm).filter(v=>hasNumericValue(v)).map(Number);
-  const weightedAmount=weightedRainValue(pairs,amountWeights,"mm");
-  const weightedProbability=weightedRainValue(pairs,probabilityWeights,"rain");
-  const weightedTemp=weightedRainValue(pairs,variableWeights.temperature_c,"temp");
-  const weightedWind=weightedRainValue(pairs,variableWeights.wind_speed_kmh,"wind");
-  const weightedGust=weightedRainValue(pairs,variableWeights.wind_gust_kmh,"gust");
-  const weightedHumidity=weightedRainValue(pairs,variableWeights.relative_humidity_pct,"rh");
+  const pairs=names.map(name=>{
+    const rows=sourceRows[name]||[];
+    return {name,row:rows.find(x=>x.time===time),rainRow:rows.find(x=>(x.rainTime||x.time)===time)};
+   }).filter(x=>x.row||x.rainRow);
+   const rs=pairs.map(x=>x.row).filter(Boolean);
+   const tempPairs=pairs.filter(x=>x.row&&hasNumericValue(x.row.temp));
+   const tempRows=tempPairs.map(x=>x.row);
+   const rainPairs=pairs.map(x=>({name:x.name,row:x.rainRow||(x.row&&!x.row.rainTime?x.row:null)})).filter(x=>x.row);
+   const get=key=>median(rs.map(x=>x[key]));
+   const codes=rs.map(x=>x.code).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v)));
+   let code=null;
+   if(codes.length){const counts={};codes.forEach(v=>counts[v]=(counts[v]||0)+1);code=Number(Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]);}
+   const amounts=rainPairs.map(x=>x.row.mm).filter(v=>hasNumericValue(v)).map(Number);
+   const weightedAmount=weightedRainValue(rainPairs,amountWeights,"mm");
+   const weightedProbability=weightedRainValue(rainPairs,probabilityWeights,"rain");
+   const weightedTemp=weightedRainValue(tempPairs,variableWeights.temperature_c,"temp");
+   const weightedWind=weightedRainValue(pairs.filter(x=>x.row&&hasNumericValue(x.row.wind)),variableWeights.wind_speed_kmh,"wind");
+   const weightedGust=weightedRainValue(pairs.filter(x=>x.row&&hasNumericValue(x.row.gust)),variableWeights.wind_gust_kmh,"gust");
+   const weightedHumidity=weightedRainValue(pairs.filter(x=>x.row&&hasNumericValue(x.row.rh)),variableWeights.relative_humidity_pct,"rh");
   return {
-   time,available:rs.length>0,
-   temp:weightedTemp===null?get("temp"):weightedTemp,
+   time,available:tempRows.length>0,
+   temp:weightedTemp===null?median(tempRows.map(x=>x.temp)):weightedTemp,
    feel:get("feel"),
-   rain:weightedProbability===null?get("rain"):weightedProbability,
-   mm:weightedAmount===null?get("mm"):weightedAmount,
+   rain:weightedProbability===null?median(rainPairs.map(x=>x.row.rain)):weightedProbability,
+   mm:weightedAmount===null?median(rainPairs.map(x=>x.row.mm)):weightedAmount,
    weightingApplied:weightedAmount!==null,probabilityWeightingApplied:weightedProbability!==null,
-   code,wind:weightedWind===null?get("wind"):weightedWind,
-   gust:weightedGust===null?get("gust"):weightedGust,
+   code,wind:weightedWind===null?median(rs.map(x=>x.wind)):weightedWind,
+   gust:weightedGust===null?median(rs.map(x=>x.gust)):weightedGust,
    dir:circularMean(rs.map(x=>x.dir)),
-   rh:weightedHumidity===null?get("rh"):weightedHumidity,
-   cloud:get("cloud"),uv:get("uv"),modelCount:rs.length,sourceCount:rs.length,
-   spreads:{rain:null,mmMin:amounts.length?Math.min(...amounts):undefined,mmMax:amounts.length?Math.max(...amounts):undefined,temp:spread(rs.map(x=>x.temp)),gust:spread(rs.map(x=>x.gust))}
+   rh:weightedHumidity===null?median(rs.map(x=>x.rh)):weightedHumidity,
+   cloud:get("cloud"),uv:get("uv"),modelCount:tempRows.length,sourceCount:tempRows.length,
+   spreads:{rain:null,mmMin:amounts.length?Math.min(...amounts):undefined,mmMax:amounts.length?Math.max(...amounts):undefined,temp:spread(tempRows.map(x=>x.temp)),gust:spread(rs.map(x=>x.gust))}
   };
  });
 }
@@ -2643,7 +2649,8 @@ async function loadV2ProviderRows(provider,courseName,date){
  const generatedAt=loaded.index?.generated_at,generatedMs=Date.parse(generatedAt||"");
  if(!Number.isFinite(generatedMs))throw Error(provider+" 快取缺少有效更新時間");
  const ageHours=(Date.now()-generatedMs)/3600000;
- if(ageHours < -0.083 || ageHours > 36)throw Error(provider+" 快取已過期或更新時間異常（"+ageHours.toFixed(1)+" 小時）");
+ // Keep provider freshness aligned with the 12-hour Open-Meteo cache ceiling.
+ if(ageHours < -0.083 || ageHours > 12)throw Error(provider+" 快取已超過12小時或更新時間異常（"+ageHours.toFixed(1)+" 小時）");
  const hours=loaded.course?.[date]?.providers?.[provider]?.hourly||[];
  const toCode=x=>{
   const t=String(x||"").toLowerCase();
@@ -2658,35 +2665,49 @@ async function loadV2ProviderRows(provider,courseName,date){
  };
  const rows=hours.filter(x=>{
   const stamp=String(x.time||""),hour=Number(stamp.slice(11,13));
-  // Visual Crossing precipitation is timestamped at the start of its hourly period;
-  // shift its rain row one hour forward to match the 06:00-18:00 verification convention.
+  // Temperature keeps its source timestamp; VC rain is aligned separately to the
+  // following hourly accumulation interval through rainTime.
   return stamp.slice(0,10)===date&&(provider==="Visual Crossing"?(hour>=5&&hour<=17):(hour>=6&&hour<=18));
- }).map(x=>({
-  time:provider==="Visual Crossing"?String(Number(String(x.time).slice(11,13))+1).padStart(2,"0")+":00":String(x.time).slice(11,16),temp:x.temperature_2m??null,feel:x.apparent_temperature??null,
-  mm:x.precipitation??null,rain:x.precipitation_probability??null,
-  wind:x.wind_speed_10m??null,gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,
-  rh:x.relative_humidity_2m??null,cloud:x.cloud_cover??null,uv:x.uv_index??null,
-  code:toCode(x.conditions||x.icon||x.symbol),
-  available:hasNumericValue(x.temperature_2m)&&hasNumericValue(x.precipitation)&&hasNumericValue(x.wind_speed_10m)
- })).filter(x=>/^\d{2}:\d{2}$/.test(x.time));
+ }).map(x=>{
+  const sourceTime=String(x.time).slice(11,16),sourceHour=Number(sourceTime.slice(0,2));
+  return {
+   time:sourceTime,
+   rainTime:provider==="Visual Crossing"&&sourceHour>=5&&sourceHour<=17?String(sourceHour+1).padStart(2,"0")+":00":sourceTime,
+   temp:x.temperature_2m??null,feel:x.apparent_temperature??null,
+   mm:x.precipitation??null,rain:x.precipitation_probability??null,
+   wind:x.wind_speed_10m??null,gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,
+   rh:x.relative_humidity_2m??null,cloud:x.cloud_cover??null,uv:x.uv_index??null,
+   code:toCode(x.conditions||x.icon||x.symbol),
+   available:hasNumericValue(x.temperature_2m)
+  };
+ }).filter(x=>/^\\d{2}:\\d{2}$/.test(x.time));
  return {rows,generatedAt:loaded.index.generated_at,horizon:loaded.index.hourly_horizon||loaded.index.forecast_horizon||""};
 }
 
 async function loadVisualCrossingRainRows(courseName,date){
  const base="https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather-PWA/visual-crossing-cache/";
  const index=await fetchJsonBounded(base+"index.json?ts="+Date.now(),6000,"no-store");
+ const generatedMs=Date.parse(index.generated_at||"");
+ if(!Number.isFinite(generatedMs))throw Error("Visual Crossing 快取缺少有效更新時間");
+ const ageHours=(Date.now()-generatedMs)/3600000;
+ if(ageHours < -0.083 || ageHours > 12)throw Error("Visual Crossing 快取已超過12小時或更新時間異常（"+ageHours.toFixed(1)+" 小時）");
  const rel=index.courses?.[courseName];
  if(!rel)return [];
  const cache=await fetchJsonBounded(base+rel+"?v="+encodeURIComponent(index.generated_at||"latest"),6000,"no-cache");
  const key=(cache.courses||{})[courseName]||Object.entries(cache.courses||{}).find(([n])=>String(n).trim().normalize("NFC")===String(courseName).trim().normalize("NFC"))?.[1];
  const hours=key?.[date]?.providers?.["Visual Crossing"]?.hourly||[];
- return hours.filter(x=>{const h=Number(String(x.time||"").slice(11,13));return h>=5&&h<=17;}).map(x=>({
-  time:String(Number(String(x.time||"").slice(11,13))+1).padStart(2,"0")+":00",mm:x.precipitation??null,rain:x.precipitation_probability??null,
-  temp:x.temperature_2m??null,feel:x.apparent_temperature??null,wind:x.wind_speed_10m??null,
-  gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,rh:x.relative_humidity_2m??null,
-  cloud:x.cloud_cover??null,uv:x.uv_index??null,code:null,
-  available:hasNumericValue(x.temperature_2m)&&hasNumericValue(x.precipitation)&&hasNumericValue(x.wind_speed_10m)
- }));
+ return hours.filter(x=>{const h=Number(String(x.time||"").slice(11,13));return h>=5&&h<=17;}).map(x=>{
+  const sourceTime=String(x.time||"").slice(11,16),sourceHour=Number(sourceTime.slice(0,2));
+  return {
+   time:sourceTime,
+   rainTime:sourceHour>=5&&sourceHour<=17?String(sourceHour+1).padStart(2,"0")+":00":sourceTime,
+   mm:x.precipitation??null,rain:x.precipitation_probability??null,
+   temp:x.temperature_2m??null,feel:x.apparent_temperature??null,wind:x.wind_speed_10m??null,
+   gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,rh:x.relative_humidity_2m??null,
+   cloud:x.cloud_cover??null,uv:x.uv_index??null,code:null,
+   available:hasNumericValue(x.temperature_2m)
+  };
+ });
 }
 let verificationWeightsPromise=null;
 async function loadVerificationWeights(){
@@ -3107,7 +3128,7 @@ async function loadForecast(p,date,forceRefresh=false){
  ["Visual Crossing","Foreca"].forEach((label,i)=>{
   const r=providerResults[i];
   if(r.status==="fulfilled"){
-   const rows=(r.value.rows||[]).filter(row=>row.available!==false);
+   const rows=(r.value.rows||[]);
    if(rows.length)active.externalProviderRows[label]=rows;
    active.v2ProviderStatus[label]={available:rows.length>0,usable:rows.length>=9,complete:rows.length>=13,count:rows.length,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
   }else active.v2ProviderStatus[label]={available:false,complete:false,count:0,error:r.reason?.message||String(r.reason)};
