@@ -66,10 +66,11 @@ jobs:
           test -s "$FORECA_OUT/index.json"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp scripts/push_cache_snapshot.py "$RUNNER_TEMP/push_cache_snapshot.py"
           git checkout --orphan foreca-cache
           git rm -rf . >/dev/null 2>&1 || true
           git clean -fdx
           cp -R "$FORECA_OUT/." .
           git add -A
           git commit -m "Publish 57-course independent Foreca cache"
-          git push origin HEAD:refs/heads/foreca-cache --force
+          python "$RUNNER_TEMP/push_cache_snapshot.py" foreca-cache
