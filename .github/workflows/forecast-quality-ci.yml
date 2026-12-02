@@ -16,6 +16,7 @@ on:
       - '.github/workflows/controlled-course-cache-validation.yml'
       - 'tests/**'
       - '.github/workflows/forecast-quality-ci.yml'
+      - '.github/workflows/verification-history.yml'
   workflow_dispatch:
 
 permissions:
@@ -81,4 +82,19 @@ jobs:
         run: node tests/consensus-fusion.test.js
       - name: Run forecast verification regression tests
         run: python -m unittest discover -s tests -v
+      - name: Checkout temperature verification history
+        uses: actions/checkout@v4
+        with:
+          ref: verification-history
+          path: verification-history
+          fetch-depth: 1
+      - name: Run temperature audit regression tests
+        working-directory: verification-history/verification
+        run: python -m unittest -v test_temperature_audit.py
+      - name: Validate temperature audit against current metrics
+        run: |
+          python verification-history/verification/temperature_audit.py \
+            --metrics verification-history/verification/metrics/latest.json \
+            --weights verification-history/verification/weights.json \
+            --output /tmp/temperature-audit-pr-check.json
 
