@@ -2,6 +2,12 @@ name: Stage 1 model freshness diagnostic tests
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/audit_model_freshness.py'
+      - 'tests/test_model_freshness.py'
+      - '.github/workflows/stage1-model-freshness-tests.yml'
   push:
     branches:
       - improve/stage1-model-freshness
