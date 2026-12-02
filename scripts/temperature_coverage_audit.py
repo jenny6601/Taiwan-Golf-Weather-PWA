@@ -114,7 +114,8 @@ def audit_observation_archives(observations_dir: Path, cutoff: date):
             "snapshots": 0, "schema_versions": {}, "course_items": 0,
             "quality_passed": 0, "station_present": 0, "timestamp_present": 0,
             "distance_eligible": 0, "age_eligible": 0, "numeric_temperature": 0,
-            "distinct_observation_hours": set(), "snapshot_times": set(),\n            "sample_course_fields": [], "nested_weather_fields": [],
+            "distinct_observation_hours": set(), "snapshot_times": set(),
+            "sample_course_fields": [], "nested_weather_fields": [],\n            "sample_course_fields": [], "nested_weather_fields": [],
         }
         try:
             with gzip.open(path, "rt", encoding="utf-8") as stream:
@@ -129,6 +130,10 @@ def audit_observation_archives(observations_dir: Path, cutoff: date):
                         stats["snapshot_times"].add(str(snapshot["snapshot_at"]))
                     for course_id, item in (snapshot.get("courses") or {}).items():
                         stats["course_items"] += 1
+                        if not stats["sample_course_fields"]:
+                            stats["sample_course_fields"] = sorted(item.keys())
+                            if isinstance(item.get("weather"), dict):
+                                stats["nested_weather_fields"] = sorted(item["weather"].keys())
                         if item.get("weather_station_quality_status") == "passed":
                             stats["quality_passed"] += 1
                         station = item.get("weather_station_code")
