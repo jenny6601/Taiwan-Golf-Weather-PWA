@@ -2647,7 +2647,7 @@ function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,exte
   return {
    time,available:rs.length>0||rainRows.length>0,
    temp:weightedTemp===null?median(temperaturePairs.map(x=>x.row.temp)):weightedTemp,
-   feel:get("feel"),
+   feel:median(temperaturePairs.map(x=>x.row.feel)),
    rain:weightedProbability===null?getRain("rain"):weightedProbability,
    mm:weightedAmount===null?getRain("mm"):weightedAmount,
    weightingApplied:weightedAmount!==null,probabilityWeightingApplied:weightedProbability!==null,
@@ -3255,6 +3255,25 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
   }
  }
  active.rows=base;
+ // Hidden API diagnostics: expose the exact hourly temperature contributors without changing the page layout.
+ try{
+  const sourceRows={...(active.modelRows||{}),...(active.externalProviderRows||{})};
+  const auditTimes=["09:00","10:00","11:00","12:00","13:00","14:00","15:00"];
+  const audit=auditTimes.map(time=>{
+   const values=Object.entries(sourceRows).map(([name,rows])=>{
+    const row=(rows||[]).find(x=>x.time===time);
+    return row&&row.available!==false&&hasNumericValue(row.temp)?name+"="+Number(row.temp).toFixed(1):null;
+   }).filter(Boolean);
+   const fused=base.find(x=>x.time===time);
+   return time+": 融合="+(fused?.temp==null?"—":Number(fused.temp).toFixed(1)+"°C")+"；有效來源="+(fused?.temperatureSourceCount??0)+"；來源值["+values.join("、")+"]；排除="+(fused?.temperatureExcludedSources||[]).join("、");
+  });
+  const providerAudit=["Visual Crossing","Foreca"].map(name=>{
+   const p=active.v2ProviderStatus?.[name];
+   return name+"："+(p?.available?"已載入":"未載入")+"；有效逐時="+(p?.count??0)+"；更新="+(p?.generatedAt||"—")+"；原因="+(p?.error||"—");
+  });
+  const box=$("apiDiagnosticsText");
+  if(box)box.textContent+="\n\n溫度融合逐時稽核（09:00–15:00）\n"+providerAudit.join("\n")+"\n"+audit.join("\n");
+ }catch(auditError){console.warn("temperature source audit unavailable",auditError);}
  renderPlayabilityAnalysis(base,p.name,date);
  const valid=base.filter(x=>x.available),avg=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?a.reduce((z,v)=>z+v,0)/a.length:null;},mx=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?Math.max(...a):null;};
  const fmt=(v,d=1)=>v===null||v===undefined?"—":Number(v).toFixed(d);
