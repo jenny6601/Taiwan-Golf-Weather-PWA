@@ -1,0 +1,47 @@
+name: Stage 2 six-model coverage audit
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main, improve/stage1-model-freshness]
+    paths:
+      - 'scripts/audit_core_model_coverage.py'
+      - 'tests/test_core_model_coverage.py'
+      - '.github/workflows/stage2-model-coverage-audit.yml'
+  push:
+    branches:
+      - improve/stage2-model-coverage
+    paths:
+      - 'scripts/audit_core_model_coverage.py'
+      - 'tests/test_core_model_coverage.py'
+      - '.github/workflows/stage2-model-coverage-audit.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run six-model coverage unit tests
+        working-directory: scripts
+        run: python -m unittest ../tests/test_core_model_coverage.py -v
+      - name: Fetch published course-cache branch
+        run: |
+          git fetch --no-tags --depth=1 origin course-cache
+          mkdir -p "$RUNNER_TEMP/course-cache"
+          git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/course-cache"
+      - name: Audit six-model coverage across all courses and dates
+        run: |
+          python scripts/audit_core_model_coverage.py "$RUNNER_TEMP/course-cache" --output core-model-coverage-report.json
+      - name: Upload six-model coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage2-six-model-coverage-report
+          path: core-model-coverage-report.json
+          if-no-files-found: error
+          retention-days: 7
