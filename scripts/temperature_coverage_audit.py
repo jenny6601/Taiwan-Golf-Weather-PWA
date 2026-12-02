@@ -98,6 +98,62 @@ def load_actual_weather(observations_dir: Path, cutoff: date):
     return actual
 
 
+def audit_observation_archives(observations_dir: Path, cutoff: date):
+    """Explain why archived snapshots do or do not yield qualifying hourly actuals."""
+    result = {}
+    if not observations_dir.exists():
+        return result
+    for path in sorted(observations_dir.glob("*.jsonl.gz")):
+        try:
+            file_day = date.fromisoformat(path.name.split(".")[0])
+        except ValueError:
+            continue
+        if file_day < cutoff:
+            continue
+        stats = {
+            "snapshots": 0, "schema_versions": {}, "course_items": 0,
+            "quality_passed": 0, "station_present": 0, "timestamp_present": 0,
+            "distance_eligible": 0, "age_eligible": 0, "numeric_temperature": 0,
+            "distinct_observation_hours": set(), "snapshot_times": set(),
+        }
+        try:
+            with gzip.open(path, "rt", encoding="utf-8") as stream:
+                for line in stream:
+                    if not line.strip():
+                        continue
+                    snapshot = json.loads(line)
+                    stats["snapshots"] += 1
+                    version = str(snapshot.get("snapshot_schema_version", 1))
+                    stats["schema_versions"][version] = stats["schema_versions"].get(version, 0) + 1
+                    if snapshot.get("snapshot_at"):
+                        stats["snapshot_times"].add(str(snapshot["snapshot_at"]))
+                    for course_id, item in (snapshot.get("courses") or {}).items():
+                        stats["course_items"] += 1
+                        if item.get("weather_station_quality_status") == "passed":
+                            stats["quality_passed"] += 1
+                        station = item.get("weather_station_code")
+                        stamp = parse_dt(item.get("weather_station_observed_at"))
+                        if station:
+                            stats["station_present"] += 1
+                        if stamp:
+                            stats["timestamp_present"] += 1
+                            stats["distinct_observation_hours"].add(stamp.astimezone(TZ).strftime("%Y-%m-%d %H:00"))
+                        distance = item.get("weather_station_distance_km")
+                        if distance is not None and float(distance) <= MAX_STATION_DISTANCE_KM:
+                            stats["distance_eligible"] += 1
+                        age = item.get("weather_station_observation_age_minutes")
+                        if age is not None and float(age) <= MAX_OBSERVATION_AGE_MIN:
+                            stats["age_eligible"] += 1
+                        if isinstance(item.get("temperature_c"), (int, float)):
+                            stats["numeric_temperature"] += 1
+        except (OSError, json.JSONDecodeError):
+            continue
+        stats["snapshot_times"] = sorted(stats["snapshot_times"])
+        stats["distinct_observation_hours"] = sorted(stats["distinct_observation_hours"])
+        result[file_day.isoformat()] = stats
+    return result
+
+
 def forecast_hour(row, source):
     value = str(row.get("weather_time") or row.get("time") or "")
     try:
@@ -149,7 +205,7 @@ def build_report(history_dir: Path, today=None, days=60, target_courses=None):
                             "valid_date": valid_date,
                             "lead_day": lead,
                             "source": source,
-                            "forecast_hours": set(),
+                            "forecast_hours": set(),\n                            "raw_forecast_rows": 0,\n                            "rows_with_numeric_temperature": 0,
                             "observation_hours": set(),
                             "matched_hours": set(),
                             "missing_forecast_hours": set(),
@@ -184,7 +240,7 @@ def build_report(history_dir: Path, today=None, days=60, target_courses=None):
             "valid_date": g["valid_date"],
             "lead_day": g["lead_day"],
             "source": g["source"],
-            "forecast_hour_count": len(forecast),
+            "raw_forecast_row_count": g["raw_forecast_rows"],\n            "forecast_rows_with_numeric_temperature": g["rows_with_numeric_temperature"],\n            "forecast_hour_count": len(forecast),
             "observation_available_hour_count": len(observation_hours_by_course_date[(name_key(g["course_name"]), g["valid_date"])]),
             "observation_available_hours": sorted(observation_hours_by_course_date[(name_key(g["course_name"]), g["valid_date"])]),
             "observation_matched_hour_count": len(matched),
@@ -210,7 +266,7 @@ def build_report(history_dir: Path, today=None, days=60, target_courses=None):
         "forecast_hours": "06:00-18:00 Asia/Taipei",
         "daily_extrema_minimum_matched_hours": MIN_DAILY_HOURS,
         "observation_quality_rule": "quality_status=passed; station distance <=15 km; observation age <=90 min",
-        "forecast_record_count": len(rows_out),
+        "observation_archive_diagnostics": audit_observation_archives(history_dir / "observations", cutoff),\n        "forecast_record_count": len(rows_out),
         "records_meeting_daily_extrema_gate": sum(r["daily_extrema_gate_met"] for r in rows_out),
         "records_below_daily_extrema_gate": sum(not r["daily_extrema_gate_met"] for r in rows_out),
         "by_source": {k: v for k, v in sorted(by_source.items())},
