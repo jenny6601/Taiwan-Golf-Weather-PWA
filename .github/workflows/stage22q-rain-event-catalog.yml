@@ -1,0 +1,25 @@
+name: Stage 22Q Rain Event Catalog Tests
+
+on:
+  pull_request:
+    paths:
+      - "scripts/stage22q_rain_event_catalog.py"
+      - "tests/test_stage22q_rain_event_catalog.py"
+      - ".github/workflows/stage22q-rain-event-catalog.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run event catalog tests
+        run: python -m unittest tests.test_stage22q_rain_event_catalog -v
+      - name: Compile script
+        run: python -m py_compile scripts/stage22q_rain_event_catalog.py
