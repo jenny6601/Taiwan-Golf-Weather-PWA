@@ -10,7 +10,7 @@ import argparse
 import gzip
 import json
 import tempfile
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from zoneinfo import ZoneInfo
@@ -21,7 +21,16 @@ TZ = ZoneInfo("Asia/Taipei")
 
 
 def run_simulation(now=None):
-    now = now or datetime.now(TZ)
+    capture_time_basis = "explicit"
+    if now is None:
+        # Anchor the replay to the actual core cache-index generation timestamp.
+        # This avoids falsely rejecting a valid cache merely because CI started later.
+        core_index = history.get_json(history.COURSE_INDEX_URL)
+        generated = history.parse_dt(core_index.get("generated_at"))
+        if generated is None:
+            raise RuntimeError("Core cache index has no valid generated_at timestamp")
+        now = generated.astimezone(TZ) + timedelta(minutes=1)
+        capture_time_basis = "core_cache_index_generated_at_plus_1_minute"
     with tempfile.TemporaryDirectory(prefix="forecast-manifest-simulation-") as temp:
         history.ROOT = Path(temp)
         result = history.archive_forecast_vintage(now)
@@ -57,6 +66,7 @@ def run_simulation(now=None):
             "status": "simulated",
             "issue_date": manifest["issue_date"],
             "captured_at": manifest["captured_at"],
+            "capture_time_basis": capture_time_basis,
             "cache_indexes": {
                 "open_meteo": {
                     "generated_at": manifest["forecast_cache_index_generated_at"],
