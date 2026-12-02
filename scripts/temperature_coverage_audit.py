@@ -118,6 +118,10 @@ def build_report(history_dir: Path, today=None, days=60, target_courses=None):
     cutoff = today - timedelta(days=days)
     actual = load_actual_weather(history_dir / "observations", cutoff)
     groups = {}
+    observation_hours_by_course_date = defaultdict(set)
+    for (course_key, valid_date, hour), obs in actual.items():
+        if isinstance(obs.get("temperature_c"), (int, float)) and 6 <= hour <= 18:
+            observation_hours_by_course_date[(course_key, valid_date)].add(hour)
     forecast_dir = history_dir / "forecasts"
     if forecast_dir.exists():
         for path in sorted(forecast_dir.glob("*.json.gz")):
@@ -181,6 +185,8 @@ def build_report(history_dir: Path, today=None, days=60, target_courses=None):
             "lead_day": g["lead_day"],
             "source": g["source"],
             "forecast_hour_count": len(forecast),
+            "observation_available_hour_count": len(observation_hours_by_course_date[(name_key(g["course_name"]), g["valid_date"])]),
+            "observation_available_hours": sorted(observation_hours_by_course_date[(name_key(g["course_name"]), g["valid_date"])]),
             "observation_matched_hour_count": len(matched),
             "matched_hours": sorted(matched),
             "missing_forecast_hours": sorted(hours - forecast),
