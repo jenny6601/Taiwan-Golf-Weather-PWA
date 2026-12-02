@@ -1,0 +1,52 @@
+name: Stage 22U Regional Rain Event Skill
+
+on:
+  pull_request:
+    paths:
+      - "scripts/stage22u_regional_rain_event_skill.py"
+      - "scripts/stage22_rain_observations.py"
+      - "tests/test_stage22u_regional_rain_event_skill.py"
+      - ".github/workflows/stage22u-regional-rain-event-skill.yml"
+  workflow_dispatch:
+    inputs:
+      as_of:
+        description: "Taipei local cutoff date (YYYY-MM-DD)"
+        required: true
+        default: "2026-12-02"
+
+permissions:
+  contents: read
+
+jobs:
+  regional-event-skill:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout evaluator
+        uses: actions/checkout@v4
+      - name: Checkout immutable observation and forecast archive
+        uses: actions/checkout@v4
+        with:
+          ref: verification-history
+          path: history
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -p 'test_stage22u_regional_rain_event_skill.py' -v
+      - name: Evaluate regional event skill
+        env:
+          REPLAY_DATE: ${{ inputs.as_of || '2026-12-02' }}
+        run: |
+          python scripts/stage22u_regional_rain_event_skill.py \
+            --history-dir history \
+            --as-of "$REPLAY_DATE" \
+            --window-days 60 \
+            --merge-gap-hours 2 \
+            --match-tolerance-hours 2 \
+            --output artifacts/stage22u-regional-event-skill.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stage22u-regional-event-skill
+          path: artifacts/stage22u-regional-event-skill.json
+          if-no-files-found: error
