@@ -24,10 +24,11 @@ def analyze(report: dict[str, Any]) -> dict[str, Any]:
     partial_hours: dict[str, int] = defaultdict(int)
     course_counts: dict[str, int] = defaultdict(int)
 
-    for date, courses in report.get("courses", {}).items():
+    dates = sorted({date for course_dates in report.get("courses", {}).values() for date in course_dates})
+    for date in dates:
         date_values: dict[str, list[float]] = defaultdict(list)
-        for course, dates in courses.items():
-            detail = dates.get(date)
+        for course, course_dates in report.get("courses", {}).items():
+            detail = course_dates.get(date)
             if not detail:
                 continue
             course_counts[date] += 1
