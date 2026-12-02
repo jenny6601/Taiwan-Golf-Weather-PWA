@@ -71,13 +71,13 @@ jobs:
         run: |
           python -m unittest discover -s history/verification -p 'test_temperature_audit.py' -v
           python history/verification/temperature_audit.py \
-            --metrics history/verification/verification/metrics/latest.json \
-            --weights history/verification/verification/weights.json \
-            --output history/verification/verification/temperature_audit_latest.json
+            --metrics history/verification/metrics/latest.json \
+            --weights history/verification/weights.json \
+            --output history/verification/temperature_audit_latest.json
           python - <<'PY'
           import json
           from pathlib import Path
-          report = json.loads(Path("history/verification/verification/temperature_audit_latest.json").read_text(encoding="utf-8"))
+          report = json.loads(Path("history/verification/temperature_audit_latest.json").read_text(encoding="utf-8"))
           print("Temperature audit:", report.get("overall_status"))
           print("Evaluated vintages:", report.get("evaluated_vintages"))
           print("Global eligible source/lead pairs:", report.get("global_eligible_source_lead_pairs"))
