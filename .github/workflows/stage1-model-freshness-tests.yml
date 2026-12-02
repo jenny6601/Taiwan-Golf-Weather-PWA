@@ -1,0 +1,57 @@
+name: Stage 1 model freshness diagnostic tests
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/audit_model_freshness.py'
+      - 'tests/test_model_freshness.py'
+      - '.github/workflows/stage1-model-freshness-tests.yml'
+  push:
+    branches:
+      - improve/stage1-model-freshness
+    paths:
+      - 'scripts/audit_model_freshness.py'
+      - 'tests/test_model_freshness.py'
+      - '.github/workflows/stage1-model-freshness-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run model freshness unit tests
+        run: python -m unittest discover -s tests -p 'test_model_freshness.py' -v
+      - name: Fetch published course-cache index
+        run: |
+          git fetch --no-tags --depth=1 origin course-cache
+          git show FETCH_HEAD:index.json > /tmp/course-cache-index.json
+      - name: Audit current published model freshness
+        id: freshness
+        shell: bash
+        run: |
+          set +e
+          python scripts/audit_model_freshness.py /tmp/course-cache-index.json --output model-freshness-report.json
+          audit_status=$?
+          set -e
+          if [ "$audit_status" -gt 1 ]; then
+            exit "$audit_status"
+          fi
+          echo "audit_exit_code=$audit_status" >> "$GITHUB_OUTPUT"
+          if [ "$audit_status" -eq 1 ]; then
+            echo "::warning::Published course-cache contains stale, missing, or invalid model timestamps."
+          fi
+      - name: Upload model freshness report
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage1-model-freshness-report
+          path: model-freshness-report.json
+          if-no-files-found: error
+          retention-days: 7
