@@ -27,7 +27,7 @@ The immutable history branch contains the observation data but not the verifier 
 | Wet hours in catalog | 27 |
 | Wet hours in verifier | 27 |
 
-<badge>ACCEPTED</badge> **Hourly keys and rainfall amounts match exactly across all 1,140 course/date/hour records.**
+**PASS** **Hourly keys and rainfall amounts match exactly across all 1,140 course/date/hour records.**
 
 ## Observed event windows
 
