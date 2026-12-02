@@ -7,10 +7,20 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-from temperature_pair_diagnostics import build_report
+from temperature_pair_diagnostics import build_report, build_station_candidates
 
 
 class TemperaturePairDiagnosticsTests(unittest.TestCase):
+    def test_station_candidates_report_distance_and_elevation_without_substitution(self):
+        report = build_station_candidates()
+        beitou = {row["station_code"]: row for row in report["北投國華"]}
+        self.assertEqual(beitou["C0AC40"]["station_minus_course_elevation_m"], 809)
+        self.assertEqual(beitou["C0AI40"]["station_minus_course_elevation_m"], -235)
+        self.assertEqual(beitou["C0AI40"]["selection_status"], "candidate_only_not_substituted")
+        jiaoxi = {row["station_code"]: row for row in report["礁溪"]}
+        self.assertEqual(jiaoxi["C0UB00"]["station_minus_course_elevation_m"], 109)
+        self.assertEqual(jiaoxi["C0U600"]["station_minus_course_elevation_m"], -260)
+
     def test_pairs_include_station_attribution_and_error_metrics(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
