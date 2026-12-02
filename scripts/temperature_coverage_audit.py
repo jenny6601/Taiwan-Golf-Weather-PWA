@@ -245,6 +245,7 @@ def build_report(history_dir: Path, today=None, days=60, target_courses=None):
         "course_dates_with_temperature": set(), "expected_course_dates": set(),
     })
     archive_vintage_dates = set()
+    archive_metadata = []
     if forecast_dir.exists():
         for path in sorted(forecast_dir.glob("*.json.gz")):
             try:
@@ -255,6 +256,32 @@ def build_report(history_dir: Path, today=None, days=60, target_courses=None):
             if issue_date < cutoff:
                 continue
             archive_vintage_dates.add(issue_date.isoformat())
+            issued_at = parse_dt(archive.get("issued_at"))
+            cache_generated_at = parse_dt(archive.get("forecast_cache_generated_at"))
+            model_generated = archive.get("model_generated_at") or {}
+            model_ages = {}
+            for model_name, generated_value in model_generated.items():
+                model_stamp = parse_dt(generated_value)
+                model_ages[model_name] = {
+                    "generated_at": generated_value,
+                    "age_hours_at_archive": round((issued_at - model_stamp).total_seconds() / 3600, 2)
+                    if issued_at and model_stamp else None,
+                }
+            archive_metadata.append({
+                "issue_date": issue_date.isoformat(),
+                "issued_at": archive.get("issued_at"),
+                "forecast_cache_generated_at": archive.get("forecast_cache_generated_at"),
+                "forecast_cache_age_hours_at_archive": round(
+                    (issued_at - cache_generated_at).total_seconds() / 3600, 2
+                ) if issued_at and cache_generated_at else None,
+                "model_generated_at": model_ages,
+                "visual_crossing_generated_at": archive.get("visual_crossing_generated_at"),
+                "visual_crossing_age_hours_at_archive": archive.get("visual_crossing_age_hours"),
+                "foreca_generated_at": archive.get("foreca_generated_at"),
+                "foreca_timestamp_recorded": bool(archive.get("foreca_generated_at")),
+                "source_names": archive.get("sources", []),
+                "course_count": archive.get("course_count"),
+            })
             for course_name, course in (archive.get("courses") or {}).items():
                 for valid_date, day in (course.get("valid_dates") or {}).items():
                     lead = int(day.get("lead_days") or 0)
@@ -378,6 +405,7 @@ def build_report(history_dir: Path, today=None, days=60, target_courses=None):
         "observation_archive_diagnostics": audit_observation_archives(history_dir / "observations", cutoff),
         "forecast_archive_vintage_count": len(archive_vintage_dates),
         "forecast_archive_vintage_dates": sorted(archive_vintage_dates),
+        "forecast_archive_vintage_metadata": sorted(archive_metadata, key=lambda row: row["issue_date"]),
         "forecast_archive_coverage_by_source_lead": forecast_coverage_rows,
         "forecast_record_count": len(rows_out),
         "records_meeting_daily_extrema_gate": sum(r["daily_extrema_gate_met"] for r in rows_out),
