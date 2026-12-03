@@ -2555,7 +2555,7 @@ function extract(data,date){
 }
 async function getRainProbability(lat,lon,date){
  // 降雨機率獨立載入；系集請求逾時不應拖住核心預報。
- const models=[['ECMWF IFS ENS','ecmwf_ifs025'],['NOAA GFS ENS','gfs_seamless'],['DWD ICON EPS','icon_seamless']];
+ const models=[['ECMWF IFS ENS','ecmwf_ifs025_ensemble'],['NOAA GFS ENS','ncep_gefs_seamless'],['DWD ICON EPS','icon_seamless_eps']];
  const results=await Promise.allSettled(models.map(async ([label,model])=>{
   const url=`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=precipitation&models=${encodeURIComponent(model)}&timezone=Asia%2FTaipei&forecast_days=16`;
   const r=await fetchWithRetry(url,{},label,14000),d=await r.json(),h=d.hourly||{},times=h.time||[];
