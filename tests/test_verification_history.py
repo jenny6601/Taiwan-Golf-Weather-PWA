@@ -1,6 +1,7 @@
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from datetime import datetime
 from pathlib import Path
 
@@ -110,6 +111,67 @@ class ForecastVerificationGateTests(unittest.TestCase):
             "Core forecast cache", 4, now=now
         )
         self.assertAlmostEqual(age, 2.0)
+
+    def test_provider_day_requirements_shrink_with_remaining_play_window(self):
+        afternoon = datetime(2026, 12, 3, 13, 27, tzinfo=audit.TAIPEI_TZ)
+        self.assertEqual(
+            audit.provider_day_requirements("2026-12-03", now=afternoon),
+            ("2026-12-03", 13, 6),
+        )
+
+        near_close = datetime(2026, 12, 3, 18, 55, tzinfo=audit.TAIPEI_TZ)
+        self.assertEqual(
+            audit.provider_day_requirements("2026-12-03", now=near_close),
+            ("2026-12-03", 18, 1),
+        )
+
+    def test_provider_day_requirements_roll_to_tomorrow_after_play_window(self):
+        evening = datetime(2026, 12, 3, 19, 0, tzinfo=audit.TAIPEI_TZ)
+        self.assertEqual(
+            audit.provider_day_requirements("2026-12-03", now=evening),
+            ("2026-12-04", 6, 9),
+        )
+
+        before_dawn = datetime(2026, 12, 3, 5, 30, tzinfo=audit.TAIPEI_TZ)
+        self.assertEqual(
+            audit.provider_day_requirements("2026-12-03", now=before_dawn),
+            ("2026-12-03", 6, 9),
+        )
+
+    def test_live_provider_audit_accepts_six_remaining_afternoon_hours(self):
+        now = datetime(2026, 12, 3, 13, 27, tzinfo=audit.TAIPEI_TZ)
+        index = {"courses": {"礁溪": "courses/test.json"}}
+        for provider_name, source_hours in (
+            ("Visual Crossing", range(12, 18)),
+            ("Foreca", range(13, 19)),
+        ):
+            rows = [
+                {
+                    "time": f"2026-12-03T{hour:02d}:00",
+                    "temperature_2m": 24,
+                    "precipitation": 0,
+                    "wind_speed_10m": 3,
+                }
+                for hour in source_hours
+            ]
+            payload = {
+                "courses": {
+                    "礁溪": {
+                        "2026-12-03": {
+                            "providers": {
+                                provider_name: {"status": "ok", "hourly": rows}
+                            }
+                        }
+                    }
+                }
+            }
+            with patch.object(audit, "fetch_json", return_value=payload):
+                self.assertTrue(
+                    audit.audit_provider_course(
+                        "礁溪", index, "https://example.invalid/",
+                        provider_name, "2026-12-03", now=now
+                    )
+                )
 
     def test_live_audit_requires_five_core_models_per_course(self):
         rows = {
