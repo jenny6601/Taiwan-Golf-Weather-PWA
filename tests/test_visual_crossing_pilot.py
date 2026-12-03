@@ -46,6 +46,20 @@ class VisualCrossingRetryTests(unittest.TestCase):
         self.assertEqual(opened.call_count, 2)
         sleep.assert_called_once_with(2.0)
 
+    def test_429_gzip_error_body_is_decoded_without_content_encoding_header(self):
+        def make_error():
+            return urllib.error.HTTPError(
+                "https://example.invalid", 429, "Too Many Requests",
+                Message(), io.BytesIO(gzip.compress(b"maximum concurrent jobs exceeded"))
+            )
+        with patch.object(
+            vc.urllib.request, "urlopen",
+            side_effect=[make_error() for _ in range(5)]
+        ):
+            with patch.object(vc.time, "sleep"):
+                with self.assertRaisesRegex(RuntimeError, "maximum concurrent jobs exceeded"):
+                    vc.get_json("https://example.invalid")
+
     def test_429_without_retry_after_uses_backoff(self):
         headers = Message()
         error = urllib.error.HTTPError(

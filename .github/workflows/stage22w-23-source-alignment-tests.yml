@@ -1,0 +1,45 @@
+name: Stage 22W-23 source alignment regression
+
+on:
+  push:
+    branches:
+      - preview/stage22w-23-source-time-vc429-20261203
+    paths:
+      - 'scripts/visual_crossing_pilot.py'
+      - 'scripts/verification_history.py'
+      - 'tests/test_visual_crossing_pilot.py'
+      - '.github/workflows/stage22w-23-source-alignment-tests.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Visual Crossing 429 retry regression
+        run: python -m unittest discover -s tests -p 'test_visual_crossing_pilot.py' -v
+      - name: Python syntax validation
+        run: python -m py_compile scripts/visual_crossing_pilot.py scripts/verification_history.py
+      - name: Read-only live-cache integration (57 courses, eight sources)
+        run: python scripts/stage22w23_live_cache_integration.py
+      - name: Source timestamp metadata assertions
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          source = Path("scripts/verification_history.py").read_text(encoding="utf-8")
+          for token in (
+              '"visual_crossing_generated_at": vc_generated_at',
+              '"visual_crossing_age_hours": round(vc_age_h, 2)',
+              '"foreca_generated_at": foreca_generated_at',
+              '"foreca_age_hours": round(foreca_age_h, 2)',
+              '"foreca_cache_age_hours": round(foreca_age_h, 2)',
+          ):
+              assert token in source, f"Missing source freshness metadata: {token}"
+          print("VC and Foreca issue-time metadata fields are present.")
+          PY

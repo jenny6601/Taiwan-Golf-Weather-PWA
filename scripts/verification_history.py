@@ -268,9 +268,11 @@ def archive_forecast_vintage(now: datetime) -> dict:
 
     vc_index = {}
     vc_age_h = None
+    vc_generated_at = None
     try:
         vc_index = get_json(VC_INDEX_URL)
-        vc_generated = parse_dt(vc_index.get("generated_at"))
+        vc_generated_at = vc_index.get("generated_at")
+        vc_generated = parse_dt(vc_generated_at)
         if vc_generated:
             vc_age_h = (now.astimezone(timezone.utc) - vc_generated).total_seconds() / 3600
         if not vc_generated or vc_age_h < -1 or vc_age_h > VC_MAX_AGE_HOURS:
@@ -280,9 +282,11 @@ def archive_forecast_vintage(now: datetime) -> dict:
 
     foreca_index = {}
     foreca_age_h = None
+    foreca_generated_at = None
     try:
         foreca_index = get_json(FORECA_INDEX_URL)
-        foreca_generated = parse_dt(foreca_index.get("generated_at"))
+        foreca_generated_at = foreca_index.get("generated_at")
+        foreca_generated = parse_dt(foreca_generated_at)
         if foreca_generated:
             foreca_age_h = (now.astimezone(timezone.utc) - foreca_generated).total_seconds() / 3600
         if not foreca_generated or foreca_age_h < -1 or foreca_age_h > FORECA_MAX_AGE_HOURS:
@@ -320,8 +324,10 @@ def archive_forecast_vintage(now: datetime) -> dict:
         "model_generated_at": course_index.get("model_generated_at", {}),
         "model_names": model_names,
         "model_metadata": course_index.get("model_metadata", {}),
-        "visual_crossing_generated_at": vc_index.get("generated_at") if vc_index else None,
+        "visual_crossing_generated_at": vc_generated_at,
         "visual_crossing_age_hours": round(vc_age_h, 2) if vc_age_h is not None else None,
+        "foreca_generated_at": foreca_generated_at,
+        "foreca_age_hours": round(foreca_age_h, 2) if foreca_age_h is not None else None,
         "course_count": len(course_items),
         "sources": list(model_names) + (["Visual Crossing"] if vc_index else []) + (["Foreca"] if foreca_index else []),
         "courses": {},
@@ -454,6 +460,8 @@ def archive_forecast_vintage(now: datetime) -> dict:
         "model_coverage": model_coverage,
         "visual_crossing_coverage": archive["visual_crossing_course_coverage"],
         "forecast_cache_age_hours": round(age_h, 2),
+        "visual_crossing_cache_age_hours": round(vc_age_h, 2) if vc_age_h is not None else None,
+        "foreca_cache_age_hours": round(foreca_age_h, 2) if foreca_age_h is not None else None,
     }
 
 class Score:

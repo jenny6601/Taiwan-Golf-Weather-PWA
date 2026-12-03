@@ -3044,7 +3044,7 @@ async function loadForecast(p,date,forceRefresh=false){
   $("status").textContent="正在讀取預報快取資料…";
   cacheCandidate=await loadForecastCache(p.name);cacheAgeMinutes=cacheCandidate._cacheAgeMinutes;cacheGeneratedAt=cacheCandidate.generated_at;
   const cached=cachedCourseModels(cacheCandidate,p.name,date);
-  if(!Object.keys(cached).length)modelErrors.push("快取沒有此球場／日期的逐時資料");
+  if(!Object.keys(cached).length){cacheNotice="快取沒有此球場／日期的有效逐時資料，已改用即時API";modelErrors.push("快取沒有此球場／日期的逐時資料");}
   else if(cacheAgeMinutes<=360){
    active.modelRows=cached;forecastSource="GitHub Actions 預報快取（"+Object.keys(cached).length+"/6組模式）";
    if(cacheAgeMinutes>180){
@@ -3057,7 +3057,11 @@ async function loadForecast(p,date,forceRefresh=false){
    cacheNotice="｜資料已超過6小時，先顯示舊快取並在背景更新；僅供暫時參考";
   }else{cacheNotice="｜預報快取超過12小時，改查即時API";modelErrors.push("快取已超過12小時，先嘗試即時API");}
  }catch(e){
-  const cacheError="預報快取不可用："+(e.message||String(e));
+  const cacheMessage=e.message||String(e);
+  const cacheError="預報快取不可用："+cacheMessage;
+  if(forceRefresh)cacheNotice="背景更新刻意略過快取，直接查詢即時API";
+  else if(/超過12小時/.test(cacheMessage))cacheNotice="快取已超過12小時，已停用並改用即時API";
+  else cacheNotice="快取不可用，已改用即時API（"+cacheMessage+"）";
   modelErrors.push(cacheError);
   const diagCache=$("apiDiagnosticsText");
   if(diagCache)diagCache.textContent="球場："+p.name+"\n日期："+date+"\n\n階段 1/2："+cacheError+"\n階段 2/2：準備改用 Open-Meteo 即時API。";
