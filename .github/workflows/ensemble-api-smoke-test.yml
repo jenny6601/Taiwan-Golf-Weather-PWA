@@ -1,0 +1,26 @@
+name: Ensemble rainfall API smoke test
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'v33-preview/index.html'
+      - 'scripts/ensemble_api_smoke_test.py'
+      - '.github/workflows/ensemble-api-smoke-test.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  ensemble-api-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test live ensemble precipitation endpoints
+        run: python scripts/ensemble_api_smoke_test.py
