@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-02T11:27:37.247595+08:00",
+  "generated_at": "2026-12-03T09:08:08.801110+08:00",
   "verification_source": "Quality-controlled CWA hourly weather observations",
   "forecast_sources": [
     "ECMWF IFS",
@@ -221,9 +221,91 @@
       }
     },
     "3": {
-      "source_count": 0,
-      "ranked_sources": [],
-      "sources": {}
+      "source_count": 8,
+      "ranked_sources": [
+        "DWD ICON",
+        "NOAA GFS",
+        "ECMWF IFS",
+        "Canada GEM",
+        "Foreca",
+        "ECMWF AIFS",
+        "Visual Crossing",
+        "JMA GSM"
+      ],
+      "sources": {
+        "ECMWF IFS": {
+          "sample_count": 108,
+          "distinct_vintage_count": 1,
+          "MAE_C": 1.432,
+          "RMSE_C": 1.822,
+          "Bias_C": 0.497,
+          "bias_direction": "neutral",
+          "weighting_eligible": false
+        },
+        "NOAA GFS": {
+          "sample_count": 108,
+          "distinct_vintage_count": 1,
+          "MAE_C": 1.401,
+          "RMSE_C": 1.825,
+          "Bias_C": 1.027,
+          "bias_direction": "warm",
+          "weighting_eligible": false
+        },
+        "DWD ICON": {
+          "sample_count": 108,
+          "distinct_vintage_count": 1,
+          "MAE_C": 1.144,
+          "RMSE_C": 1.446,
+          "Bias_C": -0.406,
+          "bias_direction": "neutral",
+          "weighting_eligible": false
+        },
+        "JMA GSM": {
+          "sample_count": 108,
+          "distinct_vintage_count": 1,
+          "MAE_C": 3.51,
+          "RMSE_C": 3.953,
+          "Bias_C": -3.405,
+          "bias_direction": "cool",
+          "weighting_eligible": false
+        },
+        "Canada GEM": {
+          "sample_count": 108,
+          "distinct_vintage_count": 1,
+          "MAE_C": 1.582,
+          "RMSE_C": 2.057,
+          "Bias_C": 1.195,
+          "bias_direction": "warm",
+          "weighting_eligible": false
+        },
+        "ECMWF AIFS": {
+          "sample_count": 108,
+          "distinct_vintage_count": 1,
+          "MAE_C": 1.808,
+          "RMSE_C": 2.245,
+          "Bias_C": -1.49,
+          "bias_direction": "cool",
+          "weighting_eligible": false
+        },
+        "Visual Crossing": {
+          "sample_count": 108,
+          "distinct_vintage_count": 1,
+          "MAE_C": 2.043,
+          "RMSE_C": 2.291,
+          "Bias_C": -1.941,
+          "bias_direction": "cool",
+          "weighting_eligible": false
+        },
+        "Foreca": {
+          "sample_count": 108,
+          "distinct_vintage_count": 1,
+          "MAE_C": 1.621,
+          "RMSE_C": 1.975,
+          "Bias_C": 1.09,
+          "bias_direction": "warm",
+          "weighting_eligible": false
+        }
+      }
     },
     "4": {
       "source_count": 0,
@@ -573,7 +655,64 @@
           "Bias": 1.42
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.9,
+          "RMSE": 0.9,
+          "Bias": 0.9
+        },
+        "NOAA GFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 2.4,
+          "RMSE": 2.4,
+          "Bias": 2.4
+        },
+        "DWD ICON": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.2,
+          "RMSE": 0.2,
+          "Bias": -0.2
+        },
+        "JMA GSM": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.5,
+          "RMSE": 0.5,
+          "Bias": -0.5
+        },
+        "Canada GEM": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.7,
+          "RMSE": 0.7,
+          "Bias": 0.7
+        },
+        "ECMWF AIFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.5,
+          "RMSE": 1.5,
+          "Bias": -1.5
+        },
+        "Visual Crossing": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 2.1,
+          "RMSE": 2.1,
+          "Bias": -2.1
+        },
+        "Foreca": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.78,
+          "RMSE": 0.78,
+          "Bias": 0.78
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -705,7 +844,64 @@
           "Bias": -1.99
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.0,
+          "RMSE": 2.04,
+          "Bias": -2.0
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.25,
+          "RMSE": 1.298,
+          "Bias": -1.25
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.9,
+          "RMSE": 2.927,
+          "Bias": -2.9
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.75,
+          "RMSE": 3.75,
+          "Bias": -3.75
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.9,
+          "RMSE": 0.949,
+          "Bias": -0.9
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.3,
+          "RMSE": 4.31,
+          "Bias": -4.3
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.45,
+          "RMSE": 3.45,
+          "Bias": -3.45
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.5,
+          "RMSE": 1.605,
+          "Bias": -1.5
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -837,7 +1033,64 @@
           "Bias": 8.08
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.85,
+          "RMSE": 4.856,
+          "Bias": 4.85
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 6.5,
+          "RMSE": 6.507,
+          "Bias": 6.5
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.95,
+          "RMSE": 3.958,
+          "Bias": 3.95
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.3,
+          "RMSE": 2.435,
+          "Bias": 2.3
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 5.9,
+          "RMSE": 5.908,
+          "Bias": 5.9
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.85,
+          "RMSE": 2.861,
+          "Bias": 2.85
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.55,
+          "RMSE": 2.574,
+          "Bias": 2.55
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 6.685,
+          "RMSE": 6.693,
+          "Bias": 6.685
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -969,7 +1222,64 @@
           "Bias": 0.92
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.45,
+          "RMSE": 0.57,
+          "Bias": 0.35
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.05,
+          "RMSE": 1.142,
+          "Bias": 1.05
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.65,
+          "RMSE": 0.738,
+          "Bias": -0.35
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.9,
+          "RMSE": 4.95,
+          "Bias": -4.9
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.5,
+          "RMSE": 0.583,
+          "Bias": 0.3
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.0,
+          "RMSE": 2.062,
+          "Bias": -2.0
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.95,
+          "RMSE": 2.055,
+          "Bias": -1.95
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.6,
+          "RMSE": 1.609,
+          "Bias": 1.6
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -1101,7 +1411,64 @@
           "Bias": 1.2
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.5,
+          "RMSE": 1.552,
+          "Bias": 1.5
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.9,
+          "RMSE": 1.903,
+          "Bias": 1.9
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.35,
+          "RMSE": 0.381,
+          "Bias": 0.15
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.0,
+          "RMSE": 3.027,
+          "Bias": -3.0
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.85,
+          "RMSE": 0.962,
+          "Bias": 0.85
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.55,
+          "RMSE": 0.57,
+          "Bias": -0.15
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.35,
+          "RMSE": 1.423,
+          "Bias": -1.35
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.58,
+          "RMSE": 1.586,
+          "Bias": 1.58
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -1233,7 +1600,64 @@
           "Bias": -1.87
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.6,
+          "RMSE": 1.603,
+          "Bias": -1.6
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.35,
+          "RMSE": 0.495,
+          "Bias": -0.35
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.55,
+          "RMSE": 2.55,
+          "Bias": -2.55
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 6.25,
+          "RMSE": 6.252,
+          "Bias": -6.25
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.0,
+          "RMSE": 0.0,
+          "Bias": 0.0
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.6,
+          "RMSE": 2.6,
+          "Bias": -2.6
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.2,
+          "RMSE": 3.214,
+          "Bias": -3.2
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.62,
+          "RMSE": 1.653,
+          "Bias": -1.62
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -1365,7 +1789,64 @@
           "Bias": -0.21
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.7,
+          "RMSE": 0.7,
+          "Bias": -0.7
+        },
+        "NOAA GFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.1,
+          "RMSE": 0.1,
+          "Bias": -0.1
+        },
+        "DWD ICON": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 2.3,
+          "RMSE": 2.3,
+          "Bias": -2.3
+        },
+        "JMA GSM": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 6.7,
+          "RMSE": 6.7,
+          "Bias": -6.7
+        },
+        "Canada GEM": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.2,
+          "RMSE": 0.2,
+          "Bias": 0.2
+        },
+        "ECMWF AIFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.5,
+          "RMSE": 1.5,
+          "Bias": -1.5
+        },
+        "Visual Crossing": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 3.9,
+          "RMSE": 3.9,
+          "Bias": -3.9
+        },
+        "Foreca": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.68,
+          "RMSE": 1.68,
+          "Bias": -1.68
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -1440,7 +1921,64 @@
         }
       },
       "2": {},
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.6,
+          "RMSE": 0.6,
+          "Bias": 0.6
+        },
+        "NOAA GFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.1,
+          "RMSE": 0.1,
+          "Bias": 0.1
+        },
+        "DWD ICON": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.3,
+          "RMSE": 0.3,
+          "Bias": -0.3
+        },
+        "JMA GSM": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 3.8,
+          "RMSE": 3.8,
+          "Bias": -3.8
+        },
+        "Canada GEM": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.9,
+          "RMSE": 0.9,
+          "Bias": 0.9
+        },
+        "ECMWF AIFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.1,
+          "RMSE": 1.1,
+          "Bias": -1.1
+        },
+        "Visual Crossing": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.6,
+          "RMSE": 1.6,
+          "Bias": -1.6
+        },
+        "Foreca": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.96,
+          "RMSE": 0.96,
+          "Bias": 0.96
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -1572,7 +2110,64 @@
           "Bias": -1.74
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.35,
+          "RMSE": 0.354,
+          "Bias": 0.35
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.15,
+          "RMSE": 0.158,
+          "Bias": -0.15
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.25,
+          "RMSE": 0.255,
+          "Bias": -0.05
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.15,
+          "RMSE": 3.263,
+          "Bias": -3.15
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.0,
+          "RMSE": 2.022,
+          "Bias": 2.0
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.45,
+          "RMSE": 0.636,
+          "Bias": -0.45
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.5,
+          "RMSE": 1.616,
+          "Bias": -1.5
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.11,
+          "RMSE": 0.11,
+          "Bias": -0.11
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -1704,7 +2299,64 @@
           "Bias": 1.59
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.35,
+          "RMSE": 0.495,
+          "Bias": 0.35
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.7,
+          "RMSE": 1.726,
+          "Bias": 1.7
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.75,
+          "RMSE": 0.791,
+          "Bias": 0.75
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.95,
+          "RMSE": 3.07,
+          "Bias": -2.95
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.65,
+          "RMSE": 1.71,
+          "Bias": 1.65
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.65,
+          "RMSE": 0.791,
+          "Bias": -0.65
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.8,
+          "RMSE": 1.0,
+          "Bias": -0.8
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.295,
+          "RMSE": 1.299,
+          "Bias": 1.295
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -1836,7 +2488,64 @@
           "Bias": 1.27
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.8,
+          "RMSE": 0.894,
+          "Bias": -0.8
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.8,
+          "RMSE": 0.854,
+          "Bias": 0.8
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.4,
+          "RMSE": 0.566,
+          "Bias": -0.4
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.6,
+          "RMSE": 2.602,
+          "Bias": -2.6
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.8,
+          "RMSE": 0.825,
+          "Bias": 0.8
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.0,
+          "RMSE": 3.041,
+          "Bias": -3.0
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.0,
+          "RMSE": 3.0,
+          "Bias": -3.0
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.865,
+          "RMSE": 0.955,
+          "Bias": 0.405
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -1911,7 +2620,64 @@
           "Bias": 0.72
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.15,
+          "RMSE": 1.275,
+          "Bias": 1.15
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.85,
+          "RMSE": 0.962,
+          "Bias": 0.85
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.4,
+          "RMSE": 0.5,
+          "Bias": 0.3
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.6,
+          "RMSE": 2.602,
+          "Bias": -2.6
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.9,
+          "RMSE": 1.942,
+          "Bias": 1.9
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.4,
+          "RMSE": 0.566,
+          "Bias": -0.4
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.15,
+          "RMSE": 1.177,
+          "Bias": -1.15
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.085,
+          "RMSE": 1.294,
+          "Bias": 1.085
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -2043,7 +2809,64 @@
           "Bias": -0.67
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.9,
+          "RMSE": 0.922,
+          "Bias": -0.9
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.65,
+          "RMSE": 0.652,
+          "Bias": -0.65
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.4,
+          "RMSE": 2.402,
+          "Bias": -2.4
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 5.5,
+          "RMSE": 5.508,
+          "Bias": -5.5
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.6,
+          "RMSE": 0.608,
+          "Bias": 0.6
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.2,
+          "RMSE": 3.2,
+          "Bias": -3.2
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.85,
+          "RMSE": 3.858,
+          "Bias": -3.85
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.395,
+          "RMSE": 0.46,
+          "Bias": -0.395
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -2175,7 +2998,64 @@
           "Bias": 0.79
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.75,
+          "RMSE": 1.904,
+          "Bias": 1.75
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.5,
+          "RMSE": 2.508,
+          "Bias": 2.5
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.85,
+          "RMSE": 0.886,
+          "Bias": 0.85
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.8,
+          "RMSE": 0.854,
+          "Bias": -0.8
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.8,
+          "RMSE": 2.807,
+          "Bias": 2.8
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.25,
+          "RMSE": 0.354,
+          "Bias": -0.25
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.85,
+          "RMSE": 0.863,
+          "Bias": -0.85
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.495,
+          "RMSE": 2.654,
+          "Bias": 2.495
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -2307,7 +3187,64 @@
           "Bias": -1.04
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.2,
+          "RMSE": 0.2,
+          "Bias": -0.2
+        },
+        "NOAA GFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.3,
+          "RMSE": 1.3,
+          "Bias": 1.3
+        },
+        "DWD ICON": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.1,
+          "RMSE": 0.1,
+          "Bias": 0.1
+        },
+        "JMA GSM": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 3.2,
+          "RMSE": 3.2,
+          "Bias": -3.2
+        },
+        "Canada GEM": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 2.3,
+          "RMSE": 2.3,
+          "Bias": 2.3
+        },
+        "ECMWF AIFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.7,
+          "RMSE": 1.7,
+          "Bias": -1.7
+        },
+        "Visual Crossing": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.6,
+          "RMSE": 1.6,
+          "Bias": -1.6
+        },
+        "Foreca": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.03,
+          "RMSE": 1.03,
+          "Bias": 1.03
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -2439,7 +3376,64 @@
           "Bias": 0.53
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.15,
+          "RMSE": 1.202,
+          "Bias": 1.15
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.85,
+          "RMSE": 0.863,
+          "Bias": 0.85
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.3,
+          "RMSE": 0.361,
+          "Bias": 0.3
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.6,
+          "RMSE": 2.617,
+          "Bias": -2.6
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.5,
+          "RMSE": 1.513,
+          "Bias": 1.5
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.4,
+          "RMSE": 0.447,
+          "Bias": -0.4
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.15,
+          "RMSE": 1.151,
+          "Bias": -1.15
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.76,
+          "RMSE": 1.838,
+          "Bias": 1.76
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -2571,7 +3565,64 @@
           "Bias": -0.01
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.5,
+          "RMSE": 1.5,
+          "Bias": 1.5
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.7,
+          "RMSE": 1.726,
+          "Bias": 1.7
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.45,
+          "RMSE": 0.57,
+          "Bias": 0.45
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.1,
+          "RMSE": 2.247,
+          "Bias": -2.1
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.6,
+          "RMSE": 2.608,
+          "Bias": 2.6
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.55,
+          "RMSE": 0.652,
+          "Bias": -0.55
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.05,
+          "RMSE": 1.107,
+          "Bias": -1.05
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.635,
+          "RMSE": 1.636,
+          "Bias": 1.635
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -2703,7 +3754,64 @@
           "Bias": 2.45
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.1,
+          "RMSE": 0.141,
+          "Bias": 0.1
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.25,
+          "RMSE": 1.251,
+          "Bias": 1.25
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.2,
+          "RMSE": 1.204,
+          "Bias": -1.2
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 5.05,
+          "RMSE": 5.052,
+          "Bias": -5.05
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.85,
+          "RMSE": 1.851,
+          "Bias": 1.85
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.15,
+          "RMSE": 2.151,
+          "Bias": -2.15
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.65,
+          "RMSE": 1.669,
+          "Bias": -1.65
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.14,
+          "RMSE": 2.168,
+          "Bias": 2.14
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -2835,7 +3943,64 @@
           "Bias": 1.62
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.3,
+          "RMSE": 2.404,
+          "Bias": 2.3
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.25,
+          "RMSE": 1.329,
+          "Bias": 1.25
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.45,
+          "RMSE": 0.636,
+          "Bias": -0.45
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.7,
+          "RMSE": 2.7,
+          "Bias": -2.7
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.05,
+          "RMSE": 2.099,
+          "Bias": 2.05
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.6,
+          "RMSE": 0.781,
+          "Bias": -0.6
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.1,
+          "RMSE": 2.1,
+          "Bias": -2.1
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.865,
+          "RMSE": 0.964,
+          "Bias": 0.425
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -2967,7 +4132,64 @@
           "Bias": 1.01
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.55,
+          "RMSE": 0.604,
+          "Bias": 0.55
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.05,
+          "RMSE": 1.079,
+          "Bias": 1.05
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.4,
+          "RMSE": 0.5,
+          "Bias": 0.4
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.75,
+          "RMSE": 2.761,
+          "Bias": -2.75
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.85,
+          "RMSE": 1.856,
+          "Bias": 1.85
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.45,
+          "RMSE": 0.474,
+          "Bias": -0.45
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.55,
+          "RMSE": 0.552,
+          "Bias": -0.55
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.01,
+          "RMSE": 1.165,
+          "Bias": 1.01
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -3099,7 +4321,64 @@
           "Bias": 0.6
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.25,
+          "RMSE": 0.354,
+          "Bias": -0.25
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.15,
+          "RMSE": 2.219,
+          "Bias": 2.15
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.15,
+          "RMSE": 1.321,
+          "Bias": 1.15
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.9,
+          "RMSE": 0.906,
+          "Bias": 0.1
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.7,
+          "RMSE": 0.86,
+          "Bias": 0.7
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.6,
+          "RMSE": 0.632,
+          "Bias": 0.2
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.6,
+          "RMSE": 0.781,
+          "Bias": -0.5
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.76,
+          "RMSE": 2.772,
+          "Bias": 2.76
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -3231,7 +4510,64 @@
           "Bias": -0.72
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.9,
+          "RMSE": 0.985,
+          "Bias": -0.9
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.25,
+          "RMSE": 0.292,
+          "Bias": -0.15
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.05,
+          "RMSE": 1.107,
+          "Bias": -1.05
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.2,
+          "RMSE": 4.295,
+          "Bias": -4.2
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.85,
+          "RMSE": 0.886,
+          "Bias": 0.85
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.9,
+          "RMSE": 1.965,
+          "Bias": -1.9
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.65,
+          "RMSE": 1.739,
+          "Bias": -1.65
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.62,
+          "RMSE": 0.621,
+          "Bias": -0.62
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -3363,7 +4699,64 @@
           "Bias": 2.08
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.85,
+          "RMSE": 0.863,
+          "Bias": -0.85
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.7,
+          "RMSE": 0.728,
+          "Bias": 0.7
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.75,
+          "RMSE": 1.751,
+          "Bias": -1.75
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.7,
+          "RMSE": 2.766,
+          "Bias": -2.7
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.8,
+          "RMSE": 0.854,
+          "Bias": 0.8
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.1,
+          "RMSE": 3.1,
+          "Bias": -3.1
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.2,
+          "RMSE": 2.22,
+          "Bias": -2.2
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.29,
+          "RMSE": 1.363,
+          "Bias": 1.29
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -3495,7 +4888,64 @@
           "Bias": 2.08
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.7,
+          "RMSE": 3.705,
+          "Bias": 3.7
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.1,
+          "RMSE": 3.106,
+          "Bias": 3.1
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.05,
+          "RMSE": 1.051,
+          "Bias": 1.05
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.45,
+          "RMSE": 4.453,
+          "Bias": -4.45
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.9,
+          "RMSE": 4.901,
+          "Bias": 4.9
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.75,
+          "RMSE": 0.752,
+          "Bias": 0.75
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.4,
+          "RMSE": 1.456,
+          "Bias": -1.4
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.18,
+          "RMSE": 2.201,
+          "Bias": 2.18
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -3627,7 +5077,64 @@
           "Bias": -3.15
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.4,
+          "RMSE": 1.432,
+          "Bias": -1.4
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.9,
+          "RMSE": 1.924,
+          "Bias": -1.9
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.65,
+          "RMSE": 1.687,
+          "Bias": -1.65
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.9,
+          "RMSE": 5.022,
+          "Bias": -4.9
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.55,
+          "RMSE": 0.604,
+          "Bias": 0.25
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.2,
+          "RMSE": 2.309,
+          "Bias": -2.2
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.65,
+          "RMSE": 2.783,
+          "Bias": -2.65
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.985,
+          "RMSE": 1.998,
+          "Bias": -1.985
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -3759,7 +5266,64 @@
           "Bias": 0.79
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.25,
+          "RMSE": 2.372,
+          "Bias": 2.25
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.1,
+          "RMSE": 3.106,
+          "Bias": 3.1
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.45,
+          "RMSE": 1.471,
+          "Bias": 1.45
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.3,
+          "RMSE": 0.361,
+          "Bias": -0.2
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.4,
+          "RMSE": 3.406,
+          "Bias": 3.4
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.3,
+          "RMSE": 0.424,
+          "Bias": 0.3
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.85,
+          "RMSE": 0.863,
+          "Bias": -0.85
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.485,
+          "RMSE": 2.645,
+          "Bias": 2.485
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -3891,7 +5455,64 @@
           "Bias": 0.26
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.8,
+          "RMSE": 0.943,
+          "Bias": -0.8
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.7,
+          "RMSE": 0.762,
+          "Bias": -0.7
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.9,
+          "RMSE": 1.91,
+          "Bias": -1.9
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 5.45,
+          "RMSE": 5.45,
+          "Bias": -5.45
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.7,
+          "RMSE": 0.707,
+          "Bias": 0.7
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.15,
+          "RMSE": 3.16,
+          "Bias": -3.15
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.15,
+          "RMSE": 4.153,
+          "Bias": -4.15
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.615,
+          "RMSE": 0.617,
+          "Bias": -0.045
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -4023,7 +5644,64 @@
           "Bias": 2.63
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.1,
+          "RMSE": 1.1,
+          "Bias": 1.1
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.9,
+          "RMSE": 1.9,
+          "Bias": 1.9
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.5,
+          "RMSE": 0.539,
+          "Bias": 0.5
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.05,
+          "RMSE": 4.058,
+          "Bias": -4.05
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.15,
+          "RMSE": 1.151,
+          "Bias": 1.15
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.15,
+          "RMSE": 1.151,
+          "Bias": -1.15
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.7,
+          "RMSE": 1.703,
+          "Bias": -1.7
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.29,
+          "RMSE": 2.307,
+          "Bias": 2.29
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -4155,7 +5833,64 @@
           "Bias": 2.82
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.45,
+          "RMSE": 0.515,
+          "Bias": -0.45
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.55,
+          "RMSE": 0.57,
+          "Bias": 0.55
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.25,
+          "RMSE": 0.255,
+          "Bias": -0.05
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 5.4,
+          "RMSE": 5.408,
+          "Bias": -5.4
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.0,
+          "RMSE": 1.02,
+          "Bias": 1.0
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.7,
+          "RMSE": 2.702,
+          "Bias": -2.7
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.8,
+          "RMSE": 1.897,
+          "Bias": -1.8
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.275,
+          "RMSE": 2.278,
+          "Bias": 2.275
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -4287,7 +6022,64 @@
           "Bias": 2.08
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.8,
+          "RMSE": 3.805,
+          "Bias": 3.8
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.2,
+          "RMSE": 3.206,
+          "Bias": 3.2
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.15,
+          "RMSE": 1.151,
+          "Bias": 1.15
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.35,
+          "RMSE": 4.353,
+          "Bias": -4.35
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.1,
+          "RMSE": 2.102,
+          "Bias": 2.1
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.85,
+          "RMSE": 0.851,
+          "Bias": 0.85
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.4,
+          "RMSE": 1.456,
+          "Bias": -1.4
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.18,
+          "RMSE": 2.201,
+          "Bias": 2.18
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -4419,7 +6211,64 @@
           "Bias": 2.55
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.25,
+          "RMSE": 1.275,
+          "Bias": -1.25
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.75,
+          "RMSE": 0.752,
+          "Bias": 0.75
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.05,
+          "RMSE": 1.079,
+          "Bias": -1.05
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.05,
+          "RMSE": 3.06,
+          "Bias": -3.05
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.35,
+          "RMSE": 0.354,
+          "Bias": 0.35
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.45,
+          "RMSE": 3.468,
+          "Bias": -3.45
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.95,
+          "RMSE": 1.951,
+          "Bias": -1.95
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.655,
+          "RMSE": 1.787,
+          "Bias": 1.655
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -4551,7 +6400,64 @@
           "Bias": 2.02
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.7,
+          "RMSE": 0.707,
+          "Bias": -0.7
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.9,
+          "RMSE": 0.922,
+          "Bias": 0.9
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.65,
+          "RMSE": 1.651,
+          "Bias": -1.65
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.6,
+          "RMSE": 2.668,
+          "Bias": -2.6
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.9,
+          "RMSE": 0.949,
+          "Bias": 0.9
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.9,
+          "RMSE": 2.9,
+          "Bias": -2.9
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.2,
+          "RMSE": 2.22,
+          "Bias": -2.2
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.285,
+          "RMSE": 1.357,
+          "Bias": 1.285
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -4683,7 +6589,64 @@
           "Bias": -1.0
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.55,
+          "RMSE": 2.55,
+          "Bias": 2.55
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.7,
+          "RMSE": 1.712,
+          "Bias": -1.7
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.85,
+          "RMSE": 2.854,
+          "Bias": -2.85
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 7.6,
+          "RMSE": 7.642,
+          "Bias": -7.6
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.0,
+          "RMSE": 3.027,
+          "Bias": -3.0
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.95,
+          "RMSE": 1.051,
+          "Bias": -0.95
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.35,
+          "RMSE": 2.414,
+          "Bias": -2.35
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.95,
+          "RMSE": 0.951,
+          "Bias": -0.95
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -4815,7 +6778,64 @@
           "Bias": 2.98
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.35,
+          "RMSE": 1.351,
+          "Bias": -1.35
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.15,
+          "RMSE": 0.158,
+          "Bias": 0.15
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.25,
+          "RMSE": 2.255,
+          "Bias": -2.25
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.2,
+          "RMSE": 3.239,
+          "Bias": -3.2
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.3,
+          "RMSE": 0.361,
+          "Bias": 0.3
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.6,
+          "RMSE": 3.601,
+          "Bias": -3.6
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.3,
+          "RMSE": 2.309,
+          "Bias": -2.3
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.515,
+          "RMSE": 1.594,
+          "Bias": 1.515
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -4947,7 +6967,64 @@
           "Bias": -0.25
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.6,
+          "RMSE": 0.781,
+          "Bias": 0.6
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.15,
+          "RMSE": 1.275,
+          "Bias": 1.15
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.3,
+          "RMSE": 0.424,
+          "Bias": -0.3
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.95,
+          "RMSE": 4.95,
+          "Bias": -4.95
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.65,
+          "RMSE": 1.687,
+          "Bias": 1.65
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.2,
+          "RMSE": 0.224,
+          "Bias": 0.1
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.1,
+          "RMSE": 2.102,
+          "Bias": -2.1
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.61,
+          "RMSE": 0.842,
+          "Bias": -0.61
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -5022,7 +7099,64 @@
           "Bias": 2.34
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.85,
+          "RMSE": 0.851,
+          "Bias": -0.85
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.15,
+          "RMSE": 0.158,
+          "Bias": 0.15
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.45,
+          "RMSE": 0.453,
+          "Bias": -0.45
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 5.9,
+          "RMSE": 5.901,
+          "Bias": -5.9
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.55,
+          "RMSE": 0.552,
+          "Bias": 0.55
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.1,
+          "RMSE": 3.102,
+          "Bias": -3.1
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.9,
+          "RMSE": 1.942,
+          "Bias": -1.9
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.66,
+          "RMSE": 1.691,
+          "Bias": 1.66
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -5154,7 +7288,64 @@
           "Bias": 2.84
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.55,
+          "RMSE": 0.604,
+          "Bias": -0.55
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.45,
+          "RMSE": 0.474,
+          "Bias": 0.45
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.25,
+          "RMSE": 0.292,
+          "Bias": -0.15
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 5.5,
+          "RMSE": 5.508,
+          "Bias": -5.5
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.9,
+          "RMSE": 0.922,
+          "Bias": 0.9
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.8,
+          "RMSE": 2.802,
+          "Bias": -2.8
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.85,
+          "RMSE": 1.93,
+          "Bias": -1.85
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.275,
+          "RMSE": 2.278,
+          "Bias": 2.275
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -5286,7 +7477,64 @@
           "Bias": 1.29
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.75,
+          "RMSE": 0.752,
+          "Bias": -0.75
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.8,
+          "RMSE": 0.8,
+          "Bias": 0.8
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.4,
+          "RMSE": 0.412,
+          "Bias": -0.4
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.6,
+          "RMSE": 2.631,
+          "Bias": -2.6
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.8,
+          "RMSE": 0.806,
+          "Bias": 0.8
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.0,
+          "RMSE": 3.007,
+          "Bias": -3.0
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.9,
+          "RMSE": 2.915,
+          "Bias": -2.9
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.59,
+          "RMSE": 0.748,
+          "Bias": 0.46
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -5418,7 +7666,64 @@
           "Bias": 1.89
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 2.2,
+          "RMSE": 2.2,
+          "Bias": 2.2
+        },
+        "NOAA GFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.9,
+          "RMSE": 0.9,
+          "Bias": 0.9
+        },
+        "DWD ICON": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.7,
+          "RMSE": 1.7,
+          "Bias": 1.7
+        },
+        "JMA GSM": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.1,
+          "RMSE": 1.1,
+          "Bias": -1.1
+        },
+        "Canada GEM": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 2.8,
+          "RMSE": 2.8,
+          "Bias": 2.8
+        },
+        "ECMWF AIFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.2,
+          "RMSE": 0.2,
+          "Bias": -0.2
+        },
+        "Visual Crossing": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.6,
+          "RMSE": 1.6,
+          "Bias": -1.6
+        },
+        "Foreca": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 3.01,
+          "RMSE": 3.01,
+          "Bias": 3.01
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -5550,7 +7855,64 @@
           "Bias": 0.9
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.3,
+          "RMSE": 3.448,
+          "Bias": 3.3
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.85,
+          "RMSE": 2.08,
+          "Bias": 1.85
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.8,
+          "RMSE": 1.063,
+          "Bias": -0.8
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.95,
+          "RMSE": 1.098,
+          "Bias": -0.95
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.15,
+          "RMSE": 1.373,
+          "Bias": -1.15
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.95,
+          "RMSE": 1.151,
+          "Bias": 0.95
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.3,
+          "RMSE": 2.335,
+          "Bias": -2.3
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.4,
+          "RMSE": 1.78,
+          "Bias": 1.4
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -5682,7 +8044,64 @@
           "Bias": -1.98
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.4,
+          "RMSE": 2.5,
+          "Bias": -2.4
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.1,
+          "RMSE": 2.159,
+          "Bias": -2.1
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.3,
+          "RMSE": 2.404,
+          "Bias": -2.3
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.45,
+          "RMSE": 4.65,
+          "Bias": -4.45
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.55,
+          "RMSE": 2.658,
+          "Bias": -2.55
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 5.25,
+          "RMSE": 5.318,
+          "Bias": -5.25
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.55,
+          "RMSE": 3.675,
+          "Bias": -3.55
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.11,
+          "RMSE": 1.164,
+          "Bias": -1.11
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -5814,7 +8233,64 @@
           "Bias": 2.17
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.85,
+          "RMSE": 2.903,
+          "Bias": 2.85
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.6,
+          "RMSE": 2.648,
+          "Bias": 2.6
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.2,
+          "RMSE": 1.3,
+          "Bias": 1.2
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.9,
+          "RMSE": 2.927,
+          "Bias": -2.9
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.0,
+          "RMSE": 2.062,
+          "Bias": 2.0
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.65,
+          "RMSE": 0.851,
+          "Bias": 0.55
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.3,
+          "RMSE": 1.476,
+          "Bias": -1.3
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.325,
+          "RMSE": 2.344,
+          "Bias": 2.325
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -5946,7 +8422,64 @@
           "Bias": 1.09
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.95,
+          "RMSE": 1.012,
+          "Bias": -0.95
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.6,
+          "RMSE": 0.671,
+          "Bias": 0.6
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.6,
+          "RMSE": 0.721,
+          "Bias": -0.6
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.8,
+          "RMSE": 2.802,
+          "Bias": -2.8
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.7,
+          "RMSE": 0.728,
+          "Bias": 0.7
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.2,
+          "RMSE": 3.239,
+          "Bias": -3.2
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.0,
+          "RMSE": 3.0,
+          "Bias": -3.0
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.78,
+          "RMSE": 0.782,
+          "Bias": 0.06
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -6078,7 +8611,64 @@
           "Bias": 2.08
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.5,
+          "RMSE": 3.506,
+          "Bias": 3.5
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.9,
+          "RMSE": 2.907,
+          "Bias": 2.9
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.85,
+          "RMSE": 0.851,
+          "Bias": 0.85
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.65,
+          "RMSE": 4.652,
+          "Bias": -4.65
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.6,
+          "RMSE": 4.601,
+          "Bias": 4.6
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.55,
+          "RMSE": 0.552,
+          "Bias": 0.55
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.4,
+          "RMSE": 1.456,
+          "Bias": -1.4
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.18,
+          "RMSE": 2.201,
+          "Bias": 2.18
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -6210,7 +8800,64 @@
           "Bias": 1.28
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.65,
+          "RMSE": 0.652,
+          "Bias": -0.65
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.9,
+          "RMSE": 0.9,
+          "Bias": 0.9
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.3,
+          "RMSE": 0.316,
+          "Bias": -0.3
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.5,
+          "RMSE": 2.532,
+          "Bias": -2.5
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.0,
+          "RMSE": 1.005,
+          "Bias": 1.0
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.9,
+          "RMSE": 2.907,
+          "Bias": -2.9
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.9,
+          "RMSE": 2.915,
+          "Bias": -2.9
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.595,
+          "RMSE": 0.725,
+          "Bias": 0.415
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -6342,7 +8989,64 @@
           "Bias": 1.64
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.85,
+          "RMSE": 0.851,
+          "Bias": 0.85
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.05,
+          "RMSE": 2.099,
+          "Bias": 2.05
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.0,
+          "RMSE": 1.077,
+          "Bias": 1.0
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.7,
+          "RMSE": 1.972,
+          "Bias": -1.7
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.05,
+          "RMSE": 2.08,
+          "Bias": 2.05
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.1,
+          "RMSE": 1.17,
+          "Bias": -1.1
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.55,
+          "RMSE": 0.604,
+          "Bias": -0.25
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.31,
+          "RMSE": 4.31,
+          "Bias": 4.31
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -6474,7 +9178,64 @@
           "Bias": 2.12
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.1,
+          "RMSE": 1.105,
+          "Bias": -1.1
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.5,
+          "RMSE": 0.539,
+          "Bias": 0.5
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.95,
+          "RMSE": 1.951,
+          "Bias": -1.95
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.9,
+          "RMSE": 2.961,
+          "Bias": -2.9
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.5,
+          "RMSE": 0.583,
+          "Bias": 0.5
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.3,
+          "RMSE": 3.3,
+          "Bias": -3.3
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.2,
+          "RMSE": 2.22,
+          "Bias": -2.2
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.375,
+          "RMSE": 1.436,
+          "Bias": 1.375
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -6606,7 +9367,64 @@
           "Bias": 0.79
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.05,
+          "RMSE": 2.183,
+          "Bias": 2.05
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.9,
+          "RMSE": 2.907,
+          "Bias": 2.9
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.25,
+          "RMSE": 1.275,
+          "Bias": 1.25
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.4,
+          "RMSE": 0.5,
+          "Bias": -0.4
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.2,
+          "RMSE": 3.206,
+          "Bias": 3.2
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.3,
+          "RMSE": 0.316,
+          "Bias": 0.1
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.85,
+          "RMSE": 0.863,
+          "Bias": -0.85
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.485,
+          "RMSE": 2.645,
+          "Bias": 2.485
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -6738,7 +9556,64 @@
           "Bias": 2.08
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.7,
+          "RMSE": 3.705,
+          "Bias": 3.7
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.1,
+          "RMSE": 3.106,
+          "Bias": 3.1
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.95,
+          "RMSE": 0.951,
+          "Bias": 0.95
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.45,
+          "RMSE": 4.453,
+          "Bias": -4.45
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 4.8,
+          "RMSE": 4.801,
+          "Bias": 4.8
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.75,
+          "RMSE": 0.752,
+          "Bias": 0.75
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.4,
+          "RMSE": 1.456,
+          "Bias": -1.4
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.18,
+          "RMSE": 2.201,
+          "Bias": 2.18
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -6870,7 +9745,64 @@
           "Bias": -0.8
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.85,
+          "RMSE": 0.863,
+          "Bias": 0.85
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.9,
+          "RMSE": 1.903,
+          "Bias": 1.9
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.55,
+          "RMSE": 0.552,
+          "Bias": -0.55
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.75,
+          "RMSE": 0.752,
+          "Bias": -0.75
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.95,
+          "RMSE": 1.956,
+          "Bias": -1.95
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.35,
+          "RMSE": 0.43,
+          "Bias": -0.25
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 5.05,
+          "RMSE": 5.07,
+          "Bias": -5.05
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.32,
+          "RMSE": 1.338,
+          "Bias": -1.32
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -7002,7 +9934,64 @@
           "Bias": 0.5
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.5,
+          "RMSE": 0.539,
+          "Bias": -0.5
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.3,
+          "RMSE": 0.316,
+          "Bias": 0.1
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.9,
+          "RMSE": 0.906,
+          "Bias": -0.9
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.9,
+          "RMSE": 3.962,
+          "Bias": -3.9
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.8,
+          "RMSE": 0.854,
+          "Bias": 0.8
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.5,
+          "RMSE": 1.53,
+          "Bias": -1.5
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.75,
+          "RMSE": 1.807,
+          "Bias": -1.75
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.13,
+          "RMSE": 1.136,
+          "Bias": 1.13
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -7134,7 +10123,64 @@
           "Bias": 2.63
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.9,
+          "RMSE": 0.922,
+          "Bias": -0.9
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.05,
+          "RMSE": 1.051,
+          "Bias": 1.05
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.75,
+          "RMSE": 0.791,
+          "Bias": -0.75
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.75,
+          "RMSE": 2.761,
+          "Bias": -2.75
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.65,
+          "RMSE": 0.652,
+          "Bias": 0.65
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.15,
+          "RMSE": 3.169,
+          "Bias": -3.15
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.95,
+          "RMSE": 1.951,
+          "Bias": -1.95
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.71,
+          "RMSE": 1.833,
+          "Bias": 1.71
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -7266,7 +10312,64 @@
           "Bias": -1.42
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.45,
+          "RMSE": 1.471,
+          "Bias": -1.45
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.85,
+          "RMSE": 0.919,
+          "Bias": -0.85
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.35,
+          "RMSE": 2.363,
+          "Bias": -2.35
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 7.2,
+          "RMSE": 7.211,
+          "Bias": -7.2
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.65,
+          "RMSE": 0.696,
+          "Bias": -0.65
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.85,
+          "RMSE": 3.853,
+          "Bias": -3.85
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.3,
+          "RMSE": 3.302,
+          "Bias": -3.3
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.89,
+          "RMSE": 0.98,
+          "Bias": -0.89
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -7398,7 +10501,64 @@
           "Bias": -1.25
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.05,
+          "RMSE": 1.051,
+          "Bias": -1.05
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.3,
+          "RMSE": 0.316,
+          "Bias": 0.1
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.05,
+          "RMSE": 2.051,
+          "Bias": -2.05
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 5.8,
+          "RMSE": 5.803,
+          "Bias": -5.8
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.55,
+          "RMSE": 0.552,
+          "Bias": 0.55
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.05,
+          "RMSE": 2.051,
+          "Bias": -2.05
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 3.05,
+          "RMSE": 3.07,
+          "Bias": -3.05
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.03,
+          "RMSE": 1.067,
+          "Bias": -1.03
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -7530,7 +10690,64 @@
           "Bias": 1.84
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.9,
+          "RMSE": 1.9,
+          "Bias": 1.9
+        },
+        "NOAA GFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.6,
+          "RMSE": 0.6,
+          "Bias": 0.6
+        },
+        "DWD ICON": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.6,
+          "RMSE": 1.6,
+          "Bias": 1.6
+        },
+        "JMA GSM": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.4,
+          "RMSE": 1.4,
+          "Bias": -1.4
+        },
+        "Canada GEM": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 2.5,
+          "RMSE": 2.5,
+          "Bias": 2.5
+        },
+        "ECMWF AIFS": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 0.5,
+          "RMSE": 0.5,
+          "Bias": -0.5
+        },
+        "Visual Crossing": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 1.6,
+          "RMSE": 1.6,
+          "Bias": -1.6
+        },
+        "Foreca": {
+          "sample_count": 1,
+          "distinct_vintage_count": 1,
+          "MAE": 3.24,
+          "RMSE": 3.24,
+          "Bias": 3.24
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -7662,7 +10879,64 @@
           "Bias": 0.2
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.35,
+          "RMSE": 0.354,
+          "Bias": -0.35
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.5,
+          "RMSE": 1.503,
+          "Bias": 1.5
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.1,
+          "RMSE": 1.118,
+          "Bias": -1.1
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.1,
+          "RMSE": 2.138,
+          "Bias": -2.1
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.7,
+          "RMSE": 0.707,
+          "Bias": 0.7
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.75,
+          "RMSE": 2.754,
+          "Bias": -2.75
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.85,
+          "RMSE": 1.904,
+          "Bias": -1.85
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.115,
+          "RMSE": 0.116,
+          "Bias": -0.015
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
@@ -7737,7 +11011,64 @@
           "Bias": 2.13
         }
       },
-      "3": {},
+      "3": {
+        "ECMWF IFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 2.25,
+          "RMSE": 2.264,
+          "Bias": 2.25
+        },
+        "NOAA GFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.15,
+          "RMSE": 0.158,
+          "Bias": 0.15
+        },
+        "DWD ICON": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.45,
+          "RMSE": 0.453,
+          "Bias": -0.45
+        },
+        "JMA GSM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 5.9,
+          "RMSE": 5.901,
+          "Bias": -5.9
+        },
+        "Canada GEM": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.55,
+          "RMSE": 0.552,
+          "Bias": 0.55
+        },
+        "ECMWF AIFS": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 0.7,
+          "RMSE": 0.7,
+          "Bias": -0.7
+        },
+        "Visual Crossing": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.6,
+          "RMSE": 1.676,
+          "Bias": -1.6
+        },
+        "Foreca": {
+          "sample_count": 2,
+          "distinct_vintage_count": 1,
+          "MAE": 1.375,
+          "RMSE": 1.413,
+          "Bias": 1.375
+        }
+      },
       "4": {},
       "5": {},
       "6": {},
