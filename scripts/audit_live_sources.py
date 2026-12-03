@@ -7,7 +7,8 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import date, datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -31,6 +32,7 @@ PROVIDER_MAX_AGE_HOURS = 36
 MIN_PROVIDER_COURSES = 50
 MIN_CWA_COURSES = 50
 MIN_DAY_ROWS = 9
+TAIPEI_TZ = ZoneInfo("Asia/Taipei")
 CORE_VALID_FIELDS = ("temp", "feel", "mm", "wind", "dir", "rh", "code")
 
 
@@ -126,9 +128,35 @@ def validate_core_course_coverage(course_name: str, entry: dict, forecast_date: 
     return available
 
 
+def provider_day_requirements(forecast_date: str, now=None) -> tuple[str, int, int]:
+    """Return the date, first playable hour, and minimum rows for a live audit.
+
+    Provider caches are hourly forecasts. During the current day, only the
+    remaining 06:00-18:00 play window is required. After 18:00, validate the
+    next day's daytime window instead of declaring today's elapsed hours
+    missing. The nine-row threshold remains the normal minimum when enough
+    daylight hours remain.
+    """
+    current = (now or datetime.now(TAIPEI_TZ)).astimezone(TAIPEI_TZ)
+    target = date.fromisoformat(forecast_date)
+    if current.date() == target and current.hour > 18:
+        target += timedelta(days=1)
+    elif current.date() > target:
+        target = current.date()
+
+    first_hour = max(6, current.hour) if target == current.date() else 6
+    if first_hour > 18:
+        target += timedelta(days=1)
+        first_hour = 6
+    required_rows = min(MIN_DAY_ROWS, max(1, 19 - first_hour))
+    return target.isoformat(), first_hour, required_rows
+
+
 def audit_provider_course(
-    course_name: str, index: dict, base: str, provider_name: str, forecast_date: str
+    course_name: str, index: dict, base: str, provider_name: str,
+    forecast_date: str, now=None
 ) -> bool:
+    target_date, first_hour, required_rows = provider_day_requirements(forecast_date, now)
     rel = (index.get("courses") or {}).get(course_name)
     if not rel:
         return False
@@ -143,30 +171,33 @@ def audit_provider_course(
     usable = []
     for row in hourly:
         stamp = str(row.get("time") or "")
-        if stamp[:10] != forecast_date or len(stamp) < 16:
+        if stamp[:10] != target_date or len(stamp) < 16:
             continue
-        hour = int(stamp[11:13])
+        source_hour = int(stamp[11:13])
         # Visual Crossing timestamps its hourly period at the start; the PWA
         # shifts 05:00-17:00 to 06:00-18:00 before joining the hourly pool.
-        in_window = 5 <= hour <= 17 if provider_name == "Visual Crossing" else 6 <= hour <= 18
+        playable_hour = source_hour + 1 if provider_name == "Visual Crossing" else source_hour
+        in_window = first_hour <= playable_hour <= 18
         if in_window and all(
             row.get(field) is not None
             for field in ("temperature_2m", "precipitation", "wind_speed_10m")
         ):
             usable.append(row)
-    return len(usable) >= MIN_DAY_ROWS
+    return len(usable) >= required_rows
 
 
 def audit_provider_coverage(
-    label: str, index: dict, base: str, provider_name: str, forecast_date: str
+    label: str, index: dict, base: str, provider_name: str,
+    forecast_date: str, now=None
 ) -> int:
+    target_date, first_hour, required_rows = provider_day_requirements(forecast_date, now)
     names = list((index.get("courses") or {}).keys())
     if len(names) != 57:
         raise RuntimeError(f"{label} index must contain 57 courses; found {len(names)}")
     with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         checks = pool.map(
             lambda name: audit_provider_course(
-                name, index, base, provider_name, forecast_date
+                name, index, base, provider_name, forecast_date, now=now
             ),
             names,
         )
@@ -174,7 +205,8 @@ def audit_provider_coverage(
     if coverage < MIN_PROVIDER_COURSES:
         raise RuntimeError(
             f"{label} current-date hourly coverage below threshold: "
-            f"{coverage}/57; required {MIN_PROVIDER_COURSES}/57"
+            f"{coverage}/57; required {MIN_PROVIDER_COURSES}/57 "
+            f"({target_date} {first_hour:02d}:00-18:00, {required_rows} valid rows/course)"
         )
     return coverage
 
@@ -231,19 +263,23 @@ def main() -> None:
             except Exception as exc:
                 raise SystemExit(f"Core cache audit failed: {name}: {exc}") from exc
 
+    audit_now = datetime.now(TAIPEI_TZ)
+    provider_target_date, provider_first_hour, provider_min_rows = provider_day_requirements(
+        forecast_date, now=audit_now
+    )
     provider_checks = [
         (
             "Visual Crossing",
             audit_provider_coverage(
                 "Visual Crossing", vc_index, VC_BASE,
-                "Visual Crossing", forecast_date
+                "Visual Crossing", forecast_date, now=audit_now
             ),
         ),
         (
             "Foreca",
             audit_provider_coverage(
                 "Foreca", foreca_index, FORECA_BASE,
-                "Foreca", forecast_date
+                "Foreca", forecast_date, now=audit_now
             ),
         ),
     ]
@@ -276,8 +312,12 @@ def main() -> None:
     ))
     print(f"Visual Crossing freshness: {vc_age:.1f}h / {PROVIDER_MAX_AGE_HOURS}h")
     print(f"Foreca freshness: {foreca_age:.1f}h / {PROVIDER_MAX_AGE_HOURS}h")
+    print(
+        f"Provider hourly audit window: {provider_target_date} "
+        f"{provider_first_hour:02d}:00-18:00; minimum {provider_min_rows} valid rows/course"
+    )
     for label, coverage in provider_checks:
-        print(f"{label} current-date hourly coverage: {coverage}/57")
+        print(f"{label} playable-window hourly coverage: {coverage}/57")
     print(f"CWA quality-passed weather stations within 15 km and 90 min: {weather_pass}/57")
     print(f"CWA source generated_at: {live.get('generated_at')}")
 
