@@ -9,8 +9,8 @@ on:
       - 'scripts/visual_crossing_pilot.py'
       - 'scripts/split_visual_crossing_cache.py'
   schedule:
-    # 05:15 Asia/Taipei (UTC+8).
-    - cron: "15 21 * * *"
+    # 05:17 Asia/Taipei (UTC+8).
+    - cron: "17 21 * * *"
 
 permissions:
   contents: write
