@@ -26,6 +26,8 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_visual_crossing_pilot.py' -v
       - name: Python syntax validation
         run: python -m py_compile scripts/visual_crossing_pilot.py scripts/verification_history.py
+      - name: Read-only live-cache integration (57 courses, eight sources)
+        run: python scripts/stage22w23_live_cache_integration.py
       - name: Source timestamp metadata assertions
         run: |
           python - <<'PY'
