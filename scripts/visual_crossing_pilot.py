@@ -50,10 +50,16 @@ def get_json(url: str) -> dict:
                 return json.loads(payload.decode("utf-8"))
         except urllib.error.HTTPError as exc:
             payload = exc.read()
-            if exc.headers.get("Content-Encoding", "").lower() == "gzip":
+            # Some provider/proxy 429 responses arrive gzip-compressed without
+            # a Content-Encoding header. Detect the gzip signature as fallback.
+            is_gzip = (
+                exc.headers.get("Content-Encoding", "").lower() == "gzip"
+                or payload.startswith(b"\\x1f\\x8b")
+            )
+            if is_gzip:
                 try:
                     payload = gzip.decompress(payload)
-                except OSError:
+                except (OSError, EOFError):
                     pass
             detail = payload.decode("utf-8", errors="replace")[:1200]
             last = RuntimeError(f"Visual Crossing HTTP {exc.code}: {detail}")
@@ -180,7 +186,7 @@ def main():
         "courses": {},
         "errors": [],
     }
-    with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
         futures = {pool.submit(fetch_course, c): c for c in courses}
         for future in concurrent.futures.as_completed(futures):
             course = futures[future]
