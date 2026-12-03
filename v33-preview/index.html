@@ -3303,7 +3303,21 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
    ?"\n\n歷史氣溫驗證（提前1天；更新 "+(tempMetrics.generated_at||"—")+"）\n"+tempSources.map(metricLine).join("\n")+"\n權重啟用門檻：每來源至少 "+minN+" 筆且至少 "+minV+" 個獨立預報批次；目前僅供觀察，不據此調整權重。"
    :"\n\n歷史氣溫驗證：目前無法取得資料，暫不調整來源權重。";
   const box=$("apiDiagnosticsText");
-  if(box)box.textContent+="\n\n溫度融合逐時稽核（09:00–15:00）\n"+providerAudit.join("\n")+"\n"+audit.join("\n")+"\n來源持續分歧偵測（相對其他有效來源中位數；僅警示、不自動排除、不調整權重）\n"+divergenceAudit.join("\n")+tempVerificationAudit;
+   const rainAuditTimes=Array.from({length:13},(_,i)=>String(i+6).padStart(2,"0")+":00");
+   const rainSourceNames=["ECMWF IFS","NOAA GFS","DWD ICON","JMA GSM","Canada GEM","ECMWF AIFS","Visual Crossing","Foreca"];
+   const rainSourceRows={...(active.modelRows||{}),...(active.externalProviderRows||{})};
+   const rainCoverage=rainAuditTimes.map(time=>{
+    const available=rainSourceNames.filter(name=>(rainSourceRows[name]||[]).some(row=>row.time===time&&row.rainAvailable===true&&hasNumericValue(row.mm)));
+    const fused=base.find(row=>row.time===time);
+    return time+"：原始雨量來源 "+available.length+"/8 ["+available.join("、")+"]；降雨機率來源 "+(fused?.rainProbabilitySourceCount??0)+"；系集補位 "+(fused?.rainProbabilityFallback?"是":"否");
+   });
+   const forecaStatus=active.v2ProviderStatus?.Foreca||{};
+   const forecaRows=rainSourceRows.Foreca||[];
+   const forecaRainTimes=rainAuditTimes.filter(time=>forecaRows.some(row=>row.time===time&&row.rainAvailable===true&&hasNumericValue(row.mm)));
+   const ensembleAudit="系集降雨補位："+(rainProbInfo?.source||"未執行")+"；"+(rainProbInfo?.detail||"無詳細資訊");
+   const forecaAudit="Foreca逐時覆蓋：氣溫 "+(forecaStatus.count??0)+"/13；雨量 "+(forecaStatus.rainCount??0)+"/13；降雨時段 ["+forecaRainTimes.join("、")+"]；完整狀態 "+(forecaStatus.complete?"完整":"不完整")+"；錯誤 "+(forecaStatus.error||"無");
+   const box=$("apiDiagnosticsText");
+   if(box)box.textContent+="\n\n降雨資料逐時稽核（06:00–18:00）\n"+forecaAudit+"\n"+ensembleAudit+"\n"+rainCoverage.join("\n")+"\n\n溫度融合逐時稽核（09:00–15:00）\n"+providerAudit.join("\n")+"\n"+audit.join("\n")+"\n來源持續分歧偵測（相對其他有效來源中位數；僅警示、不自動排除、不調整權重）\n"+divergenceAudit.join("\n")+tempVerificationAudit;
  }catch(auditError){console.warn("temperature source audit unavailable",auditError);}
  renderPlayabilityAnalysis(base,p.name,date);
  const valid=base.filter(x=>x.available),avg=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?a.reduce((z,v)=>z+v,0)/a.length:null;},mx=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?Math.max(...a):null;};
