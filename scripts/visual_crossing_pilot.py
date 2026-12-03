@@ -54,7 +54,7 @@ def get_json(url: str) -> dict:
             # a Content-Encoding header. Detect the gzip signature as fallback.
             is_gzip = (
                 exc.headers.get("Content-Encoding", "").lower() == "gzip"
-                or payload.startswith(b"\\x1f\\x8b")
+                or payload.startswith(b"\x1f\x8b")
             )
             if is_gzip:
                 try:
