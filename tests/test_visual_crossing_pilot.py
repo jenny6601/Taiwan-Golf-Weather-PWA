@@ -52,10 +52,13 @@ class VisualCrossingRetryTests(unittest.TestCase):
                 "https://example.invalid", 429, "Too Many Requests",
                 Message(), io.BytesIO(gzip.compress(b"maximum concurrent jobs exceeded"))
             )
-        with patch.object(vc.urllib.request, "urlopen", side_effect=[make_error() for _ in range(5)]), \\
-             patch.object(vc.time, "sleep"):
-            with self.assertRaisesRegex(RuntimeError, "maximum concurrent jobs exceeded"):
-                vc.get_json("https://example.invalid")
+        with patch.object(
+            vc.urllib.request, "urlopen",
+            side_effect=[make_error() for _ in range(5)]
+        ):
+            with patch.object(vc.time, "sleep"):
+                with self.assertRaisesRegex(RuntimeError, "maximum concurrent jobs exceeded"):
+                    vc.get_json("https://example.invalid")
 
     def test_429_without_retry_after_uses_backoff(self):
         headers = Message()
