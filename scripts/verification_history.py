@@ -937,6 +937,8 @@ def verify_and_weight(now: datetime) -> dict:
     cutoff = now.astimezone(TZ).date() - timedelta(days=60)
     today = now.astimezone(TZ).date()
     evaluated_vintages = 0
+    # Event-only paired records preserve the actual date/hour and forecast vintage.
+    rain_event_pairs = []
     for path in forecast_files:
         try:
             archive = read_gzip_json(path)
@@ -981,8 +983,37 @@ def verify_and_weight(now: datetime) -> dict:
                                 prob = row.get("precip_probability_pct")
                                 if not isinstance(prob, (int, float)) or not math.isfinite(prob):
                                     prob = None
-                                global_scores[lead][source].add(float(forecast_mm), float(actual_mm), prob, vintage_id)
-                                course_scores[course_name][lead][source].add(float(forecast_mm), float(actual_mm), prob, vintage_id)
+                                forecast_amount = float(forecast_mm)
+                                observed_amount = float(actual_mm)
+                                global_scores[lead][source].add(forecast_amount, observed_amount, prob, vintage_id)
+                                course_scores[course_name][lead][source].add(forecast_amount, observed_amount, prob, vintage_id)
+                                # Store observed-wet or forecast-wet intervals. True negatives
+                                # remain in aggregate metrics, avoiding a redundant detail file.
+                                if observed_amount > 0.1 or forecast_amount > 0.1:
+                                    event_result = (
+                                        "hit" if forecast_amount > 0.1 and observed_amount > 0.1
+                                        else "miss" if observed_amount > 0.1
+                                        else "false_alarm"
+                                    )
+                                    rain_event_pairs.append({
+                                        "pair_key": str(vintage_id) + "|" + course_name + "|" + valid_date + "|" + f"{hour:02d}" + "|" + source,
+                                        "issue_date": vintage_id,
+                                        "issued_at": archive.get("issued_at"),
+                                        "valid_date": valid_date,
+                                        "lead_days": int(lead),
+                                        "course_name": course_name,
+                                        "course_id": course.get("course_id"),
+                                        "source": source,
+                                        "forecast_time": str(row.get("time", ""))[:5],
+                                        "observed_interval_start_hour": hour,
+                                        "forecast_amount_mm": round(forecast_amount, 3),
+                                        "forecast_probability_pct": round(float(prob), 1) if prob is not None else None,
+                                        "actual_amount_mm": round(observed_amount, 3),
+                                        "observation_station_code": observed.get("station_code"),
+                                        "observation_method": observed.get("method"),
+                                        "observation_sample_count": observed.get("sample_count"),
+                                        "event_result": event_result,
+                                    })
 
                         # Temperature, wind, gust and humidity are point forecasts, so compare
                         # them at their valid timestamp rather than the preceding rain interval.
@@ -1047,6 +1078,40 @@ def verify_and_weight(now: datetime) -> dict:
                             forecast_daily, actual_daily, vintage_id
                         )
         evaluated_vintages += 1
+
+    # Publish event-level paired records without changing the existing aggregate metrics.
+    rain_event_pairs.sort(key=lambda x: (
+        x["valid_date"], x["observed_interval_start_hour"], x["course_name"],
+        x["source"], x["issue_date"]
+    ))
+    event_summary = {}
+    for pair in rain_event_pairs:
+        key = str(pair["lead_days"]) + "|" + pair["source"]
+        bucket = event_summary.setdefault(key, {
+            "lead_days": pair["lead_days"], "source": pair["source"],
+            "hit": 0, "miss": 0, "false_alarm": 0, "records": 0,
+        })
+        bucket[pair["event_result"]] += 1
+        bucket["records"] += 1
+    unique_observed_wet_intervals = sorted({
+        pair["course_name"] + "|" + pair["valid_date"] + "|" + f'{pair["observed_interval_start_hour"]:02d}'
+        for pair in rain_event_pairs if pair["actual_amount_mm"] > 0.1
+    })
+    rain_pair_audit = {
+        "schema_version": 1,
+        "generated_at": now.astimezone(TZ).isoformat(),
+        "verification_source": "Quality-controlled CWA rainfall observations",
+        "rain_event_threshold_mm": 0.1,
+        "record_scope": "Only hit, miss and false-alarm hourly intervals; true negatives remain in aggregate metrics",
+        "evaluated_forecast_vintages": evaluated_vintages,
+        "record_count": len(rain_event_pairs),
+        "unique_observed_wet_course_intervals": len(unique_observed_wet_intervals),
+        "summary_by_lead_and_source": list(event_summary.values()),
+        "records": rain_event_pairs,
+    }
+    rain_pair_dir = ROOT / "verification" / "rain-pairs"
+    write_gzip_json(rain_pair_dir / f"{today.isoformat()}.json.gz", rain_pair_audit)
+    write_gzip_json(rain_pair_dir / "latest.json.gz", rain_pair_audit)
 
     metrics = {
         "schema_version": 3,
