@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-03T09:08:08.801110+08:00",
+  "generated_at": "2026-12-04T17:36:06.576780+08:00",
   "status": "warming_up",
   "method": "Hourly and daily rainfall: balanced dry/wet inverse-error with wet-event and vintage gates. Hourly and daily core temperature/wind/gust/humidity: inverse-MAE weights with vintage gates. Equal-prior shrinkage and 0.35 maximum source weight.",
   "minimum_evaluated_vintages": 20,
@@ -16,14 +16,14 @@
   "lead_days": {
     "1": {
       "sample_count_by_source": {
-        "ECMWF IFS": 228,
-        "NOAA GFS": 227,
-        "DWD ICON": 227,
-        "JMA GSM": 227,
-        "Canada GEM": 228,
-        "ECMWF AIFS": 228,
-        "Visual Crossing": 228,
-        "Foreca": 171
+        "ECMWF IFS": 285,
+        "NOAA GFS": 284,
+        "DWD ICON": 284,
+        "JMA GSM": 284,
+        "Canada GEM": 285,
+        "ECMWF AIFS": 285,
+        "Visual Crossing": 285,
+        "Foreca": 228
       },
       "amount_weights": null,
       "probability_weights": null,
@@ -57,7 +57,16 @@
       "probability_weighting_active": false
     },
     "4": {
-      "sample_count_by_source": {},
+      "sample_count_by_source": {
+        "ECMWF IFS": 57,
+        "NOAA GFS": 57,
+        "DWD ICON": 57,
+        "JMA GSM": 57,
+        "Canada GEM": 57,
+        "ECMWF AIFS": 57,
+        "Visual Crossing": 57,
+        "Foreca": 57
+      },
       "amount_weights": null,
       "probability_weights": null,
       "weighting_active": false,
@@ -90,7 +99,14 @@
       "probability_weighting_active": false
     },
     "7": {
-      "sample_count_by_source": {},
+      "sample_count_by_source": {
+        "ECMWF IFS": 57,
+        "NOAA GFS": 57,
+        "JMA GSM": 57,
+        "Canada GEM": 57,
+        "ECMWF AIFS": 57,
+        "Visual Crossing": 57
+      },
       "amount_weights": null,
       "probability_weights": null,
       "weighting_active": false,
@@ -146,7 +162,12 @@
       "probability_weighting_active": false
     },
     "14": {
-      "sample_count_by_source": {},
+      "sample_count_by_source": {
+        "ECMWF IFS": 57,
+        "NOAA GFS": 57,
+        "ECMWF AIFS": 57,
+        "Visual Crossing": 57
+      },
       "amount_weights": null,
       "probability_weights": null,
       "weighting_active": false,
