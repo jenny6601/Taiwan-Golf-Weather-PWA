@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-05T09:09:43.478184+08:00",
+  "generated_at": "2026-12-06T12:19:18.255770+08:00",
   "status": "warming_up",
   "method": "Hourly and daily rainfall: balanced dry/wet inverse-error with wet-event and vintage gates. Hourly and daily core temperature/wind/gust/humidity: inverse-MAE weights with vintage gates. Equal-prior shrinkage and 0.35 maximum source weight.",
   "minimum_evaluated_vintages": 20,
@@ -16,14 +16,14 @@
   "lead_days": {
     "1": {
       "sample_count_by_source": {
-        "ECMWF IFS": 285,
-        "NOAA GFS": 284,
-        "DWD ICON": 284,
-        "JMA GSM": 284,
-        "Canada GEM": 285,
-        "ECMWF AIFS": 285,
-        "Visual Crossing": 285,
-        "Foreca": 228
+        "ECMWF IFS": 399,
+        "NOAA GFS": 398,
+        "DWD ICON": 398,
+        "JMA GSM": 398,
+        "Canada GEM": 399,
+        "ECMWF AIFS": 399,
+        "Visual Crossing": 399,
+        "Foreca": 342
       },
       "amount_weights": null,
       "probability_weights": null,
@@ -41,14 +41,14 @@
     },
     "3": {
       "sample_count_by_source": {
-        "ECMWF IFS": 171,
-        "NOAA GFS": 170,
-        "DWD ICON": 170,
-        "JMA GSM": 170,
-        "Canada GEM": 171,
-        "ECMWF AIFS": 171,
-        "Visual Crossing": 171,
-        "Foreca": 57
+        "ECMWF IFS": 285,
+        "NOAA GFS": 284,
+        "DWD ICON": 284,
+        "JMA GSM": 284,
+        "Canada GEM": 285,
+        "ECMWF AIFS": 285,
+        "Visual Crossing": 285,
+        "Foreca": 171
       },
       "amount_weights": null,
       "probability_weights": null,
@@ -91,7 +91,16 @@
       "probability_weighting_active": false
     },
     "6": {
-      "sample_count_by_source": {},
+      "sample_count_by_source": {
+        "ECMWF IFS": 114,
+        "NOAA GFS": 114,
+        "DWD ICON": 114,
+        "JMA GSM": 114,
+        "Canada GEM": 114,
+        "ECMWF AIFS": 114,
+        "Visual Crossing": 114,
+        "Foreca": 114
+      },
       "amount_weights": null,
       "probability_weights": null,
       "weighting_active": false,

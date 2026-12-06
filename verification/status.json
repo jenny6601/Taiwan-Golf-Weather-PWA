@@ -1,18 +1,18 @@
 {
-  "generated_at": "2026-12-06T07:44:03.772199+08:00",
-  "latest_observation_snapshot_at": "2026-12-05T23:41:17.241313+00:00",
+  "generated_at": "2026-12-06T12:19:18.255770+08:00",
+  "latest_observation_snapshot_at": "2026-12-06T04:11:12.461189+00:00",
   "observation_archive": {
     "status": "archived",
-    "snapshot_at": "2026-12-05T23:41:17.241313+00:00",
+    "snapshot_at": "2026-12-06T04:11:12.461189+00:00",
     "course_count": 57,
-    "age_minutes": 2.8,
+    "age_minutes": 8.1,
     "coverage": {
       "weather_courses": 57,
       "rainfall_courses": 57,
       "courses_total": 57
     }
   },
-  "latest_forecast_archive_date": "2026-12-05",
+  "latest_forecast_archive_date": "2026-12-06",
   "verification_status": "warming_up",
   "active_lead_days": [],
   "retention_days": 180
