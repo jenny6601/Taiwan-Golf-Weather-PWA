@@ -1,9 +1,16 @@
 {
-  "generated_at": "2026-12-08T21:12:05.351887+08:00",
-  "latest_observation_snapshot_at": null,
+  "generated_at": "2026-12-09T08:06:52.905294+08:00",
+  "latest_observation_snapshot_at": "2026-12-09T00:04:23.379214+00:00",
   "observation_archive": {
-    "status": "error",
-    "error": "CWA live snapshot is stale: age=201.4 minutes"
+    "status": "archived",
+    "snapshot_at": "2026-12-09T00:04:23.379214+00:00",
+    "course_count": 57,
+    "age_minutes": 2.5,
+    "coverage": {
+      "weather_courses": 57,
+      "rainfall_courses": 57,
+      "courses_total": 57
+    }
   },
   "latest_forecast_archive_date": "2026-12-07",
   "verification_status": "warming_up",
