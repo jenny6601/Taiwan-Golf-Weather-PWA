@@ -262,10 +262,28 @@ def main():
     wa_hours = sum(c.get("providers", {}).get("WeatherAPI", {}).get("coverage", {}).get("hours_present", 0)
                    for c in report["courses"].values())
     wa_expected = len(COURSES) * len(HOURS)
+    field_complete_courses = 0
+    for course_name, course_data in report["courses"].items():
+        cov = course_data.get("providers", {}).get("WeatherAPI", {}).get("coverage", {})
+        fields_ok = all(cov.get(field, {}).get("valid", 0) == len(HOURS) for field in (
+            "temperature_c", "precipitation_probability_pct", "precipitation_mm"
+        )) and cov.get("condition_valid", 0) == len(HOURS)
+        if fields_ok:
+            field_complete_courses += 1
+        print(
+            f"COURSE_COVERAGE {course_name}: "
+            f"hours={cov.get('hours_present', 0)}/13 "
+            f"temp={cov.get('temperature_c', {}).get('valid', 0)}/13 "
+            f"rain_probability={cov.get('precipitation_probability_pct', {}).get('valid', 0)}/13 "
+            f"rain_mm={cov.get('precipitation_mm', {}).get('valid', 0)}/13 "
+            f"condition={cov.get('condition_valid', 0)}/13"
+        )
+    all_complete = wa_ok == len(COURSES) and wa_hours == wa_expected and field_complete_courses == len(COURSES)
     summary = {
-        "result": "PASS" if wa_ok == len(COURSES) and wa_hours == wa_expected else "PARTIAL",
+        "result": "PASS" if all_complete else "PARTIAL",
         "target_date": target_date,
         "courses_weatherapi_ok": wa_ok,
+        "courses_field_complete": field_complete_courses,
         "courses_expected": len(COURSES),
         "weatherapi_hourly_records": wa_hours,
         "weatherapi_hourly_records_expected": wa_expected,
@@ -273,9 +291,9 @@ def main():
         "output": OUT,
     }
     print(json.dumps(summary, ensure_ascii=False))
-    # Data report is retained even when partial; fail the workflow to make gaps visible.
-    if wa_ok != len(COURSES) or wa_hours != wa_expected:
-        raise SystemExit("WeatherAPI five-course hourly coverage incomplete; inspect artifact.")
+    # Keep the artifact even when partial; fail if any required hourly field is absent.
+    if not all_complete:
+        raise SystemExit("WeatherAPI five-course hourly field completeness incomplete; inspect artifact.")
 
 
 if __name__ == "__main__":
