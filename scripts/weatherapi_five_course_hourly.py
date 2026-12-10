@@ -91,7 +91,7 @@ def weatherapi_hourly(lat: float, lon: float, target_date: str) -> tuple[dict, d
 
 
 def extract_cache_provider(entry: dict, date: str, provider: str) -> dict:
-    day = (entry.get("dates") or {}).get(date) or {}
+    day = (entry.get("dates") or {}).get(date) or entry.get(date) or {}
     block = ((day.get("providers") or {}).get(provider) or {})
     if block.get("status") != "ok":
         return {}
