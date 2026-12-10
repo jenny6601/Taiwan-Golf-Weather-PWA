@@ -257,6 +257,29 @@ def main():
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump(report, f, ensure_ascii=False, indent=2)
 
+    # Emit comparable 06:00-18:00 aggregates into the Actions log for quick review.
+    print("COMPARISON_SUMMARY_BEGIN")
+    for course_name, course_data in report["courses"].items():
+        providers = course_data.get("providers", {})
+        def emit(label, summary, cov):
+            temp = (summary or {}).get("temperature_c") or {}
+            pop = (summary or {}).get("precipitation_probability_pct") or {}
+            rain = (summary or {}).get("precipitation_mm") or {}
+            print(
+                f"COMPARISON {course_name} | {label} | "
+                f"Tmean={temp.get('mean')}C({temp.get('count',0)}/13) | "
+                f"POPmean={pop.get('mean')}%({pop.get('count',0)}/13) | "
+                f"RainSum={rain.get('sum')}mm({rain.get('count',0)}/13)"
+            )
+        wa = providers.get("WeatherAPI", {})
+        emit("WeatherAPI", wa.get("summary"), wa.get("coverage"))
+        for provider in ("Visual Crossing", "Foreca"):
+            item = providers.get(provider, {})
+            emit(provider, item.get("summary"), item.get("coverage"))
+        for model, item in providers.get("PWA", {}).get("models", {}).items():
+            emit("PWA/" + model, item.get("summary"), item.get("coverage"))
+    print("COMPARISON_SUMMARY_END")
+
     wa_ok = sum(1 for c in report["courses"].values()
                 if c.get("providers", {}).get("WeatherAPI", {}).get("status") == "ok")
     wa_hours = sum(c.get("providers", {}).get("WeatherAPI", {}).get("coverage", {}).get("hours_present", 0)
