@@ -8,6 +8,12 @@ on:
     paths:
       - ".github/workflows/weatherapi-five-course-hourly.yml"
       - "scripts/weatherapi_five_course_hourly.py"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/weatherapi-five-course-hourly.yml"
+      - "scripts/weatherapi_five_course_hourly.py"
   schedule:
     # 06:00 Asia/Taipei (UTC 22:00 previous day).
     - cron: "0 22 * * *"
