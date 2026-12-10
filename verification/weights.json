@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-09T19:18:21.638222+08:00",
+  "generated_at": "2026-12-10T09:36:33.015125+08:00",
   "status": "warming_up",
   "method": "Hourly and daily rainfall: balanced dry/wet inverse-error with wet-event and vintage gates. Hourly and daily core temperature/wind/gust/humidity: inverse-MAE weights with vintage gates. Equal-prior shrinkage and 0.35 maximum source weight.",
   "minimum_evaluated_vintages": 20,
@@ -33,40 +33,6 @@
     },
     "2": {
       "sample_count_by_source": {
-        "ECMWF IFS": 114,
-        "NOAA GFS": 114,
-        "DWD ICON": 114,
-        "JMA GSM": 114,
-        "Canada GEM": 114,
-        "ECMWF AIFS": 114,
-        "Visual Crossing": 114,
-        "Foreca": 114
-      },
-      "amount_weights": null,
-      "probability_weights": null,
-      "weighting_active": false,
-      "amount_weighting_active": false,
-      "probability_weighting_active": false
-    },
-    "3": {
-      "sample_count_by_source": {
-        "ECMWF IFS": 342,
-        "NOAA GFS": 341,
-        "DWD ICON": 341,
-        "JMA GSM": 341,
-        "Canada GEM": 342,
-        "ECMWF AIFS": 342,
-        "Visual Crossing": 342,
-        "Foreca": 228
-      },
-      "amount_weights": null,
-      "probability_weights": null,
-      "weighting_active": false,
-      "amount_weighting_active": false,
-      "probability_weighting_active": false
-    },
-    "4": {
-      "sample_count_by_source": {
         "ECMWF IFS": 171,
         "NOAA GFS": 171,
         "DWD ICON": 171,
@@ -82,16 +48,50 @@
       "amount_weighting_active": false,
       "probability_weighting_active": false
     },
+    "3": {
+      "sample_count_by_source": {
+        "ECMWF IFS": 399,
+        "NOAA GFS": 398,
+        "DWD ICON": 398,
+        "JMA GSM": 398,
+        "Canada GEM": 399,
+        "ECMWF AIFS": 399,
+        "Visual Crossing": 399,
+        "Foreca": 285
+      },
+      "amount_weights": null,
+      "probability_weights": null,
+      "weighting_active": false,
+      "amount_weighting_active": false,
+      "probability_weighting_active": false
+    },
+    "4": {
+      "sample_count_by_source": {
+        "ECMWF IFS": 228,
+        "NOAA GFS": 228,
+        "DWD ICON": 228,
+        "JMA GSM": 228,
+        "Canada GEM": 228,
+        "ECMWF AIFS": 228,
+        "Visual Crossing": 228,
+        "Foreca": 228
+      },
+      "amount_weights": null,
+      "probability_weights": null,
+      "weighting_active": false,
+      "amount_weighting_active": false,
+      "probability_weighting_active": false
+    },
     "5": {
       "sample_count_by_source": {
-        "ECMWF IFS": 171,
-        "NOAA GFS": 169,
-        "DWD ICON": 169,
-        "JMA GSM": 169,
-        "Canada GEM": 171,
-        "ECMWF AIFS": 171,
-        "Visual Crossing": 171,
-        "Foreca": 114
+        "ECMWF IFS": 228,
+        "NOAA GFS": 226,
+        "DWD ICON": 226,
+        "JMA GSM": 226,
+        "Canada GEM": 228,
+        "ECMWF AIFS": 228,
+        "Visual Crossing": 228,
+        "Foreca": 171
       },
       "amount_weights": null,
       "probability_weights": null,
@@ -118,12 +118,13 @@
     },
     "7": {
       "sample_count_by_source": {
-        "ECMWF IFS": 114,
-        "NOAA GFS": 114,
-        "JMA GSM": 114,
-        "Canada GEM": 114,
-        "ECMWF AIFS": 114,
-        "Visual Crossing": 114
+        "ECMWF IFS": 171,
+        "NOAA GFS": 171,
+        "JMA GSM": 171,
+        "Canada GEM": 171,
+        "ECMWF AIFS": 171,
+        "Visual Crossing": 171,
+        "DWD ICON": 57
       },
       "amount_weights": null,
       "probability_weights": null,
@@ -156,11 +157,11 @@
     },
     "10": {
       "sample_count_by_source": {
-        "ECMWF IFS": 57,
-        "NOAA GFS": 57,
-        "JMA GSM": 57,
-        "ECMWF AIFS": 57,
-        "Visual Crossing": 57
+        "ECMWF IFS": 114,
+        "NOAA GFS": 114,
+        "JMA GSM": 114,
+        "ECMWF AIFS": 114,
+        "Visual Crossing": 114
       },
       "amount_weights": null,
       "probability_weights": null,
