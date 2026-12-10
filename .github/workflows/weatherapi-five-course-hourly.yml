@@ -1,0 +1,80 @@
+name: WeatherAPI five-course hourly comparison (isolated pilot)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - test/weatherapi-five-course-hourly-20261210
+    paths:
+      - ".github/workflows/weatherapi-five-course-hourly.yml"
+      - "scripts/weatherapi_five_course_hourly.py"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/weatherapi-five-course-hourly.yml"
+      - "scripts/weatherapi_five_course_hourly.py"
+  schedule:
+    # 06:00 Asia/Taipei (UTC 22:00 previous day).
+    - cron: "0 22 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weatherapi-five-course-hourly-pilot
+  cancel-in-progress: false
+
+jobs:
+  collect-and-compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout isolated development branch
+        uses: actions/checkout@v4
+        with:
+          ref: test/weatherapi-five-course-hourly-20261210
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Collect five-course hourly forecasts and compare cache sources
+        env:
+          WEATHERAPI_KEY: ${{ secrets.WEATHERAPI_KEY }}
+        run: |
+          set +x
+          if [ -z "$WEATHERAPI_KEY" ]; then
+            echo "WEATHERAPI_SECRET_PRESENT=false"
+            exit 1
+          fi
+          echo "::add-mask::$WEATHERAPI_KEY"
+          echo "WEATHERAPI_SECRET_PRESENT=true"
+          python scripts/weatherapi_five_course_hourly.py /tmp/weatherapi-five-course-hourly.json
+      - name: Publish safe completeness summary
+        if: always()
+        run: |
+          if [ -f /tmp/weatherapi-five-course-hourly.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          d=json.load(open("/tmp/weatherapi-five-course-hourly.json",encoding="utf-8"))
+          print("# WeatherAPI five-course hourly comparison")
+          print(f"- Target date: {d.get('target_date')}")
+          print(f"- Generated: {d.get('generated_at')}")
+          print("| Course | WeatherAPI hours | Temp valid | Rain chance valid | Rain mm valid |")
+          print("|---|---:|---:|---:|---:|")
+          for name,c in d.get("courses",{}).items():
+              v=c.get("providers",{}).get("WeatherAPI",{})
+              cov=v.get("coverage",{})
+              print(f"| {name} | {cov.get('hours_present',0)}/13 | {cov.get('temperature_c',{}).get('valid',0)}/13 | {cov.get('precipitation_probability_pct',{}).get('valid',0)}/13 | {cov.get('precipitation_mm',{}).get('valid',0)}/13 |")
+          print()
+          print("AccuWeather hourly comparison: N/A unless a paired hourly dataset is available.")
+          PY
+          fi
+      - name: Upload comparison JSON artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weatherapi-five-course-hourly-${{ github.run_number }}
+          path: /tmp/weatherapi-five-course-hourly.json
+          if-no-files-found: warn
+          retention-days: 30
