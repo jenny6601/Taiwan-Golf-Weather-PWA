@@ -82,8 +82,81 @@ def median(values):
 def numeric(v):
     return isinstance(v,(int,float)) and not isinstance(v,bool)
 
+def daily_temperature_outlier_sources(source_rows, names, weather_times):
+    """Exact port of dailyTemperatureOutlierSources() in the browser."""
+    flags={}
+    valid_counts={}
+    for name in names:
+        rows=[r for r in source_rows.get(name,[]) if r.get("time") in HOURS
+              and r.get("available") is not False and numeric(r.get("temp"))]
+        valid_counts[name]=len(rows)
+    for clock in weather_times:
+        valid=[]
+        for name in names:
+            row=next((x for x in source_rows.get(name,[]) if x.get("time")==clock),None)
+            if row and row.get("available") is not False and numeric(row.get("temp")):
+                valid.append((name,row))
+        if len(valid)<4: continue
+        center=median([row["temp"] for _,row in valid])
+        support=sum(abs(float(row["temp"])-center)<=2.5 for _,row in valid)
+        required=max(4, int(__import__("math").ceil(len(valid)*0.625)))
+        if support<required: continue
+        for name,row in valid:
+            if abs(float(row["temp"])-center)>=4:
+                flags[name]=flags.get(name,0)+1
+    excluded=set()
+    for name,count in flags.items():
+        valid=valid_counts.get(name,0)
+        if count>=3 and valid>0 and count/valid>=0.25:
+            excluded.add(name)
+    return excluded
+
+def fetch_ensemble_rain_probabilities(lat,lon,day):
+    """Port browser getRainProbability(): ensemble systems equally weighted."""
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+    from urllib.parse import urlencode
+    models=[("ECMWF IFS ENS","ecmwf_ifs025"),("NOAA GFS ENS","gfs_seamless"),("DWD ICON EPS","icon_seamless")]
+    def one(label,model):
+        query=urlencode({"latitude":lat,"longitude":lon,"hourly":"precipitation",
+                         "models":model,"timezone":"Asia/Taipei","forecast_days":16})
+        data=get_json("https://ensemble-api.open-meteo.com/v1/ensemble?"+query)
+        h=data.get("hourly") or {}; times=h.get("time") or []
+        keys=[k for k in h if __import__("re").fullmatch(r"precipitation_member\\d+",k,re.I)]
+        if len(keys)<10: raise RuntimeError(label+" ensemble members insufficient")
+        out={}
+        for i,stamp in enumerate(times):
+            if not stamp.startswith(day+"T"): continue
+            clock=stamp[11:16]
+            if clock not in HOURS: continue
+            vals=[float(h[k][i]) for k in keys if i<len(h[k]) and numeric(h[k][i])]
+            if vals: out[clock]=sum(v>0.1 for v in vals)/len(vals)*100
+        return label,len(keys),out
+    systems=[]
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        futures=[pool.submit(one,label,model) for label,model in models]
+        for future in as_completed(futures):
+            try: systems.append(future.result())
+            except Exception: pass
+    combined={}
+    for label,count,rows in systems:
+        for clock,value in rows.items(): combined.setdefault(clock,[]).append(value)
+    if combined:
+        return {clock:round(sum(values)/len(values)) for clock,values in combined.items()}, {
+            "source":"ensemble_system_equal_weight","successful_systems":len(systems),
+            "systems":[{"name":label,"member_count":count} for label,count,_ in systems]}
+    query=urlencode({"latitude":lat,"longitude":lon,"hourly":"precipitation_probability",
+                     "timezone":"Asia/Taipei","forecast_days":16})
+    data=get_json("https://api.open-meteo.com/v1/forecast?"+query)
+    h=data.get("hourly") or {}; out={}
+    for i,stamp in enumerate(h.get("time") or []):
+        if stamp.startswith(day+"T") and stamp[11:16] in HOURS:
+            vals=h.get("precipitation_probability") or []
+            if i<len(vals) and numeric(vals[i]): out[stamp[11:16]]=float(vals[i])
+    if not out: raise RuntimeError("Open-Meteo Best Match returned no hourly probability")
+    return out, {"source":"open_meteo_best_match_fallback","successful_systems":0,"systems":[]}
+
 def build_pwa_composite(item,day):
-    """Mirror consensusRows() for the current unweighted warm-up path."""
+    """Port browser consensusRows(), current weights and ensemble fallback."""
     sources={}
     for model,rows in (item["sources"].get("PWA_models") or {}).items():
         sources[model]=[]
@@ -108,25 +181,48 @@ def build_pwa_composite(item,day):
                 "available":numeric(r["temperature_c"]) or numeric(r["feels_like_c"]),
                 "rainAvailable":numeric(r["precipitation_probability_pct"]) or numeric(r["precipitation_mm"]),
                 "code":r["weather_code"]})
+    names=list(sources)
+    weather_times=sorted({r.get("time") for rows in sources.values() for r in rows if r.get("time") in HOURS})
+    excluded=daily_temperature_outlier_sources(sources,names,weather_times)
     times=sorted({t for rows in sources.values() for r in rows for t in (r.get("time"),r.get("rainTime")) if t and t in HOURS})
+    rain_fallback_needed=any(
+        sum(numeric(r.get("rain")) for rows in sources.values() for r in rows
+            if (r.get("rainTime") if "rainTime" in r else r.get("time"))==clock
+            and r.get("rainAvailable",r.get("available") is not False))<3
+        for clock in times)
+    ensemble_rows,ensemble_meta=({},{"source":"not_needed","successful_systems":0,"systems":[]})
+    if rain_fallback_needed:
+        try: ensemble_rows,ensemble_meta=fetch_ensemble_rain_probabilities(item["lat"],item["lon"],day)
+        except Exception as e: ensemble_meta={"source":"unavailable","error":str(e),"successful_systems":0,"systems":[]}
     out=[]
     for clock in times:
         weather=[r for rows in sources.values() for r in rows if r.get("time")==clock and r.get("available")]
+        temperature_weather=[r for name,rows in sources.items() for r in rows
+                             if name not in excluded and r.get("time")==clock and r.get("available") and numeric(r.get("temp"))]
         rainrows=[r for rows in sources.values() for r in rows if r.get("rainTime")==clock and r.get("rainAvailable")]
         prob_count=sum(numeric(r.get("rain")) for r in rainrows)
         amount_count=sum(numeric(r.get("mm")) for r in rainrows)
+        source_probability=median([r.get("rain") for r in rainrows])
+        ensemble_used=False
+        if prob_count<3 and clock in ensemble_rows:
+            source_probability=ensemble_rows[clock]
+            ensemble_used=True
         codes=[r["code"] for r in weather if numeric(r.get("code"))]
         code=max(set(codes),key=codes.count) if codes else None
         out.append({"valid_time_local":f"{day}T{clock}:00+08:00",
-            "temperature_c":median([r.get("temp") for r in weather]),
-            "feels_like_c":median([r.get("feel") for r in weather]),
-            "precipitation_probability_pct":median([r.get("rain") for r in rainrows]),
+            "temperature_c":median([r.get("temp") for r in temperature_weather]),
+            "feels_like_c":median([r.get("feel") for r in temperature_weather]),
+            "precipitation_probability_pct":source_probability,
             "precipitation_mm":median([r.get("mm") for r in rainrows]),
             "weather_code":code,"weather_source_count":len(weather),
             "rain_probability_source_count":prob_count,"rain_amount_source_count":amount_count,
-            "rain_probability_method":"source_median" if prob_count>=3 else "ensemble_fallback_required",
+            "rain_probability_method":"historical_weighted" if False else ("ensemble_fallback" if ensemble_used else ("source_median" if prob_count>=3 else "source_median_insufficient")),
+            "rain_probability_ensemble_used":ensemble_used,
             "rain_amount_method":"source_median" if amount_count>=3 else "available_source_median",
+            "temperature_excluded_sources":sorted(excluded),
             "weighting_status":"unweighted_median_current_warmup"})
+    item["ensemble_fallback_metadata"]=ensemble_meta
+    item["temperature_excluded_sources_for_day"]=sorted(excluded)
     return out
 
 def main():
