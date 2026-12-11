@@ -26,6 +26,7 @@ jobs:
       - name: Capture five-course hourly forecast snapshot
         run: python scripts/collect_hourly_forecast_snapshots.py
       - name: Upload immutable pilot snapshot
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: hourly-forecast-pilot-\${{ github.run_id }}-\${{ github.run_attempt }}
