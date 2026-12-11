@@ -115,48 +115,86 @@ def daily_temperature_outlier_sources(source_rows, names, weather_times):
     return excluded
 
 def fetch_ensemble_rain_probabilities(lat,lon,day):
-    """Port browser getRainProbability(): ensemble systems equally weighted."""
+    """Use ICON native hourly probabilities; preserve ECMWF/GFS native 3-hour intervals separately."""
     from concurrent.futures import ThreadPoolExecutor, as_completed
     from urllib.parse import urlencode
-    models=[("ECMWF IFS ENS","ecmwf_ifs025"),("NOAA GFS ENS","gfs_seamless"),("DWD ICON EPS","icon_seamless")]
+    models=[
+        ("DWD ICON EPS","icon_seamless"),
+        ("ECMWF IFS ENS","ecmwf_ifs025"),
+        ("NOAA GFS ENS","gfs_seamless"),
+    ]
     def one(label,model):
         query=urlencode({"latitude":lat,"longitude":lon,"hourly":"precipitation",
-                         "models":model,"timezone":"Asia/Taipei","forecast_days":16})
+                         "models":model,"timezone":"Asia/Taipei","forecast_days":16,
+                         "temporal_resolution":"native"})
         data=get_json("https://ensemble-api.open-meteo.com/v1/ensemble?"+query)
         h=data.get("hourly") or {}; times=h.get("time") or []
-        keys=[k for k in h if __import__("re").fullmatch(r"precipitation_member\d+",k,__import__("re").I)]
+        keys=[k for k in h if __import__("re").fullmatch(r"precipitation_member\\d+",k,__import__("re").I)]
         if len(keys)<10: raise RuntimeError(label+" ensemble members insufficient")
-        out={}
-        for i,stamp in enumerate(times):
+        hourly_rows={}; interval_rows=[]; native_steps=set()
+        for i in range(1,len(times)):
+            stamp,previous=times[i],times[i-1]
             if not stamp.startswith(day+"T"): continue
             clock=stamp[11:16]
             if clock not in HOURS: continue
+            current_dt=datetime.fromisoformat(stamp)
+            previous_dt=datetime.fromisoformat(previous)
+            minutes=int((current_dt-previous_dt).total_seconds()/60)
+            if minutes<=0: continue
+            native_steps.add(minutes)
             vals=[float(h[k][i]) for k in keys if i<len(h[k]) and numeric(h[k][i])]
-            if vals: out[clock]=sum(v>0.1 for v in vals)/len(vals)*100
-        return label,len(keys),out
+            if not vals: continue
+            prob=sum(v>0.1 for v in vals)/len(vals)*100
+            record={"probability_pct":round(prob,1),"valid_members":len(vals),
+                    "interval_minutes":minutes,"interval_start_local":previous[11:16],
+                    "interval_end_local":clock,"mean_precipitation_mm":round(sum(vals)/len(vals),3)}
+            if minutes==60:
+                hourly_rows[clock]=record
+            else:
+                interval_rows.append({"model":label,**record})
+        return {"name":label,"model":model,"member_count":len(keys),
+                "hourly_rows":hourly_rows,"interval_rows":interval_rows,
+                "native_interval_minutes":sorted(native_steps)}
     systems=[]
     with ThreadPoolExecutor(max_workers=3) as pool:
         futures=[pool.submit(one,label,model) for label,model in models]
         for future in as_completed(futures):
             try: systems.append(future.result())
             except Exception: pass
-    combined={}
-    for label,count,rows in systems:
-        for clock,value in rows.items(): combined.setdefault(clock,[]).append(value)
-    if combined:
-        return {clock:__import__("math").floor(sum(values)/len(values)+0.5) for clock,values in combined.items()}, {
-            "source":"ensemble_system_equal_weight","successful_systems":len(systems),
-            "systems":[{"name":label,"member_count":count} for label,count,_ in systems]}
-    query=urlencode({"latitude":lat,"longitude":lon,"hourly":"precipitation_probability",
-                     "timezone":"Asia/Taipei","forecast_days":16})
-    data=get_json("https://api.open-meteo.com/v1/forecast?"+query)
-    h=data.get("hourly") or {}; out={}
-    for i,stamp in enumerate(h.get("time") or []):
-        if stamp.startswith(day+"T") and stamp[11:16] in HOURS:
+    icon=next((s for s in systems if s["model"]=="icon_seamless"),None)
+    out=dict(icon["hourly_rows"]) if icon else {}
+    interval_rows=[row for system in systems for row in system["interval_rows"]]
+    expected=set(HOURS)
+    missing=expected-set(out)
+    fallback_used=False
+    if missing:
+        query=urlencode({"latitude":lat,"longitude":lon,"hourly":"precipitation_probability",
+                         "timezone":"Asia/Taipei","forecast_days":16})
+        data=get_json("https://api.open-meteo.com/v1/forecast?"+query)
+        h=data.get("hourly") or {}
+        for i,stamp in enumerate(h.get("time") or []):
+            clock=stamp[11:16]
             vals=h.get("precipitation_probability") or []
-            if i<len(vals) and numeric(vals[i]): out[stamp[11:16]]=float(vals[i])
-    if not out: raise RuntimeError("Open-Meteo Best Match returned no hourly probability")
-    return out, {"source":"open_meteo_best_match_fallback","successful_systems":0,"systems":[]}
+            if stamp.startswith(day+"T") and clock in missing and i<len(vals) and numeric(vals[i]):
+                out[clock]={"probability_pct":float(vals[i]),"valid_members":None,
+                            "interval_minutes":60,"interval_start_local":None,
+                            "interval_end_local":clock,"mean_precipitation_mm":None,
+                            "fallback_source":"Open-Meteo Best Match"}
+                fallback_used=True
+    meta={
+        "source":"icon_native_hourly_with_best_match_gaps" if fallback_used else "icon_native_hourly",
+        "hourly_probability_model":"DWD ICON EPS native 60-minute intervals only",
+        "three_hour_models_not_mixed_into_hourly_probability":True,
+        "successful_systems":[{"name":s["name"],"model":s["model"],
+            "member_count":s["member_count"],"hourly_rows":len(s["hourly_rows"]),
+            "interval_rows":len(s["interval_rows"]),
+            "native_interval_minutes":s["native_interval_minutes"]} for s in systems],
+        "native_interval_rows":interval_rows,
+        "best_match_gap_fill_used":fallback_used,
+        "hourly_coverage":len(out)
+    }
+    if not out: raise RuntimeError("No valid native hourly ensemble or Best Match rain probabilities")
+    return {clock:row["probability_pct"] for clock,row in out.items()},meta
 
 def build_pwa_composite(item,day):
     """Port browser consensusRows(), current weights and ensemble fallback."""
