@@ -70,6 +70,9 @@ def normalize_provider(entry,day,provider):
           "temperature_c":r.get("temperature_2m"),"feels_like_c":r.get("apparent_temperature"),
           "precipitation_probability_pct":r.get("precipitation_probability"),
           "precipitation_mm":r.get("precipitation"),"weather_code":r.get("weather_code"),
+          "wind_speed_kmh":r.get("wind_speed_10m"),"wind_gust_kmh":r.get("wind_gusts_10m"),
+          "wind_direction_deg":r.get("wind_direction_10m"),"relative_humidity_pct":r.get("relative_humidity_2m"),
+          "cloud_cover_pct":r.get("cloud_cover"),"uv_index":r.get("uv_index"),
           "conditions":r.get("conditions")})
     return out
 
@@ -178,7 +181,7 @@ def build_pwa_composite(item,day):
                 "rainTime":clock if (not is_vc or 6<=h<=18) else None,
                 "temp":r["temperature_c"],"feel":r["feels_like_c"],
                 "rain":r["precipitation_probability_pct"],"mm":r["precipitation_mm"],
-                "available":numeric(r["temperature_c"]) or numeric(r["feels_like_c"]),
+                "available":any(numeric(r.get(k)) for k in ("temperature_c","feels_like_c","wind_speed_kmh","wind_gust_kmh","wind_direction_deg","relative_humidity_pct","cloud_cover_pct","uv_index")),
                 "rainAvailable":numeric(r["precipitation_probability_pct"]) or numeric(r["precipitation_mm"]),
                 "code":r["weather_code"]})
     names=list(sources)
