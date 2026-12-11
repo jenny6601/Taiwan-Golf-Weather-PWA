@@ -57,7 +57,23 @@ def fetch(label: str, model: str) -> dict:
             and isinstance(hourly[k][i], (int, float))
             for k in member_keys
         )
-        per_hour.append({"time": stamp[11:16], "valid_member_values": valid})
+        values = [
+            float(hourly[k][i])
+            for k in member_keys
+            if i < len(hourly.get(k, []))
+            and hourly[k][i] is not None
+            and isinstance(hourly[k][i], (int, float))
+        ]
+        per_hour.append({
+            "time": stamp[11:16],
+            "valid_member_values": valid,
+            "rain_probability_pct": round(
+                sum(value > 0.1 for value in values) / len(values) * 100, 1
+            ) if values else None,
+            "precipitation_member_mean_mm": round(
+                sum(values) / len(values), 3
+            ) if values else None,
+        })
     return {
         "label": label,
         "requested_model_id": model,
@@ -74,6 +90,7 @@ def fetch(label: str, model: str) -> dict:
         "member_coverage_complete": bool(target) and all(
             row["valid_member_values"] >= 10 for row in per_hour
         ),
+        "rain_probability_method": "fraction of valid ensemble members with hourly precipitation > 0.1 mm",
     }
 
 
