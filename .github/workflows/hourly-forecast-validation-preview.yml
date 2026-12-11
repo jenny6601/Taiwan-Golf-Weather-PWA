@@ -1,4 +1,5 @@
 name: Hourly forecast validation pilot (preview only)
+# Stage 4B: native provider cadence is preserved; no synthetic hourly interpolation.
 
 on:
   workflow_dispatch:
