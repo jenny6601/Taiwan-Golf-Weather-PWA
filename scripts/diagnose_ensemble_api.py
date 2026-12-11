@@ -28,7 +28,7 @@ def fetch(label: str, model: str) -> dict:
         "models": model,
         "timezone": "Asia/Taipei",
         "forecast_days": 7,
-        "temporal_resolution": "native",
+        "temporal_resolution": "hourly_3",
     })
     url = "https://ensemble-api.open-meteo.com/v1/ensemble?" + params
     req = Request(url, headers={
@@ -90,10 +90,10 @@ def fetch(label: str, model: str) -> dict:
         "requested_model_id": model,
         "api_status": "success",
         "timezone": payload.get("timezone"),
-        "temporal_resolution_requested": "native",
+        "temporal_resolution_requested": "hourly_3",
         "time_count": len(times),
-        "native_today_06_18_timestamps": native_today_times,
-        "native_step_minutes": native_steps_minutes,
+        "hourly_3_today_06_18_timestamps": native_today_times,
+        "hourly_3_step_minutes": native_steps_minutes,
         "hourly_keys": sorted(k for k in hourly if k != "time"),
         "precipitation_control_series_present": precipitation_present,
         "precipitation_member_key_count": len(member_keys),
