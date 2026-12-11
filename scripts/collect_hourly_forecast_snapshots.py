@@ -235,7 +235,7 @@ def main():
         age=(fetched-stamp.astimezone(TZ)).total_seconds()/3600
         limit=4 if name=="PWA_models" else 12
         if age < -1 or age > limit:raise RuntimeError(f"{name} cache stale/future-dated: {age:.2f}h")
-        meta[name]={"provider_generated_at":index.get("generated_at"),"age_hours":round(age,2),"course_count":index.get("course_count")}
+        meta[name]={"provider_generated_at":index.get("generated_at"),"age_hours":round(age,2),"course_count":index.get("course_count"),"nominal_interval_hours":3 if name=="Foreca" else 1,"coverage_policy":"native timestamps only; no interpolation"}
     snap={"schema_version":1,"snapshot_type":"hourly_forecast_pilot","fetched_at":fetched.isoformat(),
       "target_date":day,"timezone":"Asia/Taipei","requested_hours_local":[f"{h:02d}:00" for h in range(6,19)],
       "source_metadata":meta,
@@ -245,6 +245,7 @@ def main():
        "OpenWeather":{"status":"not_connected","reason":"One Call 4.0 entitlement and secret not verified"}},
       "courses":{}}
     errors=[]
+    warnings=[]
     for name,course in COURSES.items():
         item={**course,"sources":{}}
         for source,(_,base) in SOURCES.items():
@@ -278,8 +279,12 @@ def main():
                 for model, rows in data.items():
                     if len(rows) < 9:
                         errors.append(f"{name}/{model}: only {len(rows)}/13 hourly rows")
-            elif len(data) < 9:
-                errors.append(f"{name}/{source}: only {len(data)}/13 hourly rows")
+            else:
+                minimum_rows=4 if source=="Foreca" else 9
+                if len(data)<minimum_rows:
+                    errors.append(f"{name}/{source}: only {len(data)} native rows (minimum {minimum_rows})")
+                elif len(data)<9:
+                    warnings.append(f"{name}/{source}: {len(data)}/13 native timestamps; retained without interpolation")
     out=Path(os.environ.get("SNAPSHOT_OUTPUT","hourly-forecast-snapshot.json"))
     out.write_text(json.dumps(snap,ensure_ascii=False,indent=2),encoding="utf-8")
     counts={}
@@ -288,7 +293,7 @@ def main():
         for source,data in item["sources"].items():
             counts[course][source]=(sum(len(v) for v in data.values()) if source=="PWA_models" and isinstance(data,dict) and "status" not in data else len(data) if isinstance(data,list) else 0)
     print(json.dumps({"status":"partial" if errors else "captured","fetched_at":fetched.isoformat(),
-      "courses":len(snap["courses"]),"row_counts":counts,"errors":errors,"output":str(out)},ensure_ascii=False))
+      "courses":len(snap["courses"]),"row_counts":counts,"errors":errors,"warnings":warnings,"output":str(out)},ensure_ascii=False))
     if errors:raise RuntimeError("One or more cache/course pairs failed; snapshot artifact retained for diagnosis")
 
 if __name__=="__main__":main()
