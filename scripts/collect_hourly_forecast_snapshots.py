@@ -160,12 +160,17 @@ def main():
             except Exception as e:
                 item["sources"][source]={"status":"error","message":str(e)}
                 errors.append(f"{name}/{source}: {e}")
-        item["pwa_display_composite_candidate"]=build_pwa_composite(item,day)
-        item["pwa_display_composite_status"]={
-            "method":"consensusRows parity for current unweighted warm-up path",
-            "exact_for_temperature_feels_like_rain_amount":True,
-            "exact_for_rain_probability":all(r["rain_probability_method"]=="source_median" for r in item["pwa_display_composite_candidate"]),
-            "note":"Hours with fewer than three rain-probability sources require the PWA's Open-Meteo ensemble fallback; those candidate values are not represented as final display values."
+        item["pwa_composite_candidate_from_published_cache"]=build_pwa_composite(item,day)
+        item["pwa_composite_candidate_status"]={
+            "method":"approximation of consensusRows using published cache inputs only",
+            "is_exact_browser_display_value":False,
+            "limitations":[
+                "Does not reproduce browser-side temperature outlier exclusion",
+                "Does not yet reproduce historical variable/rain weights",
+                "Does not yet call Open-Meteo ensemble fallback when fewer than three rain-probability sources are available",
+                "Uses published cache inputs; browser may use live API rows when cache is stale or unavailable"
+            ],
+            "note":"Diagnostic candidate only; do not treat as final PWA displayed value until all browser-side branches are mirrored."
         }
         snap["courses"][name]=item
         # Require at least 9 of the 13 daylight hours for each source/model.
