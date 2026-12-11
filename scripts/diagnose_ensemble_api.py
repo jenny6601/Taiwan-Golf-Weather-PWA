@@ -13,21 +13,21 @@ from zoneinfo import ZoneInfo
 TZ = ZoneInfo("Asia/Taipei")
 LAT, LON = 24.8389, 121.7389
 MODELS = [
-    ("ECMWF IFS ENS", "ecmwf_ifs025"),
-    ("NOAA GFS ENS", "gfs_seamless"),
-    ("DWD ICON EPS", "icon_seamless"),
+    ("DWD ICON EPS", "icon_seamless", 7),
+    ("ECMWF IFS ENS", "ecmwf_ifs025", 15),
+    ("NOAA GFS ENS", "gfs_seamless", 10),
 ]
 MEMBER_RE = re.compile(r"^precipitation_member\d+$", re.I)
 
 
-def fetch(label: str, model: str) -> dict:
+def fetch(label: str, model: str, forecast_days: int) -> dict:
     params = urlencode({
         "latitude": LAT,
         "longitude": LON,
         "hourly": "precipitation",
         "models": model,
         "timezone": "Asia/Taipei",
-        "forecast_days": 7,
+        "forecast_days": forecast_days,
         "temporal_resolution": "native",
     })
     url = "https://ensemble-api.open-meteo.com/v1/ensemble?" + params
@@ -88,6 +88,7 @@ def fetch(label: str, model: str) -> dict:
     return {
         "label": label,
         "requested_model_id": model,
+        "requested_forecast_days": forecast_days,
         "api_status": "success",
         "timezone": payload.get("timezone"),
         "temporal_resolution_requested": "native",
@@ -117,13 +118,14 @@ def main() -> None:
         "read_only": True,
         "results": [],
     }
-    for label, model in MODELS:
+    for label, model, forecast_days in MODELS:
         try:
-            report["results"].append(fetch(label, model))
+            report["results"].append(fetch(label, model, forecast_days))
         except Exception as exc:
             report["results"].append({
                 "label": label,
                 "requested_model_id": model,
+                "requested_forecast_days": forecast_days,
                 "api_status": "failed",
                 "error": f"{type(exc).__name__}: {exc}",
             })
