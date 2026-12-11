@@ -2559,20 +2559,26 @@ async function getRainProbability(lat,lon,date){
  const results=await Promise.allSettled(models.map(async ([label,model])=>{
   const url=`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=precipitation&models=${encodeURIComponent(model)}&timezone=Asia%2FTaipei&forecast_days=16`;
   const r=await fetchWithRetry(url,{},label,14000),d=await r.json(),h=d.hourly||{},times=h.time||[];
-  const keys=Object.keys(h).filter(k=>/^precipitation_member\d+$/i.test(k));
+  const keys=Object.keys(h).filter(k=>/^precipitation_member\\d+$/i.test(k));
   if(keys.length<10)throw Error(label+' 系集成員欄位不足');
-  const out={};times.forEach((t,i)=>{if(!t.startsWith(date+'T'))return;const hour=Number(t.slice(11,13));if(hour<6||hour>18)return;const vals=keys.map(k=>h[k]?.[i]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);if(vals.length)out[t.slice(11,16)]={prob:vals.filter(v=>v>0.1).length/vals.length*100,members:vals.length};});
-  return {label,keys:keys.length,out};
+  const out={};times.forEach((t,i)=>{if(!t.startsWith(date+'T'))return;const hour=Number(t.slice(11,13));if(hour<6||hour>18)return;const vals=keys.map(k=>h[k]?.[i]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);if(vals.length)out[t.slice(11,16)]={prob:vals.filter(v=>v>0.1).length/vals.length*100,ensembleMemberCount:vals.length};});
+  return {label,model,memberKeyCount:keys.length,out};
  }));
- const systems=results.filter(x=>x.status==='fulfilled').map(x=>x.value),combined={};
- for(const sys of systems)for(const [time,v] of Object.entries(sys.out))(combined[time]??=[]).push(v.prob);
- const rows={};for(const [time,probs] of Object.entries(combined))if(probs.length)rows[time]={prob:Math.round(probs.reduce((a,b)=>a+b,0)/probs.length),members:probs.length,source:'系集系統等權整合'};
- if(Object.keys(rows).length)return {rows,source:'系集系統等權整合',detail:`成功 ${systems.length}/3 組系集：${systems.map(x=>x.label+' '+x.keys+'成員').join('、')}；各系集內先計算 >0.1 mm 成員比例，再對系集等權平均`};
+ const systems=results.filter(x=>x.status==='fulfilled').map(x=>x.value);
+ const failures=results.map((x,i)=>x.status==='rejected'?{label:models[i][0],error:String(x.reason?.message||x.reason)}:null).filter(Boolean);
+ const combined={};
+ for(const sys of systems)for(const [time,v] of Object.entries(sys.out))(combined[time]??=[]).push({label:sys.label,prob:v.prob,ensembleMemberCount:v.ensembleMemberCount});
+ const rows={};
+ for(const [time,contributors] of Object.entries(combined)){
+  if(!contributors.length)continue;
+  rows[time]={prob:Math.round(contributors.reduce((a,b)=>a+b.prob,0)/contributors.length),systemCount:contributors.length,systems:contributors,source:'系集系統等權整合'};
+ }
+ if(Object.keys(rows).length)return {rows,systems:systems.map(x=>({label:x.label,model:x.model,memberKeyCount:x.memberKeyCount,hourCount:Object.keys(x.out).length})),failures,source:'系集系統等權整合',detail:`成功 ${systems.length}/3 組系集：${systems.map(x=>x.label+' '+x.memberKeyCount+'成員').join('、')}；各系集內先計算 >0.1 mm 成員比例，再對系集等權平均`};
  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=precipitation_probability&timezone=Asia%2FTaipei&forecast_days=16`;
  const r=await fetchWithRetry(u,{},"Best Match 降雨機率",14000),d=await r.json(),h=d.hourly||{},fallback={};
- (h.time||[]).forEach((t,i)=>{if(!t.startsWith(date+'T'))return;const hour=Number(t.slice(11,13));if(hour<6||hour>18)return;const v=h.precipitation_probability?.[i];if(v!==null&&v!==undefined)fallback[t.slice(11,16)]={prob:Number(v),members:null,source:'Open-Meteo Best Match 系集機率'};});
+ (h.time||[]).forEach((t,i)=>{if(!t.startsWith(date+'T'))return;const hour=Number(t.slice(11,13));if(hour<6||hour>18)return;const v=h.precipitation_probability?.[i];if(v!==null&&v!==undefined)fallback[t.slice(11,16)]={prob:Number(v),systemCount:1,systems:[{label:'Open-Meteo Best Match',prob:Number(v),ensembleMemberCount:null}],source:'Open-Meteo Best Match 系集機率'};});
  if(!Object.keys(fallback).length)throw Error('Best Match 未回傳所選日期的逐時降雨機率');
- return {rows:fallback,source:'Best Match 系集機率',detail:'系集成員API未取得有效資料，改用Open-Meteo Best Match的系集降雨機率（約30組模擬）'};
+ return {rows:fallback,systems:[{label:'Open-Meteo Best Match',model:'best_match',memberKeyCount:null,hourCount:Object.keys(fallback).length}],failures,source:'Best Match 系集機率',detail:'系集成員API未取得有效資料，改用Open-Meteo Best Match的系集降雨機率（約30組模擬）'};
 }
 function amountRangeHTML(row){const n=row.mm;if(n===null||n===undefined)return rainAmountHTML(null);const lo=row.spreads?.mmMin,hi=row.spreads?.mmMax;const base=rainAmountHTML(n);return lo===undefined||hi===undefined?base:`<span title="融合來源雨量${Number(lo).toFixed(1)}–${Number(hi).toFixed(1)} mm">${base}<small style="display:block;color:#64748b;font-size:10px">${Number(lo).toFixed(1)}–${Number(hi).toFixed(1)}</small></span>`;}
 function median(values){const a=values.filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number).sort((x,y)=>x-y);if(!a.length)return null;const m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2;}
@@ -3255,7 +3261,7 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
     base=base.map((x,i)=>{
      if(x.probabilityWeightingApplied||(x.rainProbabilitySourceCount||0)>=3)return x;
      const ensemble=rainProbInfo.rows?.[x.time];
-     return {...x,rain:ensemble?.prob??sourceRainFallback[i]??null,rainMembers:ensemble?.members??null,rainProbabilityFallback:true};
+     return {...x,rain:ensemble?.prob??sourceRainFallback[i]??null,rainMembers:ensemble?.systemCount??null,rainProbabilitySystemCount:ensemble?.systemCount??0,rainProbabilitySystems:ensemble?.systems??[],rainProbabilityMethod:ensemble?.source??'八來源機率備援',rainProbabilityFallback:true};
     });
     rainProbInfo={...rainProbInfo,detail:'八來源有效降雨機率不足三個的時段，才使用系集機率補位；不覆蓋已有三個以上來源的融合結果。'};
    }catch(e){
@@ -3277,7 +3283,7 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
    cache:{generated_at:cacheGeneratedAt||null,age_minutes:cacheAgeMinutes,notice:cacheNotice||null},
    model_names:names,
    weighting:{label:weightingLabel,amount_weights:amountWeights,probability_weights:probabilityWeights,variable_weights:variableWeights},
-   rain_probability:{source:rainProbInfo.source,detail:rainProbInfo.detail},
+   rain_probability:{source:rainProbInfo.source,detail:rainProbInfo.detail,systems:rainProbInfo.systems||[],failures:rainProbInfo.failures||[],rows:rainProbInfo.rows||null},
    final_rows:base,
    model_rows:active.modelRows||{},
    external_provider_rows:externalRainRows,
