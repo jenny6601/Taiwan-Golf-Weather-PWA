@@ -73,6 +73,62 @@ def normalize_provider(entry,day,provider):
           "conditions":r.get("conditions")})
     return out
 
+
+def median(values):
+    vals=sorted(float(v) for v in values if isinstance(v,(int,float)) and not isinstance(v,bool))
+    if not vals:return None
+    n=len(vals);return vals[n//2] if n%2 else (vals[n//2-1]+vals[n//2])/2
+
+def numeric(v):
+    return isinstance(v,(int,float)) and not isinstance(v,bool)
+
+def build_pwa_composite(item,day):
+    """Mirror consensusRows() for the current unweighted warm-up path."""
+    sources={}
+    for model,rows in (item["sources"].get("PWA_models") or {}).items():
+        sources[model]=[]
+        for r in rows:
+            clock=r["valid_time_local"][11:16]
+            sources[model].append({"time":clock,"rainTime":clock,"temp":r["temperature_c"],
+                "feel":r["feels_like_c"],"rain":r["precipitation_probability_pct"],
+                "mm":r["precipitation_mm"],"available":r["available"],
+                "rainAvailable":numeric(r["precipitation_probability_pct"]) or numeric(r["precipitation_mm"]),
+                "code":r["weather_code"]})
+    for provider in ("Visual_Crossing","Foreca"):
+        label="Visual Crossing" if provider=="Visual_Crossing" else "Foreca"
+        for r in item["sources"].get(provider) or []:
+            clock=r["valid_time_local"][11:16]
+            is_vc=provider=="Visual_Crossing"
+            h=int(clock[:2])
+            sources.setdefault(label,[]).append({
+                "time":(f"{h+1:02d}:00" if h<=17 else None) if is_vc else clock,
+                "rainTime":clock if (not is_vc or 6<=h<=18) else None,
+                "temp":r["temperature_c"],"feel":r["feels_like_c"],
+                "rain":r["precipitation_probability_pct"],"mm":r["precipitation_mm"],
+                "available":numeric(r["temperature_c"]) or numeric(r["feels_like_c"]),
+                "rainAvailable":numeric(r["precipitation_probability_pct"]) or numeric(r["precipitation_mm"]),
+                "code":r["weather_code"]})
+    times=sorted({t for rows in sources.values() for r in rows for t in (r.get("time"),r.get("rainTime")) if t and t in HOURS})
+    out=[]
+    for clock in times:
+        weather=[r for rows in sources.values() for r in rows if r.get("time")==clock and r.get("available")]
+        rainrows=[r for rows in sources.values() for r in rows if r.get("rainTime")==clock and r.get("rainAvailable")]
+        prob_count=sum(numeric(r.get("rain")) for r in rainrows)
+        amount_count=sum(numeric(r.get("mm")) for r in rainrows)
+        codes=[r["code"] for r in weather if numeric(r.get("code"))]
+        code=max(set(codes),key=codes.count) if codes else None
+        out.append({"valid_time_local":f"{day}T{clock}:00+08:00",
+            "temperature_c":median([r.get("temp") for r in weather]),
+            "feels_like_c":median([r.get("feel") for r in weather]),
+            "precipitation_probability_pct":median([r.get("rain") for r in rainrows]),
+            "precipitation_mm":median([r.get("mm") for r in rainrows]),
+            "weather_code":code,"weather_source_count":len(weather),
+            "rain_probability_source_count":prob_count,"rain_amount_source_count":amount_count,
+            "rain_probability_method":"source_median" if prob_count>=3 else "ensemble_fallback_required",
+            "rain_amount_method":"source_median" if amount_count>=3 else "available_source_median",
+            "weighting_status":"unweighted_median_current_warmup"})
+    return out
+
 def main():
     fetched=datetime.now(TZ); day=fetched.date().isoformat()
     indexes={name:get_json(url) for name,(url,_) in SOURCES.items()}
@@ -104,6 +160,13 @@ def main():
             except Exception as e:
                 item["sources"][source]={"status":"error","message":str(e)}
                 errors.append(f"{name}/{source}: {e}")
+        item["pwa_display_composite_candidate"]=build_pwa_composite(item,day)
+        item["pwa_display_composite_status"]={
+            "method":"consensusRows parity for current unweighted warm-up path",
+            "exact_for_temperature_feels_like_rain_amount":True,
+            "exact_for_rain_probability":all(r["rain_probability_method"]=="source_median" for r in item["pwa_display_composite_candidate"]),
+            "note":"Hours with fewer than three rain-probability sources require the PWA's Open-Meteo ensemble fallback; those candidate values are not represented as final display values."
+        }
         snap["courses"][name]=item
         # Require at least 9 of the 13 daylight hours for each source/model.
         for source, data in item["sources"].items():
