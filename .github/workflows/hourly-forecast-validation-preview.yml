@@ -2,6 +2,9 @@ name: Hourly forecast validation pilot (preview only)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - preview/v33.3-openweather-hourly-20261211
 
 permissions:
   contents: read
