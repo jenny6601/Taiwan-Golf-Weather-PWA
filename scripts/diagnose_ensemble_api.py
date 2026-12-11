@@ -28,6 +28,7 @@ def fetch(label: str, model: str) -> dict:
         "models": model,
         "timezone": "Asia/Taipei",
         "forecast_days": 7,
+        "temporal_resolution": "native",
     })
     url = "https://ensemble-api.open-meteo.com/v1/ensemble?" + params
     req = Request(url, headers={
@@ -43,6 +44,16 @@ def fetch(label: str, model: str) -> dict:
     precipitation_present = "precipitation" in hourly
     today = datetime.now(TZ).date().isoformat()
     now = datetime.now(TZ)
+    native_today_times = [
+        str(t) for t in times
+        if str(t).startswith(today + "T")
+        and 6 <= int(str(t)[11:13]) <= 18
+    ]
+    native_steps_minutes = [
+        int((datetime.fromisoformat(native_today_times[i + 1]) -
+             datetime.fromisoformat(native_today_times[i])).total_seconds() / 60)
+        for i in range(len(native_today_times) - 1)
+    ]
     target = [
         (i, t) for i, t in enumerate(times)
         if str(t).startswith(today + "T")
@@ -79,7 +90,10 @@ def fetch(label: str, model: str) -> dict:
         "requested_model_id": model,
         "api_status": "success",
         "timezone": payload.get("timezone"),
+        "temporal_resolution_requested": "native",
         "time_count": len(times),
+        "native_today_06_18_timestamps": native_today_times,
+        "native_step_minutes": native_steps_minutes,
         "hourly_keys": sorted(k for k in hourly if k != "time"),
         "precipitation_control_series_present": precipitation_present,
         "precipitation_member_key_count": len(member_keys),
