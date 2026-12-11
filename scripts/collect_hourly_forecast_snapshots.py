@@ -233,7 +233,7 @@ def main():
         stamp=parse_time(index.get("generated_at"))
         if not stamp:raise RuntimeError(f"{name} index missing generated_at")
         age=(fetched-stamp.astimezone(TZ)).total_seconds()/3600
-        limit=4 if name=="PWA_models" else 36
+        limit=4 if name=="PWA_models" else 12
         if age < -1 or age > limit:raise RuntimeError(f"{name} cache stale/future-dated: {age:.2f}h")
         meta[name]={"provider_generated_at":index.get("generated_at"),"age_hours":round(age,2),"course_count":index.get("course_count")}
     snap={"schema_version":1,"snapshot_type":"hourly_forecast_pilot","fetched_at":fetched.isoformat(),
