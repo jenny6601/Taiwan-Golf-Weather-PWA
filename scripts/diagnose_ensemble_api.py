@@ -17,7 +17,7 @@ MODELS = [
     ("NOAA GFS ENS", "gfs_seamless"),
     ("DWD ICON EPS", "icon_seamless"),
 ]
-MEMBER_RE = re.compile(r"^precipitation_member\\d+$", re.I)
+MEMBER_RE = re.compile(r"^precipitation_member\d+$", re.I)
 
 
 def fetch(label: str, model: str) -> dict:
