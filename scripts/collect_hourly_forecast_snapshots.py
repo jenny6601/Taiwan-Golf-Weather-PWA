@@ -270,13 +270,25 @@ def main():
     fetched=datetime.now(TZ); day=fetched.date().isoformat()
     indexes={name:get_json(url) for name,(url,_) in SOURCES.items()}
     meta={}
+    errors=[]
+    warnings=[]
     for name,index in indexes.items():
         stamp=parse_time(index.get("generated_at"))
         if not stamp:raise RuntimeError(f"{name} index missing generated_at")
         age=(fetched-stamp.astimezone(TZ)).total_seconds()/3600
         limit=4 if name=="PWA_models" else 12
-        if age < -1 or age > limit:raise RuntimeError(f"{name} cache stale/future-dated: {age:.2f}h")
-        meta[name]={"provider_generated_at":index.get("generated_at"),"age_hours":round(age,2),"course_count":index.get("course_count"),"nominal_interval_hours":3 if name=="Foreca" else 1,"coverage_policy":"native timestamps only; no interpolation"}
+        freshness="fresh"
+        if age < -1:
+            freshness="future_dated"
+            warnings.append(f"{name} cache timestamp is {age:.2f}h in the future; retained but flagged")
+        elif age > limit:
+            freshness="stale"
+            warnings.append(f"{name} cache stale: {age:.2f}h (limit {limit}h); retained but excluded from any claim of current accuracy")
+        meta[name]={"provider_generated_at":index.get("generated_at"),"age_hours":round(age,2),
+          "freshness_status":freshness,"freshness_limit_hours":limit,
+          "course_count":index.get("course_count"),
+          "nominal_interval_hours":3 if name=="Foreca" else 1,
+          "coverage_policy":"native timestamps only; no interpolation"}
     snap={"schema_version":1,"snapshot_type":"hourly_forecast_pilot","fetched_at":fetched.isoformat(),
       "target_date":day,"timezone":"Asia/Taipei","requested_hours_local":[f"{h:02d}:00" for h in range(6,19)],
       "source_metadata":meta,
@@ -285,8 +297,6 @@ def main():
        "WeatherAPI":{"status":"not_connected","reason":"API adapter/secret not configured"},
        "OpenWeather":{"status":"not_connected","reason":"One Call 4.0 entitlement and secret not verified"}},
       "courses":{}}
-    errors=[]
-    warnings=[]
     for name,course in COURSES.items():
         item={**course,"sources":{}}
         for source,(_,base) in SOURCES.items():
@@ -308,8 +318,8 @@ def main():
                 "The collector runs outside the browser and cannot prove byte-for-byte identity with the rendered page"
             ],
             "temperature_outlier_filter":"ported from browser dailyTemperatureOutlierSources",
-            "rain_probability_fallback":"ported from browser getRainProbability; ensemble systems equal-weighted, Best Match used only if all ensemble systems fail",
-            "note":"Diagnostic candidate only; not the exact rendered PWA value. Includes current unweighted warm-up logic, temperature source exclusion, VC rain-period alignment and rain-probability fallback."
+            "rain_probability_fallback":"ICON native hourly members only; ECMWF/GFS native 3-hour intervals retained separately; Best Match fills missing hourly timestamps",
+            "note":"Diagnostic candidate only; not the exact rendered PWA value. Includes current unweighted warm-up logic, temperature source exclusion, VC rain-period alignment and native-resolution-safe rain-probability fallback."
         }
         snap["courses"][name]=item
         # Require at least 9 of the 13 daylight hours for each source/model.
