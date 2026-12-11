@@ -3265,6 +3265,37 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
   }
  }
  active.rows=base;
+ // V33.3 Stage 4D: expose the browser's final fused rows and exact input contributors for parity audit.
+ // This is dormant unless the preview URL contains ?audit=1; no visible UI is added.
+ try{
+  window.__V33_FORECAST_AUDIT__={
+   schema:"v33-browser-fusion-audit-v1",
+   captured_at:new Date().toISOString(),
+   course:{name:p.name,lat:p.lat,lon:p.lon},
+   target_date:date,
+   forecast_source:forecastSource,
+   cache:{generated_at:cacheGeneratedAt||null,age_minutes:cacheAgeMinutes,notice:cacheNotice||null},
+   model_names:names,
+   weighting:{label:weightingLabel,amount_weights:amountWeights,probability_weights:probabilityWeights,variable_weights:variableWeights},
+   rain_probability:{source:rainProbInfo.source,detail:rainProbInfo.detail},
+   final_rows:base,
+   model_rows:active.modelRows||{},
+   external_provider_rows:externalRainRows,
+   provider_status:active.v2ProviderStatus||{},
+   source_counts:base.map(x=>({time:x.time,...(x.sourceCounts||{})}))
+  };
+  window.downloadV33ForecastAudit=function(){
+   const payload=JSON.stringify(window.__V33_FORECAST_AUDIT__,null,2);
+   const blob=new Blob([payload],{type:"application/json;charset=utf-8"});
+   const url=URL.createObjectURL(blob),a=document.createElement("a");
+   a.href=url;a.download="v33-browser-fusion-audit-"+p.name+"-"+date+".json";
+   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   return payload.length;
+  };
+  if(new URLSearchParams(location.search).get("audit")==="1"){
+   setTimeout(()=>window.downloadV33ForecastAudit(),1200);
+  }
+ }catch(auditExportError){console.warn("V33 browser fusion audit export unavailable",auditExportError);}
  // Hidden API diagnostics: expose the exact hourly temperature contributors without changing the page layout.
  try{
   const sourceRows={...(active.modelRows||{}),...(active.externalProviderRows||{})};
