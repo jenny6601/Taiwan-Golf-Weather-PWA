@@ -3270,8 +3270,36 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
    }
   }
  }
+ // V33.3 Stage 4E: retain native rain-period source provenance for every fused hour.
+ // This records actual probability/amount inputs without changing fusion values or visible UI.
+ const rainSourceRows={...(active.modelRows||{}),...(externalRainRows||{})};
+ const rainProbabilityAuditRows=base.map(row=>{
+  const contributors=Object.entries(rainSourceRows).flatMap(([source,rows])=>{
+   const item=(rows||[]).find(candidate=>(Object.prototype.hasOwnProperty.call(candidate,"rainTime")?candidate.rainTime:candidate.time)===row.time);
+   if(!item||item.rainAvailable===false||(!hasNumericValue(item.rain)&&!hasNumericValue(item.mm)))return [];
+   return [{
+    source,
+    source_time:Object.prototype.hasOwnProperty.call(item,"rainTime")?item.rainTime:item.time,
+    probability_pct:hasNumericValue(item.rain)?Number(item.rain):null,
+    precipitation_mm:hasNumericValue(item.mm)?Number(item.mm):null,
+    probability_available:hasNumericValue(item.rain),
+    amount_available:hasNumericValue(item.mm)
+   }];
+  });
+  const method=row.probabilityWeightingApplied?"historical_weighted":
+   row.rainProbabilityFallback?(row.rainProbabilityMethod||"ensemble_fallback"):
+   (Number(row.rainProbabilitySourceCount||0)>=3?"source_median":"source_median_insufficient");
+  return {
+   ...row,
+   rainProbabilitySystemCount:Number(row.rainProbabilitySystemCount||0),
+   rainProbabilitySystems:Array.isArray(row.rainProbabilitySystems)?row.rainProbabilitySystems:[],
+   rainProbabilityMethod:method,
+   rainProbabilityContributors:contributors
+  };
+ });
+ base=rainProbabilityAuditRows;
  active.rows=base;
- // V33.3 Stage 4D: expose the browser's final fused rows and exact input contributors for parity audit.
+ // V33.3 Stage 4E: expose final fusion, native rain-period inputs, and ensemble fallback provenance.
  // This is dormant unless the preview URL contains ?audit=1; no visible UI is added.
  try{
   window.__V33_FORECAST_AUDIT__={
@@ -3283,7 +3311,20 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
    cache:{generated_at:cacheGeneratedAt||null,age_minutes:cacheAgeMinutes,notice:cacheNotice||null},
    model_names:names,
    weighting:{label:weightingLabel,amount_weights:amountWeights,probability_weights:probabilityWeights,variable_weights:variableWeights},
-   rain_probability:{source:rainProbInfo.source,detail:rainProbInfo.detail,systems:rainProbInfo.systems||[],failures:rainProbInfo.failures||[],rows:rainProbInfo.rows||null},
+   rain_probability:{
+    source:rainProbInfo.source,
+    detail:rainProbInfo.detail,
+    systems:rainProbInfo.systems||[],
+    failures:rainProbInfo.failures||[],
+    rows:rainProbInfo.rows||null,
+    source_contributors:rainProbabilityAuditRows.map(row=>({
+     time:row.time,
+     method:row.rainProbabilityMethod,
+     probability_source_count:row.rainProbabilitySourceCount||0,
+     amount_source_count:row.rainAmountSourceCount||0,
+     contributors:row.rainProbabilityContributors
+    }))
+   },
    final_rows:base,
    model_rows:active.modelRows||{},
    external_provider_rows:externalRainRows,
