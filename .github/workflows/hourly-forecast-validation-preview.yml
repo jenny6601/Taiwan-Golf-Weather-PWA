@@ -1,5 +1,5 @@
 name: Hourly forecast validation pilot (preview only)
-# Stage 4C: mirror browser source availability and JavaScript rounding.
+# Stage 4D: verify preview JavaScript syntax and capture provider snapshot.
 
 on:
   workflow_dispatch:
@@ -27,6 +27,21 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Check inline browser JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+          html=Path("index.html").read_text(encoding="utf-8")
+          scripts=re.findall(r"<script(?:\\s[^>]*)?>([\\s\\S]*?)</script>",html,re.I)
+          inline=[s for s in scripts if s.strip()]
+          if not inline:
+              raise SystemExit("No inline JavaScript blocks found")
+          for i,source in enumerate(inline,1):
+              Path(f"/tmp/v33-inline-{i}.js").write_text(source,encoding="utf-8")
+          print(f"Extracted {len(inline)} inline JavaScript blocks")
+          PY
+          for f in /tmp/v33-inline-*.js; do node --check "$f"; done
       - name: Capture five-course hourly forecast snapshot
         run: python scripts/collect_hourly_forecast_snapshots.py
       - name: Upload immutable pilot snapshot
