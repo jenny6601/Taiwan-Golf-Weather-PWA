@@ -3306,9 +3306,12 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
   const taipeiParts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(auditNow).filter(x=>x.type!=="literal").map(x=>[x.type,x.value]));
   const taipeiDate=taipeiParts.year+"-"+taipeiParts.month+"-"+taipeiParts.day;
   const taipeiHour=Number(taipeiParts.hour);
+  const taipeiMinute=Number(taipeiParts.minute);
+  const taipeiSecond=Number(taipeiParts.second);
+  const currentTaipeiMinute=taipeiHour*60+taipeiMinute+taipeiSecond/60;
   const targetHours=Array.from({length:13},(_,i)=>String(i+6).padStart(2,"0")+":00");
-  const expectedFutureHours=date<taipeiDate?[]:date>taipeiDate?targetHours:targetHours.filter(t=>Number(t.slice(0,2))>=taipeiHour);
-  const pastHoursNotExpected=date<taipeiDate?targetHours:date>taipeiDate?[]:targetHours.filter(t=>Number(t.slice(0,2))<taipeiHour);
+  const expectedFutureHours=date<taipeiDate?[]:date>taipeiDate?targetHours:targetHours.filter(t=>(Number(t.slice(0,2))*60)>=currentTaipeiMinute);
+  const pastHoursNotExpected=date<taipeiDate?targetHours:date>taipeiDate?[]:targetHours.filter(t=>(Number(t.slice(0,2))*60)<currentTaipeiMinute);
   const providerCoverage={};
   ["Visual Crossing","Foreca"].forEach(name=>{
    const rows=Array.isArray(externalRainRows[name])?externalRainRows[name]:[];
@@ -3335,12 +3338,16 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
     generated_at:status.generatedAt||null,
     age_minutes_at_capture:Number.isFinite(generatedMs)?Math.round((auditNow.getTime()-generatedMs)/60000*10)/10:null,
     complete:!!status.complete,
-    usable:!!status.usable
+    usable:!!status.usable,
+    future_rain_coverage_count:expected.filter(t=>uniqueRainTimes.includes(t)).length,
+    future_weather_coverage_count:expected.filter(t=>uniqueWeatherTimes.includes(t)).length,
+    future_rain_window_status:expected.length===0?"not_applicable":expected.every(t=>uniqueRainTimes.includes(t))?"complete":uniqueRainTimes.some(t=>expected.includes(t))?"partial":"missing",
+    future_weather_window_status:expected.length===0?"not_applicable":expected.every(t=>uniqueWeatherTimes.includes(t))?"complete":uniqueWeatherTimes.some(t=>expected.includes(t))?"partial":"missing"
    };
   });
   window.__V33_FORECAST_AUDIT__={
    schema:"v33-browser-fusion-audit-v1",
-   audit_stage:"Stage 4F",
+   audit_stage:"Stage 4G",
    captured_at:auditNow.toISOString(),
    runtime:{
     timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||null,
