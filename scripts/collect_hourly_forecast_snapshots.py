@@ -53,7 +53,7 @@ def normalize_models(entry,day):
                   "valid_time_local":f"{day}T{clock}:00+08:00",
                   "temperature_c":r.get("temp"),"feels_like_c":r.get("feel"),
                   "precipitation_probability_pct":r.get("rain"),"precipitation_mm":r.get("mm"),
-                  "weather_code":r.get("code"),"available":bool(r.get("available"))})
+                  "weather_code":r.get("code"),"wind_speed_kmh":r.get("wind"),"wind_gust_kmh":r.get("gust"),"wind_direction_deg":r.get("dir"),"relative_humidity_pct":r.get("rh"),"cloud_cover_pct":r.get("cloud"),"uv_index":r.get("uv"),"available":any(numeric(r.get(k)) for k in ("temp","feel","wind","gust","dir","rh","cloud","uv","code")),"rain_available":numeric(r.get("mm")) or numeric(r.get("rain"))})
     return result
 
 def normalize_provider(entry,day,provider):
