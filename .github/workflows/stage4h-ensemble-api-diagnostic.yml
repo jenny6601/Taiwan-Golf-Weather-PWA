@@ -8,6 +8,12 @@ on:
     paths:
       - "scripts/diagnose_ensemble_api.py"
       - ".github/workflows/stage4h-ensemble-api-diagnostic.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "scripts/diagnose_ensemble_api.py"
+      - ".github/workflows/stage4h-ensemble-api-diagnostic.yml"
 
 permissions:
   contents: read
