@@ -3314,8 +3314,8 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
    const rows=Array.isArray(externalRainRows[name])?externalRainRows[name]:[];
    const rainTimes=rows.filter(row=>row&&(row.rainAvailable===true||row.rainAvailable===undefined&&row.available!==false))
     .map(row=>Object.prototype.hasOwnProperty.call(row,"rainTime")?row.rainTime:row.time)
-    .filter(t=>/^\d{2}:\\d{2}$/.test(String(t||"")));
-   const weatherTimes=rows.filter(row=>row&&row.available!==false&&hasNumericValue(row.temp)).map(row=>row.time).filter(t=>/^\d{2}:\\d{2}$/.test(String(t||"")));
+    .filter(t=>/^\d{2}:\d{2}$/.test(String(t||"")));
+   const weatherTimes=rows.filter(row=>row&&row.available!==false&&hasNumericValue(row.temp)).map(row=>row.time).filter(t=>/^\d{2}:\d{2}$/.test(String(t||"")));
    const uniqueRainTimes=[...new Set(rainTimes)].sort();
    const uniqueWeatherTimes=[...new Set(weatherTimes)].sort();
    const expected=expectedFutureHours;
