@@ -2557,12 +2557,12 @@ async function getRainProbability(lat,lon,date){
  // Stage 4H-5: preserve each ensemble model's native precipitation interval.
  // ICON EPS Global is hourly; ECMWF IFS 0.25 and GFS ENS are 3-hourly.
  const models=[
-  {label:'DWD ICON EPS',model:'icon_seamless'},
-  {label:'ECMWF IFS ENS',model:'ecmwf_ifs025'},
-  {label:'NOAA GFS ENS',model:'gfs_seamless'}
+  {label:'DWD ICON EPS',model:'icon_seamless',forecastDays:7},
+  {label:'ECMWF IFS ENS',model:'ecmwf_ifs025',forecastDays:15},
+  {label:'NOAA GFS ENS',model:'gfs_seamless',forecastDays:10}
  ];
- const results=await Promise.allSettled(models.map(async ({label,model})=>{
-  const url=`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=precipitation&models=${encodeURIComponent(model)}&timezone=Asia%2FTaipei&forecast_days=16&temporal_resolution=native`;
+ const results=await Promise.allSettled(models.map(async ({label,model,forecastDays})=>{
+  const url=`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=precipitation&models=${encodeURIComponent(model)}&timezone=Asia%2FTaipei&forecast_days=${forecastDays}&temporal_resolution=native`;
   const r=await fetchWithRetry(url,{},label,14000),d=await r.json(),h=d.hourly||{},times=h.time||[];
   const keys=Object.keys(h).filter(k=>/^precipitation_member\\d+$/i.test(k));
   if(keys.length<10)throw Error(label+' 系集成員欄位不足');
@@ -2580,7 +2580,7 @@ async function getRainProbability(lat,lon,date){
    if(minutes===60)hourlyRows[stamp.slice(11,16)]={...record,source:'DWD ICON EPS 原生逐小時系集機率'};
    else intervalRows.push({label,model,...record,prob:Math.round(prob*10)/10});
   }
-  return {label,model,memberKeyCount:keys.length,hourlyRows,intervalRows,
+  return {label,model,forecastDays,memberKeyCount:keys.length,hourlyRows,intervalRows,
    nativeIntervalMinutes:[...new Set([...Object.values(hourlyRows).map(x=>x.intervalMinutes),...intervalRows.map(x=>x.intervalMinutes)])]};
  }));
  const successful=results.filter(x=>x.status==='fulfilled').map(x=>x.value);
@@ -2604,7 +2604,7 @@ async function getRainProbability(lat,lon,date){
  }
  if(!Object.keys(rows).length)throw Error('ICON 原生逐小時及 Best Match 均未回傳有效降雨機率');
  const systems=successful.map(x=>({
-  label:x.label,model:x.model,memberKeyCount:x.memberKeyCount,
+  label:x.label,model:x.model,forecastDays:x.forecastDays,memberKeyCount:x.memberKeyCount,
   hourCount:Object.keys(x.hourlyRows).length,intervalCount:x.intervalRows.length,
   nativeIntervalMinutes:x.nativeIntervalMinutes
  }));
@@ -2613,7 +2613,7 @@ async function getRainProbability(lat,lon,date){
  return {
   rows,intervalRows,systems,failures,
   source:fallbackUsed?'ICON 原生逐小時＋Best Match 缺時補位':'DWD ICON EPS 原生逐小時系集機率',
-  detail:`逐小時機率只採 ICON 原生 1 小時資料（${hourlyCount}/13時）；ECMWF/GFS 原生 3 小時資料保留為區間佐證，不與逐小時機率平均。${fallbackUsed?' ICON 缺少時段由 Best Match 補位。':''}`
+  detail:`逐小時機率只採 ICON 原生 1 小時資料（${hourlyCount}/13時）；ECMWF/GFS 原生 3 小時資料保留為區間佐證，不與逐小時機率平均。${fallbackUsed?' ICON 缺少時段由 Best Match 補位。':''}${failures.length?' 模型請求失敗：'+failures.map(x=>x.label+'（'+x.error+'）').join('；'):''}`
  };
 }
 function amountRangeHTML(row){const n=row.mm;if(n===null||n===undefined)return rainAmountHTML(null);const lo=row.spreads?.mmMin,hi=row.spreads?.mmMax;const base=rainAmountHTML(n);return lo===undefined||hi===undefined?base:`<span title="融合來源雨量${Number(lo).toFixed(1)}–${Number(hi).toFixed(1)} mm">${base}<small style="display:block;color:#64748b;font-size:10px">${Number(lo).toFixed(1)}–${Number(hi).toFixed(1)}</small></span>`;}
