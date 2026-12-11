@@ -3299,12 +3299,73 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
  });
  base=rainProbabilityAuditRows;
  active.rows=base;
- // V33.3 Stage 4E: expose final fusion, native rain-period inputs, and ensemble fallback provenance.
- // This is dormant unless the preview URL contains ?audit=1; no visible UI is added.
+ // V33.3 Stage 4F: browser audit provenance and time-aware provider coverage.
+ // Dormant unless ?audit=1; no visible UI or forecast/fusion logic is changed.
  try{
+  const auditNow=new Date();
+  const taipeiParts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(auditNow).filter(x=>x.type!=="literal").map(x=>[x.type,x.value]));
+  const taipeiDate=taipeiParts.year+"-"+taipeiParts.month+"-"+taipeiParts.day;
+  const taipeiHour=Number(taipeiParts.hour);
+  const targetHours=Array.from({length:13},(_,i)=>String(i+6).padStart(2,"0")+":00");
+  const expectedFutureHours=date<taipeiDate?[]:date>taipeiDate?targetHours:targetHours.filter(t=>Number(t.slice(0,2))>=taipeiHour);
+  const pastHoursNotExpected=date<taipeiDate?targetHours:date>taipeiDate?[]:targetHours.filter(t=>Number(t.slice(0,2))<taipeiHour);
+  const providerCoverage={};
+  ["Visual Crossing","Foreca"].forEach(name=>{
+   const rows=Array.isArray(externalRainRows[name])?externalRainRows[name]:[];
+   const rainTimes=rows.filter(row=>row&&(row.rainAvailable===true||row.rainAvailable===undefined&&row.available!==false))
+    .map(row=>Object.prototype.hasOwnProperty.call(row,"rainTime")?row.rainTime:row.time)
+    .filter(t=>/^\\d{2}:\\d{2}$/.test(String(t||"")));
+   const weatherTimes=rows.filter(row=>row&&row.available!==false&&hasNumericValue(row.temp)).map(row=>row.time).filter(t=>/^\\d{2}:\\d{2}$/.test(String(t||"")));
+   const uniqueRainTimes=[...new Set(rainTimes)].sort();
+   const uniqueWeatherTimes=[...new Set(weatherTimes)].sort();
+   const expected=expectedFutureHours;
+   const status=active.v2ProviderStatus?.[name]||{};
+   const generatedMs=Date.parse(status.generatedAt||"");
+   providerCoverage[name]={
+    raw_row_count:rows.length,
+    rain_row_count:uniqueRainTimes.length,
+    weather_row_count:uniqueWeatherTimes.length,
+    rain_times:uniqueRainTimes,
+    weather_times:uniqueWeatherTimes,
+    first_rain_time:uniqueRainTimes[0]||null,
+    last_rain_time:uniqueRainTimes[uniqueRainTimes.length-1]||null,
+    expected_future_hours:expected,
+    past_hours_not_expected:pastHoursNotExpected,
+    missing_future_rain_hours:expected.filter(t=>!uniqueRainTimes.includes(t)),
+    generated_at:status.generatedAt||null,
+    age_minutes_at_capture:Number.isFinite(generatedMs)?Math.round((auditNow.getTime()-generatedMs)/60000*10)/10:null,
+    complete:!!status.complete,
+    usable:!!status.usable
+   };
+  });
   window.__V33_FORECAST_AUDIT__={
    schema:"v33-browser-fusion-audit-v1",
-   captured_at:new Date().toISOString(),
+   audit_stage:"Stage 4F",
+   captured_at:auditNow.toISOString(),
+   runtime:{
+    timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||null,
+    taipei_local_datetime:taipeiDate+"T"+taipeiParts.hour+":"+taipeiParts.minute+":"+taipeiParts.second,
+    taipei_local_date:taipeiDate,
+    target_date_relation:date<taipeiDate?"past":date>taipeiDate?"future":"today",
+    requested_window:"06:00-18:00",
+    expected_future_hours:expectedFutureHours,
+    past_hours_not_expected:pastHoursNotExpected
+   },
+   browser:{
+    user_agent:navigator.userAgent||null,
+    platform:navigator.platform||null,
+    language:navigator.language||null,
+    viewport:{width:window.innerWidth||null,height:window.innerHeight||null,device_pixel_ratio:window.devicePixelRatio||1}
+   },
+   deployment:{
+    repository:"jenny6601/Taiwan-Golf-Weather-PWA",
+    branch:"preview/v33.3-openweather-hourly-20261211",
+    branch_head_sha:null,
+    branch_head_url:null,
+    resolved:false,
+    resolution_error:null,
+    note:"branch_head_sha is resolved from GitHub at audit time; it identifies the branch HEAD, not cryptographic proof of the exact Pages artifact."
+   },
    course:{name:p.name,lat:p.lat,lon:p.lon},
    target_date:date,
    forecast_source:forecastSource,
@@ -3329,18 +3390,31 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
    model_rows:active.modelRows||{},
    external_provider_rows:externalRainRows,
    provider_status:active.v2ProviderStatus||{},
+   provider_coverage:providerCoverage,
    source_counts:base.map(x=>({time:x.time,...(x.sourceCounts||{})}))
   };
-  window.downloadV33ForecastAudit=function(){
+  window.resolveV33DeploymentIdentity=async function(){
+   const deployment=window.__V33_FORECAST_AUDIT__.deployment;
+   try{
+    const response=await fetchJsonBounded("https://api.github.com/repos/jenny6601/Taiwan-Golf-Weather-PWA/commits/"+encodeURIComponent(deployment.branch),5000,"no-store");
+    deployment.branch_head_sha=response.sha||null;
+    deployment.branch_head_url=response.html_url||null;
+    deployment.resolved=!!response.sha;
+    if(!response.sha)deployment.resolution_error="GitHub API response did not include a commit SHA";
+   }catch(e){deployment.resolution_error=e.message||String(e);}
+   return deployment;
+  };
+  window.downloadV33ForecastAudit=async function(){
+   await window.resolveV33DeploymentIdentity();
    const payload=JSON.stringify(window.__V33_FORECAST_AUDIT__,null,2);
    const blob=new Blob([payload],{type:"application/json;charset=utf-8"});
    const url=URL.createObjectURL(blob),a=document.createElement("a");
-   a.href=url;a.download="v33-browser-fusion-audit-"+p.name+"-"+date+".json";
+   a.href=url;a.download="v33-stage4f-browser-audit-"+p.name+"-"+date+".json";
    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
    return payload.length;
   };
   if(new URLSearchParams(location.search).get("audit")==="1"){
-   setTimeout(()=>window.downloadV33ForecastAudit(),1200);
+   setTimeout(()=>window.downloadV33ForecastAudit().catch(e=>console.warn("V33 Stage 4F audit download failed",e)),1200);
   }
  }catch(auditExportError){console.warn("V33 browser fusion audit export unavailable",auditExportError);}
  // Hidden API diagnostics: expose the exact hourly temperature contributors without changing the page layout.
