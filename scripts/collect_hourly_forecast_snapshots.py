@@ -105,6 +105,16 @@ def main():
                 item["sources"][source]={"status":"error","message":str(e)}
                 errors.append(f"{name}/{source}: {e}")
         snap["courses"][name]=item
+        # Require at least 9 of the 13 daylight hours for each source/model.
+        for source, data in item["sources"].items():
+            if isinstance(data, dict) and "status" in data:
+                continue
+            if source == "PWA_models":
+                for model, rows in data.items():
+                    if len(rows) < 9:
+                        errors.append(f"{name}/{model}: only {len(rows)}/13 hourly rows")
+            elif len(data) < 9:
+                errors.append(f"{name}/{source}: only {len(data)}/13 hourly rows")
     out=Path(os.environ.get("SNAPSHOT_OUTPUT","hourly-forecast-snapshot.json"))
     out.write_text(json.dumps(snap,ensure_ascii=False,indent=2),encoding="utf-8")
     counts={}
