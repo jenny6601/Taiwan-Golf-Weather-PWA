@@ -1,0 +1,36 @@
+name: Stage 4H-1 Ensemble API diagnostic (preview only)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - preview/v33.3-openweather-hourly-20261211
+    paths:
+      - "scripts/diagnose_ensemble_api.py"
+      - ".github/workflows/stage4h-ensemble-api-diagnostic.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/v33.3-openweather-hourly-20261211
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Inspect actual Ensemble API response
+        run: python scripts/diagnose_ensemble_api.py
+      - name: Upload diagnostic JSON
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage4h-ensemble-api-diagnostic-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ensemble-api-diagnostic.json
+          if-no-files-found: error
+          retention-days: 30
