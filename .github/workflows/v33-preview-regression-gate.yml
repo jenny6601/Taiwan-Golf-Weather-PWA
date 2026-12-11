@@ -1,0 +1,44 @@
+name: V33 Preview Regression Gate
+on:
+  push:
+    branches:
+      - preview/v33-rain-temp-improvement-20261202
+      - preview/v33.1-temp-source-audit-20261203
+      - preview/v33.2-vc-cache-retry-20261203
+  pull_request:
+    branches:
+      - preview/v33-rain-temp-improvement-20261202
+      - preview/v33-rain-temp-final-20261202
+      - preview/v33.1-temp-source-audit-20261203
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - run: node tests/stage22l-vc-rain-alignment.test.cjs
+      - name: Set up Python for provider retry tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Visual Crossing retry unit tests
+        run: python -m unittest discover -s tests -p 'test_visual_crossing_pilot.py' -v
+      - name: Inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re, subprocess, tempfile
+          blocks = re.findall(r"<script\b[^>]*>(.*?)</script>", Path("index.html").read_text(encoding="utf-8"), flags=re.I | re.S)
+          for block in blocks:
+              if block.strip():
+                  with tempfile.NamedTemporaryFile("w", suffix=".js", encoding="utf-8", delete=False) as f:
+                      f.write(block)
+                      path = f.name
+                  subprocess.run(["node", "--check", path], check=True)
+          print("V33 inline JavaScript syntax: PASS")
+          PY

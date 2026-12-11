@@ -4,7 +4,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>台灣高爾夫球場天氣預測 V32.3｜全台57座球場即時觀測</title>
+<title>台灣高爾夫球場天氣預測 V33.3 預覽版｜全台57座球場</title>
   
 <!-- PWA Manifest -->
 <link rel="manifest" href="./manifest.json"/>
@@ -2549,30 +2549,72 @@ function extract(data,date){
   if(!times[i].startsWith(date+"T"))continue;
   const hour=Number(times[i].slice(11,13));if(hour<6||hour>18)continue;
   const get=k=>h[k]?.[i]??null;
-  out.push({time:times[i].slice(11,16),available:true,temp:get("temperature_2m"),feel:get("apparent_temperature"),rain:null,mm:get("precipitation"),code:get("weather_code"),wind:get("wind_speed_10m"),gust:get("wind_gusts_10m"),dir:get("wind_direction_10m"),rh:get("relative_humidity_2m"),cloud:get("cloud_cover"),uv:get("uv_index")});
+  const row={time:times[i].slice(11,16),temp:get("temperature_2m"),feel:get("apparent_temperature"),rain:null,mm:get("precipitation"),code:get("weather_code"),wind:get("wind_speed_10m"),gust:get("wind_gusts_10m"),dir:get("wind_direction_10m"),rh:get("relative_humidity_2m"),cloud:get("cloud_cover"),uv:get("uv_index")};row.available=["temp","feel","wind","gust","dir","rh","cloud","uv","code"].some(k=>hasNumericValue(row[k]));row.rainAvailable=hasNumericValue(row.mm)||hasNumericValue(row.rain);out.push(row);
  }
  return out;
 }
 async function getRainProbability(lat,lon,date){
- // 降雨機率獨立載入；系集請求逾時不應拖住核心預報。
- const models=[['ECMWF IFS ENS','ecmwf_ifs025'],['NOAA GFS ENS','gfs_seamless'],['DWD ICON EPS','icon_seamless']];
- const results=await Promise.allSettled(models.map(async ([label,model])=>{
-  const url=`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=precipitation&models=${encodeURIComponent(model)}&timezone=Asia%2FTaipei&forecast_days=16`;
+ // Stage 4H-5: preserve each ensemble model's native precipitation interval.
+ // ICON EPS Global is hourly; ECMWF IFS 0.25 and GFS ENS are 3-hourly.
+ const models=[
+  {label:'DWD ICON EPS',model:'icon_seamless',forecastDays:7},
+  {label:'ECMWF IFS ENS',model:'ecmwf_ifs025',forecastDays:15},
+  {label:'NOAA GFS ENS',model:'gfs_seamless',forecastDays:10}
+ ];
+ const results=await Promise.allSettled(models.map(async ({label,model,forecastDays})=>{
+  const url=`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=precipitation&models=${encodeURIComponent(model)}&timezone=Asia%2FTaipei&forecast_days=${forecastDays}&temporal_resolution=native`;
   const r=await fetchWithRetry(url,{},label,14000),d=await r.json(),h=d.hourly||{},times=h.time||[];
-  const keys=Object.keys(h).filter(k=>/^precipitation_member\\d+$/i.test(k));
+  const keys=Object.keys(h).filter(k=>/^precipitation_member\d+$/i.test(k));
   if(keys.length<10)throw Error(label+' 系集成員欄位不足');
-  const out={};times.forEach((t,i)=>{if(!t.startsWith(date+'T'))return;const hour=Number(t.slice(11,13));if(hour<6||hour>18)return;const vals=keys.map(k=>h[k]?.[i]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);if(vals.length)out[t.slice(11,16)]={prob:vals.filter(v=>v>0.1).length/vals.length*100,members:vals.length};});
-  return {label,keys:keys.length,out};
+  const hourlyRows={},intervalRows=[];
+  for(let i=1;i<times.length;i++){
+   const stamp=times[i],previous=times[i-1];
+   if(!stamp.startsWith(date+'T'))continue;
+   const hour=Number(stamp.slice(11,13));if(hour<6||hour>18)continue;
+   const minutes=(Date.parse(stamp+':00+08:00')-Date.parse(previous+':00+08:00'))/60000;
+   if(!Number.isFinite(minutes)||minutes<=0)continue;
+   const vals=keys.map(k=>h[k]?.[i]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);
+   if(!vals.length)continue;
+   const prob=vals.filter(v=>v>0.1).length/vals.length*100;
+   const record={prob,ensembleMemberCount:vals.length,intervalMinutes:minutes,intervalStart:previous.slice(11,16),intervalEnd:stamp.slice(11,16),meanPrecipitationMm:vals.reduce((a,b)=>a+b,0)/vals.length};
+   if(minutes===60)hourlyRows[stamp.slice(11,16)]={...record,source:'DWD ICON EPS 原生逐小時系集機率'};
+   else intervalRows.push({label,model,...record,prob:Math.round(prob*10)/10});
+  }
+  return {label,model,forecastDays,memberKeyCount:keys.length,hourlyRows,intervalRows,
+   nativeIntervalMinutes:[...new Set([...Object.values(hourlyRows).map(x=>x.intervalMinutes),...intervalRows.map(x=>x.intervalMinutes)])]};
  }));
- const systems=results.filter(x=>x.status==='fulfilled').map(x=>x.value),combined={};
- for(const sys of systems)for(const [time,v] of Object.entries(sys.out))(combined[time]??=[]).push(v.prob);
- const rows={};for(const [time,probs] of Object.entries(combined))if(probs.length)rows[time]={prob:Math.round(probs.reduce((a,b)=>a+b,0)/probs.length),members:probs.length,source:'系集系統等權整合'};
- if(Object.keys(rows).length)return {rows,source:'系集系統等權整合',detail:`成功 ${systems.length}/3 組系集：${systems.map(x=>x.label+' '+x.keys+'成員').join('、')}；各系集內先計算 >0.1 mm 成員比例，再對系集等權平均`};
- const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=precipitation_probability&timezone=Asia%2FTaipei&forecast_days=16`;
- const r=await fetchWithRetry(u,{},"Best Match 降雨機率",14000),d=await r.json(),h=d.hourly||{},fallback={};
- (h.time||[]).forEach((t,i)=>{if(!t.startsWith(date+'T'))return;const hour=Number(t.slice(11,13));if(hour<6||hour>18)return;const v=h.precipitation_probability?.[i];if(v!==null&&v!==undefined)fallback[t.slice(11,16)]={prob:Number(v),members:null,source:'Open-Meteo Best Match 系集機率'};});
- if(!Object.keys(fallback).length)throw Error('Best Match 未回傳所選日期的逐時降雨機率');
- return {rows:fallback,source:'Best Match 系集機率',detail:'系集成員API未取得有效資料，改用Open-Meteo Best Match的系集降雨機率（約30組模擬）'};
+ const successful=results.filter(x=>x.status==='fulfilled').map(x=>x.value);
+ const failures=results.map((x,i)=>x.status==='rejected'?{label:models[i].label,error:String(x.reason?.message||x.reason)}:null).filter(Boolean);
+ const icon=successful.find(x=>x.model==='icon_seamless');
+ const rows={...(icon?.hourlyRows||{})};
+ const intervalRows=successful.flatMap(x=>x.intervalRows);
+ const expected=Array.from({length:13},(_,i)=>`${String(i+6).padStart(2,'0')}:00`);
+ const missing=expected.filter(time=>!rows[time]);
+ let fallbackUsed=false;
+ if(missing.length){
+  const u=`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=precipitation_probability&timezone=Asia%2FTaipei&forecast_days=16`;
+  const r=await fetchWithRetry(u,{},"Best Match 降雨機率補缺",14000),d=await r.json(),h=d.hourly||{};
+  (h.time||[]).forEach((t,i)=>{
+   const time=t.slice(11,16),v=h.precipitation_probability?.[i];
+   if(t.startsWith(date+'T')&&missing.includes(time)&&v!==null&&v!==undefined&&Number.isFinite(Number(v))){
+    rows[time]={prob:Number(v),systemCount:1,systems:[{label:'Open-Meteo Best Match',prob:Number(v),ensembleMemberCount:null,intervalMinutes:60}],source:'Open-Meteo Best Match 缺時補位'};
+    fallbackUsed=true;
+   }
+  });
+ }
+ if(!Object.keys(rows).length)throw Error('ICON 原生逐小時及 Best Match 均未回傳有效降雨機率');
+ const systems=successful.map(x=>({
+  label:x.label,model:x.model,forecastDays:x.forecastDays,memberKeyCount:x.memberKeyCount,
+  hourCount:Object.keys(x.hourlyRows).length,intervalCount:x.intervalRows.length,
+  nativeIntervalMinutes:x.nativeIntervalMinutes
+ }));
+ if(fallbackUsed)systems.push({label:'Open-Meteo Best Match',model:'best_match',memberKeyCount:null,hourCount:expected.filter(t=>rows[t]?.source==='Open-Meteo Best Match 缺時補位').length,intervalCount:0,nativeIntervalMinutes:[60]});
+ const hourlyCount=Object.keys(icon?.hourlyRows||{}).length;
+ return {
+  rows,intervalRows,systems,failures,
+  source:fallbackUsed?'ICON 原生逐小時＋Best Match 缺時補位':'DWD ICON EPS 原生逐小時系集機率',
+  detail:`逐小時機率只採 ICON 原生 1 小時資料（${hourlyCount}/13時）；ECMWF/GFS 原生 3 小時資料保留為區間佐證，不與逐小時機率平均。${fallbackUsed?' ICON 缺少時段由 Best Match 補位。':''}${failures.length?' 模型請求失敗：'+failures.map(x=>x.label+'（'+x.error+'）').join('；'):''}`
+ };
 }
 function amountRangeHTML(row){const n=row.mm;if(n===null||n===undefined)return rainAmountHTML(null);const lo=row.spreads?.mmMin,hi=row.spreads?.mmMax;const base=rainAmountHTML(n);return lo===undefined||hi===undefined?base:`<span title="融合來源雨量${Number(lo).toFixed(1)}–${Number(hi).toFixed(1)} mm">${base}<small style="display:block;color:#64748b;font-size:10px">${Number(lo).toFixed(1)}–${Number(hi).toFixed(1)}</small></span>`;}
 function median(values){const a=values.filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number).sort((x,y)=>x-y);if(!a.length)return null;const m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2;}
@@ -2586,39 +2628,87 @@ function weightedRainValue(pairs,weights,key,minSources=3){
  if(total<=0)return null;
  return usable.reduce((z,x)=>z+Number(x.row[key])*Number(weights[x.name]),0)/total;
 }
+function dailyTemperatureOutlierSources(sourceRows,names,weatherTimes){
+ const flags=new Map();
+ const validCounts=new Map();
+ names.forEach(name=>{
+  const rows=(sourceRows[name]||[]).filter(row=>/^\d{2}:\d{2}$/.test(row.time||"")&&row.available!==false&&hasNumericValue(row.temp));
+  validCounts.set(name,rows.length);
+ });
+ weatherTimes.forEach(time=>{
+  const valid=names.map(name=>({name,row:(sourceRows[name]||[]).find(x=>x.time===time)}))
+   .filter(x=>x.row&&x.row.available!==false&&hasNumericValue(x.row.temp));
+  if(valid.length<4)return;
+  const center=median(valid.map(x=>x.row.temp));
+  const support=valid.filter(x=>Math.abs(Number(x.row.temp)-center)<=2.5).length;
+  const required=Math.max(4,Math.ceil(valid.length*0.625));
+  if(support<required)return;
+  valid.forEach(x=>{
+   if(Math.abs(Number(x.row.temp)-center)>=4){
+    const stat=flags.get(x.name)||{flagged:0};
+    stat.flagged++;flags.set(x.name,stat);
+   }
+  });
+ });
+ const excluded=new Set();
+ flags.forEach((stat,name)=>{
+  const valid=validCounts.get(name)||0;
+  if(stat.flagged>=3&&valid>0&&stat.flagged/valid>=0.25)excluded.add(name);
+ });
+ return excluded;
+}
 function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,externalRainRows={},variableWeights={}){
- // All eight sources enter the same hourly field pool after independent freshness checks.
- // Historical weights override the equal-source median only when the evidence gate passes.
+ // Keep Visual Crossing rainfall-period time separate from its following-hour weather time.
+ // Other providers use the same timestamp for both.
  const sourceRows={...modelRows,...externalRainRows};
  const names=Object.keys(sourceRows);
- const times=[...new Set(names.flatMap(name=>(sourceRows[name]||[]).map(row=>row.time)))].filter(time=>/^\d{2}:\d{2}$/.test(time)).sort();
+ const rainTimeOf=row=>Object.prototype.hasOwnProperty.call(row,"rainTime")?row.rainTime:row.time;
+ const times=[...new Set(names.flatMap(name=>(sourceRows[name]||[]).flatMap(row=>[row.time,rainTimeOf(row)])))].filter(time=>/^\d{2}:\d{2}$/.test(time)).sort();
+ const weatherTimes=[...new Set(names.flatMap(name=>(sourceRows[name]||[]).map(row=>row.time)))].filter(time=>/^\d{2}:\d{2}$/.test(time)).sort();
+ const temperatureExcludedSources=dailyTemperatureOutlierSources(sourceRows,names,weatherTimes);
  return times.map(time=>{
   const pairs=names.map(name=>({name,row:(sourceRows[name]||[]).find(x=>x.time===time)}))
    .filter(x=>x.row&&x.row.available!==false);
-  const rs=pairs.map(x=>x.row),get=key=>median(rs.map(x=>x[key]));
+  const rainPairs=names.map(name=>({name,row:(sourceRows[name]||[]).find(x=>rainTimeOf(x)===time)}))
+   .filter(x=>x.row&&(x.row.rainAvailable!==undefined?x.row.rainAvailable:x.row.available!==false));
+  const rs=pairs.map(x=>x.row),rainRows=rainPairs.map(x=>x.row);
+  const temperaturePairs=pairs.filter(x=>!temperatureExcludedSources.has(x.name)&&hasNumericValue(x.row.temp));
+  const get=key=>median(rs.map(x=>x[key])),getRain=key=>median(rainRows.map(x=>x[key]));
   const codes=rs.map(x=>x.code).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v)));
   let code=null;
   if(codes.length){const counts={};codes.forEach(v=>counts[v]=(counts[v]||0)+1);code=Number(Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0]);}
-  const amounts=rs.map(x=>x.mm).filter(v=>hasNumericValue(v)).map(Number);
-  const weightedAmount=weightedRainValue(pairs,amountWeights,"mm");
-  const weightedProbability=weightedRainValue(pairs,probabilityWeights,"rain");
-  const weightedTemp=weightedRainValue(pairs,variableWeights.temperature_c,"temp");
+  const amounts=rainRows.map(x=>x.mm).filter(v=>hasNumericValue(v)).map(Number);
+  const rainProbabilitySourceCount=rainRows.filter(x=>hasNumericValue(x.rain)).length;
+  const rainAmountSourceCount=rainRows.filter(x=>hasNumericValue(x.mm)).length;
+  const feelsLikeSourceCount=temperaturePairs.filter(x=>hasNumericValue(x.row.feel)).length;
+  const windSpeedSourceCount=pairs.filter(x=>hasNumericValue(x.row.wind)).length;
+  const windGustSourceCount=pairs.filter(x=>hasNumericValue(x.row.gust)).length;
+  const windDirectionSourceCount=pairs.filter(x=>hasNumericValue(x.row.dir)).length;
+  const humiditySourceCount=pairs.filter(x=>hasNumericValue(x.row.rh)).length;
+  const weatherCodeSourceCount=pairs.filter(x=>hasNumericValue(x.row.code)).length;
+  const weightedAmount=weightedRainValue(rainPairs,amountWeights,"mm");
+  const weightedProbability=weightedRainValue(rainPairs,probabilityWeights,"rain");
+  const weightedTemp=weightedRainValue(temperaturePairs,variableWeights.temperature_c,"temp");
   const weightedWind=weightedRainValue(pairs,variableWeights.wind_speed_kmh,"wind");
   const weightedGust=weightedRainValue(pairs,variableWeights.wind_gust_kmh,"gust");
   const weightedHumidity=weightedRainValue(pairs,variableWeights.relative_humidity_pct,"rh");
   return {
-   time,available:rs.length>0,
-   temp:weightedTemp===null?get("temp"):weightedTemp,
-   feel:get("feel"),
-   rain:weightedProbability===null?get("rain"):weightedProbability,
-   mm:weightedAmount===null?get("mm"):weightedAmount,
+   time,available:rs.length>0||rainRows.length>0,
+   temp:weightedTemp===null?median(temperaturePairs.map(x=>x.row.temp)):weightedTemp,
+   feel:median(temperaturePairs.map(x=>x.row.feel)),
+   rain:weightedProbability===null?getRain("rain"):weightedProbability,
+   mm:weightedAmount===null?getRain("mm"):weightedAmount,
    weightingApplied:weightedAmount!==null,probabilityWeightingApplied:weightedProbability!==null,
    code,wind:weightedWind===null?get("wind"):weightedWind,
    gust:weightedGust===null?get("gust"):weightedGust,
    dir:circularMean(rs.map(x=>x.dir)),
    rh:weightedHumidity===null?get("rh"):weightedHumidity,
-   cloud:get("cloud"),uv:get("uv"),modelCount:rs.length,sourceCount:rs.length,
-   spreads:{rain:null,mmMin:amounts.length?Math.min(...amounts):undefined,mmMax:amounts.length?Math.max(...amounts):undefined,temp:spread(rs.map(x=>x.temp)),gust:spread(rs.map(x=>x.gust))}
+   cloud:get("cloud"),uv:get("uv"),modelCount:rs.length,sourceCount:rs.length,rainSourceCount:rainRows.length,
+   rainProbabilitySourceCount,rainAmountSourceCount,temperatureSourceCount:temperaturePairs.length,
+   feelsLikeSourceCount,windSpeedSourceCount,windGustSourceCount,windDirectionSourceCount,humiditySourceCount,weatherCodeSourceCount,
+   sourceCounts:{temperature:temperaturePairs.length,feelsLike:feelsLikeSourceCount,rainProbability:rainProbabilitySourceCount,rainAmount:rainAmountSourceCount,windSpeed:windSpeedSourceCount,windGust:windGustSourceCount,windDirection:windDirectionSourceCount,humidity:humiditySourceCount,weatherCode:weatherCodeSourceCount},
+   temperatureExcludedSources:[...temperatureExcludedSources],
+   spreads:{rain:null,mmMin:amounts.length?Math.min(...amounts):undefined,mmMax:amounts.length?Math.max(...amounts):undefined,temp:spread(temperaturePairs.map(x=>x.row.temp)),gust:spread(rs.map(x=>x.gust))}
   };
  });
 }
@@ -2643,7 +2733,7 @@ async function loadV2ProviderRows(provider,courseName,date){
  const generatedAt=loaded.index?.generated_at,generatedMs=Date.parse(generatedAt||"");
  if(!Number.isFinite(generatedMs))throw Error(provider+" 快取缺少有效更新時間");
  const ageHours=(Date.now()-generatedMs)/3600000;
- if(ageHours < -0.083 || ageHours > 36)throw Error(provider+" 快取已過期或更新時間異常（"+ageHours.toFixed(1)+" 小時）");
+ if(ageHours < -0.083 || ageHours > 12)throw Error(provider+" 快取已超過12小時或更新時間異常（"+ageHours.toFixed(1)+" 小時）");
  const hours=loaded.course?.[date]?.providers?.[provider]?.hourly||[];
  const toCode=x=>{
   const t=String(x||"").toLowerCase();
@@ -2658,35 +2748,47 @@ async function loadV2ProviderRows(provider,courseName,date){
  };
  const rows=hours.filter(x=>{
   const stamp=String(x.time||""),hour=Number(stamp.slice(11,13));
-  // Visual Crossing precipitation is timestamped at the start of its hourly period;
-  // shift its rain row one hour forward to match the 06:00-18:00 verification convention.
-  return stamp.slice(0,10)===date&&(provider==="Visual Crossing"?(hour>=5&&hour<=17):(hour>=6&&hour<=18));
- }).map(x=>({
-  time:provider==="Visual Crossing"?String(Number(String(x.time).slice(11,13))+1).padStart(2,"0")+":00":String(x.time).slice(11,16),temp:x.temperature_2m??null,feel:x.apparent_temperature??null,
-  mm:x.precipitation??null,rain:x.precipitation_probability??null,
-  wind:x.wind_speed_10m??null,gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,
-  rh:x.relative_humidity_2m??null,cloud:x.cloud_cover??null,uv:x.uv_index??null,
-  code:toCode(x.conditions||x.icon||x.symbol),
-  available:hasNumericValue(x.temperature_2m)&&hasNumericValue(x.precipitation)&&hasNumericValue(x.wind_speed_10m)
- })).filter(x=>/^\d{2}:\d{2}$/.test(x.time));
+  return stamp.slice(0,10)===date&&(provider==="Visual Crossing"?(hour>=5&&hour<=18):(hour>=6&&hour<=18));
+ }).map(x=>{
+  const rawHour=Number(String(x.time).slice(11,13));
+  const isVc=provider==="Visual Crossing";
+  return {
+   time:isVc?(rawHour<=17?String(rawHour+1).padStart(2,"0")+":00":null):String(x.time).slice(11,16),
+   ...(isVc?{rainTime:rawHour>=6&&rawHour<=18?String(rawHour).padStart(2,"0")+":00":null,rainAvailable:hasNumericValue(x.precipitation)||hasNumericValue(x.precipitation_probability)}:{}),
+   temp:x.temperature_2m??null,feel:x.apparent_temperature??null,
+   mm:x.precipitation??null,rain:x.precipitation_probability??null,
+   wind:x.wind_speed_10m??null,gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,
+   rh:x.relative_humidity_2m??null,cloud:x.cloud_cover??null,uv:x.uv_index??null,
+   code:toCode(x.conditions||x.icon||x.symbol),
+   available:[x.temperature_2m,x.apparent_temperature,x.wind_speed_10m,x.wind_gusts_10m,x.wind_direction_10m,x.relative_humidity_2m,x.cloud_cover,x.uv_index].some(hasNumericValue),rainAvailable:hasNumericValue(x.precipitation)||hasNumericValue(x.precipitation_probability)
+  };
+ }).filter(x=>/^\d{2}:\d{2}$/.test(x.time||"")||/^\d{2}:\d{2}$/.test(x.rainTime||""));
  return {rows,generatedAt:loaded.index.generated_at,horizon:loaded.index.hourly_horizon||loaded.index.forecast_horizon||""};
 }
 
 async function loadVisualCrossingRainRows(courseName,date){
  const base="https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather-PWA/visual-crossing-cache/";
  const index=await fetchJsonBounded(base+"index.json?ts="+Date.now(),6000,"no-store");
+ const generatedMs=Date.parse(index.generated_at||""),ageHours=(Date.now()-generatedMs)/3600000;
+ if(!Number.isFinite(generatedMs)||ageHours < -0.083||ageHours > 12)throw Error("Visual Crossing 快取已超過12小時或更新時間異常");
  const rel=index.courses?.[courseName];
  if(!rel)return [];
  const cache=await fetchJsonBounded(base+rel+"?v="+encodeURIComponent(index.generated_at||"latest"),6000,"no-cache");
  const key=(cache.courses||{})[courseName]||Object.entries(cache.courses||{}).find(([n])=>String(n).trim().normalize("NFC")===String(courseName).trim().normalize("NFC"))?.[1];
  const hours=key?.[date]?.providers?.["Visual Crossing"]?.hourly||[];
- return hours.filter(x=>{const h=Number(String(x.time||"").slice(11,13));return h>=5&&h<=17;}).map(x=>({
-  time:String(Number(String(x.time||"").slice(11,13))+1).padStart(2,"0")+":00",mm:x.precipitation??null,rain:x.precipitation_probability??null,
-  temp:x.temperature_2m??null,feel:x.apparent_temperature??null,wind:x.wind_speed_10m??null,
-  gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,rh:x.relative_humidity_2m??null,
-  cloud:x.cloud_cover??null,uv:x.uv_index??null,code:null,
-  available:hasNumericValue(x.temperature_2m)&&hasNumericValue(x.precipitation)&&hasNumericValue(x.wind_speed_10m)
- }));
+ return hours.filter(x=>{const h=Number(String(x.time||"").slice(11,13));return h>=5&&h<=18;}).map(x=>{
+  const rawHour=Number(String(x.time||"").slice(11,13));
+  return {
+   time:rawHour<=17?String(rawHour+1).padStart(2,"0")+":00":null,
+   rainTime:rawHour>=6&&rawHour<=18?String(rawHour).padStart(2,"0")+":00":null,
+   rainAvailable:hasNumericValue(x.precipitation)||hasNumericValue(x.precipitation_probability),
+   mm:x.precipitation??null,rain:x.precipitation_probability??null,
+   temp:x.temperature_2m??null,feel:x.apparent_temperature??null,wind:x.wind_speed_10m??null,
+   gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,rh:x.relative_humidity_2m??null,
+   cloud:x.cloud_cover??null,uv:x.uv_index??null,code:null,
+   available:[x.temperature_2m,x.apparent_temperature,x.wind_speed_10m,x.wind_gusts_10m,x.wind_direction_10m,x.relative_humidity_2m,x.cloud_cover,x.uv_index].some(hasNumericValue)
+  };
+ });
 }
 let verificationWeightsPromise=null;
 async function loadVerificationWeights(){
@@ -2850,8 +2952,8 @@ function cachedCourseModels(cache,courseName,date){
  const source=entry?.dates?.[date]?.modelRows||{},out={};
  for(const [label,rows] of Object.entries(source)){
   if(!Array.isArray(rows))continue;
-  const usable=rows.filter(x=>x&&/^\d{2}:\d{2}$/.test(x.time)&&Number(x.time.slice(0,2))>=6&&Number(x.time.slice(0,2))<=18&&["temp","feel","mm","wind","dir","rh","code"].every(k=>hasNumericValue(x[k])));
-  if(usable.length>=9)out[label]=usable.map(x=>({...x,available:true,rain:x.rain??null}));
+  const usable=rows.filter(x=>x&&/^\d{2}:\d{2}$/.test(x.time)&&Number(x.time.slice(0,2))>=6&&Number(x.time.slice(0,2))<=18&&["temp","feel","mm","rain","wind","gust","dir","rh","cloud","uv","code"].some(k=>hasNumericValue(x[k])));
+  if(usable.length>=9)out[label]=usable.map(x=>({...x,available:["temp","feel","wind","gust","dir","rh","cloud","uv","code"].some(k=>hasNumericValue(x[k])),rain:x.rain??null,rainAvailable:hasNumericValue(x.mm)||hasNumericValue(x.rain)}));
  }
  return out;
 }
@@ -3107,9 +3209,11 @@ async function loadForecast(p,date,forceRefresh=false){
  ["Visual Crossing","Foreca"].forEach((label,i)=>{
   const r=providerResults[i];
   if(r.status==="fulfilled"){
-   const rows=(r.value.rows||[]).filter(row=>row.available!==false);
+   const rows=(r.value.rows||[]).filter(row=>row.available!==false||row.rainAvailable===true);
+   const weatherRows=rows.filter(row=>row.available!==false&&hasNumericValue(row.temp));
+   const rainRows=rows.filter(row=>row.rainAvailable===true);
    if(rows.length)active.externalProviderRows[label]=rows;
-   active.v2ProviderStatus[label]={available:rows.length>0,usable:rows.length>=9,complete:rows.length>=13,count:rows.length,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
+   active.v2ProviderStatus[label]={available:rows.length>0,usable:weatherRows.length>=9,complete:weatherRows.length>=13,count:weatherRows.length,rainCount:rainRows.length,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
   }else active.v2ProviderStatus[label]={available:false,complete:false,count:0,error:r.reason?.message||String(r.reason)};
  });
  const openMeteoCount=Object.keys(active.modelRows).filter(name=>modelDefs.some(m=>m[0]===name)).length;
@@ -3133,7 +3237,9 @@ async function loadForecast(p,date,forceRefresh=false){
   if(playabilityHost)playabilityHost.innerHTML='<div class="playability-placeholder">初步適打性分析載入失敗：'+esc(previewError.message||String(previewError))+'。系統仍會嘗試完成正式資料整合。</div>';
  }
  $("status").textContent="預報完成｜"+active.v2SourceLabel+(cacheAgeMinutes!==null?"｜快取 "+Math.floor(cacheAgeMinutes/60)+" 小時":"");$("status").style.display="none";
- const diagLines=["球場："+p.name,"座標："+p.lat+", "+p.lon,"日期："+date,"主要資料來源："+forecastSource,"快取更新時間："+(cacheGeneratedAt||"非快取資料"),"快取年齡："+(cacheAgeMinutes===null?"—":Math.floor(cacheAgeMinutes/60)+"小時"+Math.floor(cacheAgeMinutes%60)+"分"),"快取狀態："+(cacheNotice||"正常（3小時內）"),"成功模型："+names.join("、"),"快取／API備註："+(modelErrors.length?modelErrors.join("\n"):"無")];
+ const fieldCountRows=consensusRows(active.modelRows,null,null,active.externalProviderRows||{});
+ const fieldCountLines=fieldCountRows.map(row=>row.time+"｜溫度 "+(row.sourceCounts?.temperature??0)+"｜體感 "+(row.sourceCounts?.feelsLike??0)+"｜降雨機率 "+(row.sourceCounts?.rainProbability??0)+"｜雨量 "+(row.sourceCounts?.rainAmount??0)+"｜風速 "+(row.sourceCounts?.windSpeed??0)+"｜陣風 "+(row.sourceCounts?.windGust??0)+"｜濕度 "+(row.sourceCounts?.humidity??0));
+ const diagLines=["球場："+p.name,"座標："+p.lat+", "+p.lon,"日期："+date,"主要資料來源："+forecastSource,"快取更新時間："+(cacheGeneratedAt||"非快取資料"),"快取年齡："+(cacheAgeMinutes===null?"—":Math.floor(cacheAgeMinutes/60)+"小時"+Math.floor(cacheAgeMinutes%60)+"分"),"快取狀態："+(cacheNotice||"正常（3小時內）"),"成功模型："+names.join("、"),"快取／API備註："+(modelErrors.length?modelErrors.join("\n"):"無"),"逐時欄位有效來源數：",...fieldCountLines];
  const diagBox=$("apiDiagnosticsText");if(diagBox)diagBox.textContent=diagLines.join("\n");
 let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel="等權中位數（歷史資料累積中）";
  const localToday=new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Taipei"});
@@ -3176,8 +3282,235 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
  let base=consensusRows(active.modelRows,amountWeights,probabilityWeights,externalRainRows,variableWeights);
  if(probabilityWeights&&!base.some(x=>x.probabilityWeightingApplied))weightingLabel+="（本次機率採系集資料，尚未套用來源機率權重）";
  if(!base.length)throw Error("所選日期沒有06:00–18:00逐時資料。");
- let rainProbInfo;const cachedRain=base.some(x=>x.rain!==null&&x.rain!==undefined);if(cachedRain){rainProbInfo={source:'既有模式快取',detail:'降雨機率採有提供欄位的模型資料；有歷史 Brier 權重時採加權融合，否則使用既有系集／模式機率；AIFS 不提供原生降雨機率'};}else if(staleCacheInUse){rainProbInfo={source:'背景更新中',detail:'舊快取未包含降雨機率；目前先顯示其他預報欄位，降雨機率待即時更新完成後補入'};base=base.map(x=>({...x,rain:null}));}else{try{rainProbInfo=await getRainProbability(p.lat,p.lon,date);base=base.map(x=>({...x,rain:rainProbInfo.rows[x.time]?.prob??null,rainMembers:rainProbInfo.rows[x.time]?.members??null}));}catch(e){rainProbInfo={source:'不可用',detail:'降雨機率服務未回傳資料：'+e.message};base=base.map(x=>({...x,rain:null}));}}
+ let rainProbInfo;
+ const allHoursProbabilityCalibrated=base.length>0&&base.every(x=>x.probabilityWeightingApplied);
+ if(allHoursProbabilityCalibrated){
+  rainProbInfo={source:'歷史Brier校準融合',detail:'所有有效時段均已套用達標的歷史降雨機率權重。'};
+ }else{
+  const sourceRainFallback=base.map(x=>x.rain);
+  const needsEnsembleFallback=base.some(x=>!x.probabilityWeightingApplied&&(x.rainProbabilitySourceCount||0)<3);
+  if(!needsEnsembleFallback){
+   rainProbInfo={source:'八來源逐時降雨機率中位數',detail:'有效來源數達三個以上的時段，優先保留八來源逐時降雨機率融合。'};
+  }else{
+   try{
+    rainProbInfo=await getRainProbability(p.lat,p.lon,date);
+    base=base.map((x,i)=>{
+     if(x.probabilityWeightingApplied||(x.rainProbabilitySourceCount||0)>=3)return x;
+     const ensemble=rainProbInfo.rows?.[x.time];
+     return {...x,rain:ensemble?.prob??sourceRainFallback[i]??null,rainMembers:ensemble?.systemCount??null,rainProbabilitySystemCount:ensemble?.systemCount??0,rainProbabilitySystems:ensemble?.systems??[],rainProbabilityMethod:ensemble?.source??'八來源機率備援',rainProbabilityFallback:true};
+    });
+    rainProbInfo={...rainProbInfo,detail:'八來源有效降雨機率不足三個的時段，才使用系集機率補位；不覆蓋已有三個以上來源的融合結果。'};
+   }catch(e){
+    rainProbInfo={source:sourceRainFallback.some(v=>v!==null&&v!==undefined)?'八來源機率備援':'不可用',detail:'系集降雨機率服務未回傳資料，保留八來源可用機率：'+e.message};
+    base=base.map((x,i)=>x.probabilityWeightingApplied||(x.rainProbabilitySourceCount||0)>=3?x:{...x,rain:sourceRainFallback[i]??null});
+   }
+  }
+ }
+ // V33.3 Stage 4E: retain native rain-period source provenance for every fused hour.
+ // This records actual probability/amount inputs without changing fusion values or visible UI.
+ const rainSourceRows={...(active.modelRows||{}),...(externalRainRows||{})};
+ const rainProbabilityAuditRows=base.map(row=>{
+  const contributors=Object.entries(rainSourceRows).flatMap(([source,rows])=>{
+   const item=(rows||[]).find(candidate=>(Object.prototype.hasOwnProperty.call(candidate,"rainTime")?candidate.rainTime:candidate.time)===row.time);
+   if(!item||item.rainAvailable===false||(!hasNumericValue(item.rain)&&!hasNumericValue(item.mm)))return [];
+   return [{
+    source,
+    source_time:Object.prototype.hasOwnProperty.call(item,"rainTime")?item.rainTime:item.time,
+    probability_pct:hasNumericValue(item.rain)?Number(item.rain):null,
+    precipitation_mm:hasNumericValue(item.mm)?Number(item.mm):null,
+    probability_available:hasNumericValue(item.rain),
+    amount_available:hasNumericValue(item.mm)
+   }];
+  });
+  const method=row.probabilityWeightingApplied?"historical_weighted":
+   row.rainProbabilityFallback?(row.rainProbabilityMethod||"ensemble_fallback"):
+   (Number(row.rainProbabilitySourceCount||0)>=3?"source_median":"source_median_insufficient");
+  return {
+   ...row,
+   rainProbabilitySystemCount:Number(row.rainProbabilitySystemCount||0),
+   rainProbabilitySystems:Array.isArray(row.rainProbabilitySystems)?row.rainProbabilitySystems:[],
+   rainProbabilityMethod:method,
+   rainProbabilityContributors:contributors
+  };
+ });
+ base=rainProbabilityAuditRows;
  active.rows=base;
+ // V33.3 Stage 4F: browser audit provenance and time-aware provider coverage.
+ // Dormant unless ?audit=1; no visible UI or forecast/fusion logic is changed.
+ try{
+  const auditNow=new Date();
+  const taipeiParts=Object.fromEntries(new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hourCycle:"h23"}).formatToParts(auditNow).filter(x=>x.type!=="literal").map(x=>[x.type,x.value]));
+  const taipeiDate=taipeiParts.year+"-"+taipeiParts.month+"-"+taipeiParts.day;
+  const taipeiHour=Number(taipeiParts.hour);
+  const taipeiMinute=Number(taipeiParts.minute);
+  const taipeiSecond=Number(taipeiParts.second);
+  const currentTaipeiMinute=taipeiHour*60+taipeiMinute+taipeiSecond/60;
+  const targetHours=Array.from({length:13},(_,i)=>String(i+6).padStart(2,"0")+":00");
+  const expectedFutureHours=date<taipeiDate?[]:date>taipeiDate?targetHours:targetHours.filter(t=>(Number(t.slice(0,2))*60)>=currentTaipeiMinute);
+  const pastHoursNotExpected=date<taipeiDate?targetHours:date>taipeiDate?[]:targetHours.filter(t=>(Number(t.slice(0,2))*60)<currentTaipeiMinute);
+  const providerCoverage={};
+  ["Visual Crossing","Foreca"].forEach(name=>{
+   const rows=Array.isArray(externalRainRows[name])?externalRainRows[name]:[];
+   const rainTimes=rows.filter(row=>row&&(row.rainAvailable===true||row.rainAvailable===undefined&&row.available!==false))
+    .map(row=>Object.prototype.hasOwnProperty.call(row,"rainTime")?row.rainTime:row.time)
+    .filter(t=>/^\d{2}:\d{2}$/.test(String(t||"")));
+   const weatherTimes=rows.filter(row=>row&&row.available!==false&&hasNumericValue(row.temp)).map(row=>row.time).filter(t=>/^\d{2}:\d{2}$/.test(String(t||"")));
+   const uniqueRainTimes=[...new Set(rainTimes)].sort();
+   const uniqueWeatherTimes=[...new Set(weatherTimes)].sort();
+   const expected=expectedFutureHours;
+   const status=active.v2ProviderStatus?.[name]||{};
+   const generatedMs=Date.parse(status.generatedAt||"");
+   providerCoverage[name]={
+    raw_row_count:rows.length,
+    rain_row_count:uniqueRainTimes.length,
+    weather_row_count:uniqueWeatherTimes.length,
+    rain_times:uniqueRainTimes,
+    weather_times:uniqueWeatherTimes,
+    first_rain_time:uniqueRainTimes[0]||null,
+    last_rain_time:uniqueRainTimes[uniqueRainTimes.length-1]||null,
+    expected_future_hours:expected,
+    past_hours_not_expected:pastHoursNotExpected,
+    missing_future_rain_hours:expected.filter(t=>!uniqueRainTimes.includes(t)),
+    generated_at:status.generatedAt||null,
+    age_minutes_at_capture:Number.isFinite(generatedMs)?Math.round((auditNow.getTime()-generatedMs)/60000*10)/10:null,
+    complete:!!status.complete,
+    usable:!!status.usable,
+    future_rain_coverage_count:expected.filter(t=>uniqueRainTimes.includes(t)).length,
+    future_weather_coverage_count:expected.filter(t=>uniqueWeatherTimes.includes(t)).length,
+    future_rain_window_status:expected.length===0?"not_applicable":expected.every(t=>uniqueRainTimes.includes(t))?"complete":uniqueRainTimes.some(t=>expected.includes(t))?"partial":"missing",
+    future_weather_window_status:expected.length===0?"not_applicable":expected.every(t=>uniqueWeatherTimes.includes(t))?"complete":uniqueWeatherTimes.some(t=>expected.includes(t))?"partial":"missing"
+   };
+  });
+  window.__V33_FORECAST_AUDIT__={
+   schema:"v33-browser-fusion-audit-v1",
+   audit_stage:"Stage 4G",
+   captured_at:auditNow.toISOString(),
+   runtime:{
+    timezone:Intl.DateTimeFormat().resolvedOptions().timeZone||null,
+    taipei_local_datetime:taipeiDate+"T"+taipeiParts.hour+":"+taipeiParts.minute+":"+taipeiParts.second,
+    taipei_local_date:taipeiDate,
+    target_date_relation:date<taipeiDate?"past":date>taipeiDate?"future":"today",
+    requested_window:"06:00-18:00",
+    expected_future_hours:expectedFutureHours,
+    past_hours_not_expected:pastHoursNotExpected
+   },
+   browser:{
+    user_agent:navigator.userAgent||null,
+    platform:navigator.platform||null,
+    language:navigator.language||null,
+    viewport:{width:window.innerWidth||null,height:window.innerHeight||null,device_pixel_ratio:window.devicePixelRatio||1}
+   },
+   deployment:{
+    repository:"jenny6601/Taiwan-Golf-Weather-PWA",
+    branch:"preview/v33.3-openweather-hourly-20261211",
+    branch_head_sha:null,
+    branch_head_url:null,
+    resolved:false,
+    resolution_error:null,
+    note:"branch_head_sha is resolved from GitHub at audit time; it identifies the branch HEAD, not cryptographic proof of the exact Pages artifact."
+   },
+   course:{name:p.name,lat:p.lat,lon:p.lon},
+   target_date:date,
+   forecast_source:forecastSource,
+   cache:{generated_at:cacheGeneratedAt||null,age_minutes:cacheAgeMinutes,notice:cacheNotice||null},
+   model_names:names,
+   weighting:{label:weightingLabel,amount_weights:amountWeights,probability_weights:probabilityWeights,variable_weights:variableWeights},
+   rain_probability:{
+    source:rainProbInfo.source,
+    detail:rainProbInfo.detail,
+    systems:rainProbInfo.systems||[],
+    failures:rainProbInfo.failures||[],
+    rows:rainProbInfo.rows||null,
+    native_interval_rows:rainProbInfo.intervalRows||[],
+    source_contributors:rainProbabilityAuditRows.map(row=>({
+     time:row.time,
+     method:row.rainProbabilityMethod,
+     probability_source_count:row.rainProbabilitySourceCount||0,
+     amount_source_count:row.rainAmountSourceCount||0,
+     contributors:row.rainProbabilityContributors
+    }))
+   },
+   final_rows:base,
+   model_rows:active.modelRows||{},
+   external_provider_rows:externalRainRows,
+   provider_status:active.v2ProviderStatus||{},
+   provider_coverage:providerCoverage,
+   source_counts:base.map(x=>({time:x.time,...(x.sourceCounts||{})}))
+  };
+  window.resolveV33DeploymentIdentity=async function(){
+   const deployment=window.__V33_FORECAST_AUDIT__.deployment;
+   try{
+    const response=await fetchJsonBounded("https://api.github.com/repos/jenny6601/Taiwan-Golf-Weather-PWA/commits/"+encodeURIComponent(deployment.branch),5000,"no-store");
+    deployment.branch_head_sha=response.sha||null;
+    deployment.branch_head_url=response.html_url||null;
+    deployment.resolved=!!response.sha;
+    if(!response.sha)deployment.resolution_error="GitHub API response did not include a commit SHA";
+   }catch(e){deployment.resolution_error=e.message||String(e);}
+   return deployment;
+  };
+  window.downloadV33ForecastAudit=async function(){
+   await window.resolveV33DeploymentIdentity();
+   const payload=JSON.stringify(window.__V33_FORECAST_AUDIT__,null,2);
+   const blob=new Blob([payload],{type:"application/json;charset=utf-8"});
+   const url=URL.createObjectURL(blob),a=document.createElement("a");
+   a.href=url;a.download="v33-stage4g-browser-audit-"+p.name+"-"+date+".json";
+   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+   return payload.length;
+  };
+  if(new URLSearchParams(location.search).get("audit")==="1"){
+   setTimeout(()=>window.downloadV33ForecastAudit().catch(e=>console.warn("V33 Stage 4F audit download failed",e)),1200);
+  }
+ }catch(auditExportError){console.warn("V33 browser fusion audit export unavailable",auditExportError);}
+ // Hidden API diagnostics: expose the exact hourly temperature contributors without changing the page layout.
+ try{
+  const sourceRows={...(active.modelRows||{}),...(active.externalProviderRows||{})};
+  const auditTimes=["09:00","10:00","11:00","12:00","13:00","14:00","15:00"];
+  const audit=auditTimes.map(time=>{
+   const values=Object.entries(sourceRows).map(([name,rows])=>{
+    const row=(rows||[]).find(x=>x.time===time);
+    return row&&row.available!==false&&hasNumericValue(row.temp)?name+"="+Number(row.temp).toFixed(1):null;
+   }).filter(Boolean);
+   const fused=base.find(x=>x.time===time);
+   return time+": 融合="+(fused?.temp==null?"—":Number(fused.temp).toFixed(1)+"°C")+"；有效來源="+(fused?.temperatureSourceCount??0)+"；來源值["+values.join("、")+"]；排除="+(fused?.temperatureExcludedSources||[]).join("、");
+  });
+  // V33.1: persistent source divergence is reported separately from hard outlier exclusion.
+  // This is diagnostic only: it must not remove a provider or alter fusion weights.
+  const divergenceAudit=Object.keys(sourceRows).map(name=>{
+   const diffs=auditTimes.map(time=>{
+    const row=(sourceRows[name]||[]).find(x=>x.time===time);
+    if(!row||row.available===false||!hasNumericValue(row.temp))return null;
+    const peerTemps=Object.entries(sourceRows).filter(([other])=>other!==name).map(([,rows])=>{
+     const peer=(rows||[]).find(x=>x.time===time);
+     return peer&&peer.available!==false&&hasNumericValue(peer.temp)?Number(peer.temp):null;
+    }).filter(v=>v!==null);
+    if(peerTemps.length<3)return null;
+    const sorted=peerTemps.sort((a,b)=>a-b),mid=sorted.length%2?sorted[(sorted.length-1)/2]:(sorted[sorted.length/2-1]+sorted[sorted.length/2])/2;
+    return Number(row.temp)-mid;
+   }).filter(v=>v!==null);
+   const high=diffs.filter(v=>v>=3).length,low=diffs.filter(v=>v<=-3).length;
+   const mean=diffs.length?diffs.reduce((a,b)=>a+b,0)/diffs.length:null;
+   const warning=high>=3?"持續偏高分歧":low>=3?"持續偏低分歧":"未達持續分歧門檻";
+   return name+"：相對其他來源中位數平均差="+(mean===null?"—":(mean>0?"+":"")+mean.toFixed(1)+"°C")+"；高於3°C時段="+high+"；低於-3°C時段="+low+"；"+warning;
+  });
+  const providerAudit=["Visual Crossing","Foreca"].map(name=>{
+   const p=active.v2ProviderStatus?.[name];
+   return name+"："+(p?.available?"已載入":"未載入")+"；有效逐時="+(p?.count??0)+"；更新="+(p?.generatedAt||"—")+"；原因="+(p?.error||"—");
+  });
+  const tempMetrics=await loadVerificationMetrics();
+  const tempLead=tempMetrics?.variables?.temperature_c?.lead_days?.["1"]||{};
+  const tempSources=["ECMWF IFS","NOAA GFS","DWD ICON","JMA GSM","Canada GEM","ECMWF AIFS","Visual Crossing","Foreca"];
+  const metricLine=name=>{
+   const m=tempLead[name];
+   return name+"：MAE "+(m?.MAE==null?"—":Number(m.MAE).toFixed(2)+"°C")+"；Bias "+(m?.Bias==null?"—":Number(m.Bias).toFixed(2)+"°C")+"；N="+(m?.sample_count??0)+"；預報批次="+(m?.distinct_vintage_count??0);
+  };
+  const minN=tempMetrics?.minimum_global_variable_samples_for_weights??200;
+  const minV=tempMetrics?.minimum_global_variable_vintages_for_weights??20;
+  const tempVerificationAudit=tempMetrics
+   ?"\n\n歷史氣溫驗證（提前1天；更新 "+(tempMetrics.generated_at||"—")+"）\n"+tempSources.map(metricLine).join("\n")+"\n權重啟用門檻：每來源至少 "+minN+" 筆且至少 "+minV+" 個獨立預報批次；目前僅供觀察，不據此調整權重。"
+   :"\n\n歷史氣溫驗證：目前無法取得資料，暫不調整來源權重。";
+  const box=$("apiDiagnosticsText");
+  if(box)box.textContent+="\n\n溫度融合逐時稽核（09:00–15:00）\n"+providerAudit.join("\n")+"\n"+audit.join("\n")+"\n來源持續分歧偵測（相對其他有效來源中位數；僅警示、不自動排除、不調整權重）\n"+divergenceAudit.join("\n")+tempVerificationAudit;
+ }catch(auditError){console.warn("temperature source audit unavailable",auditError);}
  renderPlayabilityAnalysis(base,p.name,date);
  const valid=base.filter(x=>x.available),avg=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?a.reduce((z,v)=>z+v,0)/a.length:null;},mx=k=>{const a=valid.map(x=>x[k]).filter(v=>v!==null);return a.length?Math.max(...a):null;};
  const fmt=(v,d=1)=>v===null||v===undefined?"—":Number(v).toFixed(d);

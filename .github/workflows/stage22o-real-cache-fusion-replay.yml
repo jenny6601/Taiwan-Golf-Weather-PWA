@@ -1,0 +1,30 @@
+name: Stage 22O real-cache fusion replay
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Taiwan local forecast date (YYYY-MM-DD)"
+        required: false
+        default: ""
+  pull_request:
+    paths:
+      - "scripts/stage22o_real_cache_fusion_replay.cjs"
+      - ".github/workflows/stage22o-real-cache-fusion-replay.yml"
+      - "index.html"
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Replay baseline and candidate fusion against 57 live cache files
+        env:
+          STAGE22O_DATE: ${{ github.event.inputs.date || '' }}
+        run: node scripts/stage22o_real_cache_fusion_replay.cjs
+      - name: Upload replay report
+        uses: actions/upload-artifact@v4
+        with:
+          name: stage22o-real-cache-fusion-replay
+          path: stage22o-artifacts/

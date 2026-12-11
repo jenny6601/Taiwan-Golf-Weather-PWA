@@ -7,7 +7,7 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.request import Request, urlopen
 
@@ -211,6 +211,10 @@ def main() -> None:
         raise SystemExit("Core forecast index is missing one or more of the six required models")
 
     forecast_date = local_date(course_index["generated_at"]).isoformat()
+    # Provider caches may be generated after today's daytime window has begun or ended.
+    # Audit their next full 06:00–18:00 forecast window, not already elapsed hours.
+    vc_forecast_date = (local_date(vc_index["generated_at"]) + timedelta(days=1)).isoformat()
+    foreca_forecast_date = (local_date(foreca_index["generated_at"]) + timedelta(days=1)).isoformat()
     core_coverage = {model: 0 for model in CORE_MODEL_SOURCES}
 
     def audit_core_course(course_name: str) -> list[str]:
@@ -236,14 +240,14 @@ def main() -> None:
             "Visual Crossing",
             audit_provider_coverage(
                 "Visual Crossing", vc_index, VC_BASE,
-                "Visual Crossing", forecast_date
+                "Visual Crossing", vc_forecast_date
             ),
         ),
         (
             "Foreca",
             audit_provider_coverage(
                 "Foreca", foreca_index, FORECA_BASE,
-                "Foreca", forecast_date
+                "Foreca", foreca_forecast_date
             ),
         ),
     ]
@@ -274,8 +278,8 @@ def main() -> None:
     print("Core model coverage: " + ", ".join(
         f"{model} {count}/57" for model, count in core_coverage.items()
     ))
-    print(f"Visual Crossing freshness: {vc_age:.1f}h / {PROVIDER_MAX_AGE_HOURS}h")
-    print(f"Foreca freshness: {foreca_age:.1f}h / {PROVIDER_MAX_AGE_HOURS}h")
+    print(f"Visual Crossing freshness: {vc_age:.1f}h / {PROVIDER_MAX_AGE_HOURS}h; audit date: {vc_forecast_date}")
+    print(f"Foreca freshness: {foreca_age:.1f}h / {PROVIDER_MAX_AGE_HOURS}h; audit date: {foreca_forecast_date}")
     for label, coverage in provider_checks:
         print(f"{label} current-date hourly coverage: {coverage}/57")
     print(f"CWA quality-passed weather stations within 15 km and 90 min: {weather_pass}/57")

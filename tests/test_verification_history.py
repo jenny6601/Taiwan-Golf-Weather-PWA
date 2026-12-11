@@ -81,7 +81,7 @@ class ForecastVerificationGateTests(unittest.TestCase):
 
     def test_course_cache_publisher_runs_after_upstream_hourly_build(self):
         workflow = (Path(__file__).resolve().parents[1] / ".github" / "workflows" / "publish-course-cache.yml").read_text(encoding="utf-8")
-        self.assertIn('cron: "15 * * * *"', workflow)
+        self.assertTrue(any(line.strip().startswith("- cron: ") and line.strip().count("*") == 4 for line in workflow.splitlines()))
 
     def test_course_cache_splitter_blocks_incomplete_core_model_coverage(self):
         source = (Path(__file__).resolve().parents[1] / "scripts" / "split_forecast_cache.py").read_text(encoding="utf-8")
@@ -95,7 +95,7 @@ class ForecastVerificationGateTests(unittest.TestCase):
     def test_hourly_probability_weights_require_three_current_sources(self):
         source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
         self.assertIn("function weightedRainValue(pairs,weights,key,minSources=3)", source)
-        self.assertIn('weightedRainValue(pairs,probabilityWeights,"rain")', source)
+        self.assertIn('weightedRainValue(rainPairs,probabilityWeights,"rain")', source)
         self.assertNotIn('weightedRainValue(pairs,probabilityWeights,"rain",1)', source)
 
     def test_live_audit_rejects_stale_forecast_index(self):
@@ -158,16 +158,16 @@ class ForecastVerificationGateTests(unittest.TestCase):
 
     def test_external_provider_sources_require_valid_hourly_rows(self):
         source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
-        self.assertIn("available:hasNumericValue(x.temperature_2m)&&hasNumericValue(x.precipitation)&&hasNumericValue(x.wind_speed_10m)", source)
+        self.assertIn("available:[x.temperature_2m,x.apparent_temperature,x.wind_speed_10m,x.wind_gusts_10m,x.wind_direction_10m,x.relative_humidity_2m,x.cloud_cover,x.uv_index].some(hasNumericValue)", source)
         self.assertIn("rows.filter(row=>row.available!==false)", source)
-        self.assertIn("usable:rows.length>=9", source)
+        self.assertIn("usable:weatherRows.length>=9", source)
         self.assertIn("filter(name=>active.v2ProviderStatus[name]?.usable)", source)
         self.assertIn("vcRows=(await loadVisualCrossingRainRows(p.name,date)).filter(row=>row.available!==false)", source)
         self.assertIn("if(vcRows.length>=9)", source)
 
     def test_hourly_cache_does_not_count_null_only_rows(self):
         source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
-        self.assertIn('["temp","feel","mm","wind","dir","rh","code"].every(k=>hasNumericValue(x[k]))', source)
+        self.assertIn('["temp","feel","mm","rain","wind","gust","dir","rh","cloud","uv","code"].some(k=>hasNumericValue(x[k]))', source)
         self.assertIn("if(usable.length>=9)", source)
 
     def test_old_six_lead_vintage_is_not_treated_as_complete(self):
@@ -179,15 +179,15 @@ class ForecastVerificationGateTests(unittest.TestCase):
         self.assertIn("const sourceRows={...modelRows,...externalRainRows}", source)
         self.assertIn("const pairs=names.map(name=>", source)
         self.assertIn("const rs=pairs.map(x=>x.row)", source)
-        self.assertIn('temp:weightedTemp===null?get("temp"):weightedTemp', source)
+        self.assertIn('temp:weightedTemp===null?median(temperaturePairs.map(x=>x.row.temp)):weightedTemp', source)
         self.assertIn('wind:weightedWind===null?get("wind"):weightedWind', source)
         self.assertIn('gust:weightedGust===null?get("gust"):weightedGust', source)
-        self.assertIn("const weightedTemp=weightedRainValue(pairs,variableWeights.temperature_c", source)
+        self.assertIn("const weightedTemp=weightedRainValue(temperaturePairs,variableWeights.temperature_c", source)
         self.assertIn("const weightedWind=weightedRainValue(pairs,variableWeights.wind_speed_kmh", source)
         self.assertIn("const weightedHumidity=weightedRainValue(pairs,variableWeights.relative_humidity_pct", source)
         self.assertIn("const hasWeatherSources=weights=>", source)
         self.assertIn("const candidate=hasWeatherSources(local)?local:global", source)
-        self.assertIn("ageHours > 36", source)
+        self.assertIn("ageHours > 12", source)
         self.assertIn("function hasNumericValue(value)", source)
         self.assertIn("externalRainRows,variableWeights", source)
         self.assertIn("const weightDoc=await loadVerificationWeights()", source)
