@@ -64,7 +64,7 @@ def normalize_provider(entry,day,provider):
         dt=parse_time(r.get("time"))
         if not dt or dt.astimezone(TZ).date().isoformat()!=day:continue
         clock=dt.astimezone(TZ).strftime("%H:%M")
-        if clock not in HOURS:continue
+        if clock not in HOURS and not (provider=="Visual Crossing" and clock=="05:00"):continue
         out.append({
           "valid_time_local":dt.astimezone(TZ).isoformat(),
           "temperature_c":r.get("temperature_2m"),"feels_like_c":r.get("apparent_temperature"),
@@ -261,12 +261,13 @@ def main():
             "method":"approximation of consensusRows using published cache inputs only",
             "is_exact_browser_display_value":False,
             "limitations":[
-                "Does not reproduce browser-side temperature outlier exclusion",
-                "Does not yet reproduce historical variable/rain weights",
-                "Does not yet call Open-Meteo ensemble fallback when fewer than three rain-probability sources are available",
-                "Uses published cache inputs; browser may use live API rows when cache is stale or unavailable"
+                "Historical rain/variable weighting is currently inactive (weights are null); future activation must be mirrored before this candidate can represent the display",
+                "Uses published cache inputs; browser may use live API rows when cache is stale or unavailable",
+                "The collector runs outside the browser and cannot prove byte-for-byte identity with the rendered page"
             ],
-            "note":"Diagnostic candidate only; do not treat as final PWA displayed value until all browser-side branches are mirrored."
+            "temperature_outlier_filter":"ported from browser dailyTemperatureOutlierSources",
+            "rain_probability_fallback":"ported from browser getRainProbability; ensemble systems equal-weighted, Best Match used only if all ensemble systems fail",
+            "note":"Diagnostic candidate only; not the exact rendered PWA value. Includes current unweighted warm-up logic, temperature source exclusion, VC rain-period alignment and rain-probability fallback."
         }
         snap["courses"][name]=item
         # Require at least 9 of the 13 daylight hours for each source/model.
