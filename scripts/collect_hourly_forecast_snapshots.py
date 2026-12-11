@@ -129,7 +129,7 @@ def fetch_ensemble_rain_probabilities(lat,lon,day):
                          "temporal_resolution":"native"})
         data=get_json("https://ensemble-api.open-meteo.com/v1/ensemble?"+query)
         h=data.get("hourly") or {}; times=h.get("time") or []
-        keys=[k for k in h if __import__("re").fullmatch(r"precipitation_member\\d+",k,__import__("re").I)]
+        keys=[k for k in h if __import__("re").fullmatch(r"precipitation_member\d+",k,__import__("re").I)]
         if len(keys)<10: raise RuntimeError(label+" ensemble members insufficient")
         hourly_rows={}; interval_rows=[]; native_steps=set()
         for i in range(1,len(times)):
