@@ -2564,7 +2564,7 @@ async function getRainProbability(lat,lon,date){
  const results=await Promise.allSettled(models.map(async ({label,model,forecastDays})=>{
   const url=`https://ensemble-api.open-meteo.com/v1/ensemble?latitude=${lat}&longitude=${lon}&hourly=precipitation&models=${encodeURIComponent(model)}&timezone=Asia%2FTaipei&forecast_days=${forecastDays}&temporal_resolution=native`;
   const r=await fetchWithRetry(url,{},label,14000),d=await r.json(),h=d.hourly||{},times=h.time||[];
-  const keys=Object.keys(h).filter(k=>/^precipitation_member\\d+$/i.test(k));
+  const keys=Object.keys(h).filter(k=>/^precipitation_member\d+$/i.test(k));
   if(keys.length<10)throw Error(label+' 系集成員欄位不足');
   const hourlyRows={},intervalRows=[];
   for(let i=1;i<times.length;i++){
