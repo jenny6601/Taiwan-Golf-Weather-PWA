@@ -4,7 +4,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1" name="viewport"/>
-<title>台灣高爾夫球場天氣預測 V32.3｜全台57座球場即時觀測</title>
+<title>台灣高爾夫球場天氣預測 V33.3 預覽版｜全台57座球場</title>
   
 <!-- PWA Manifest -->
 <link rel="manifest" href="./manifest.json"/>
@@ -2638,6 +2638,12 @@ function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,exte
   const amounts=rainRows.map(x=>x.mm).filter(v=>hasNumericValue(v)).map(Number);
   const rainProbabilitySourceCount=rainRows.filter(x=>hasNumericValue(x.rain)).length;
   const rainAmountSourceCount=rainRows.filter(x=>hasNumericValue(x.mm)).length;
+  const feelsLikeSourceCount=temperaturePairs.filter(x=>hasNumericValue(x.row.feel)).length;
+  const windSpeedSourceCount=pairs.filter(x=>hasNumericValue(x.row.wind)).length;
+  const windGustSourceCount=pairs.filter(x=>hasNumericValue(x.row.gust)).length;
+  const windDirectionSourceCount=pairs.filter(x=>hasNumericValue(x.row.dir)).length;
+  const humiditySourceCount=pairs.filter(x=>hasNumericValue(x.row.rh)).length;
+  const weatherCodeSourceCount=pairs.filter(x=>hasNumericValue(x.row.code)).length;
   const weightedAmount=weightedRainValue(rainPairs,amountWeights,"mm");
   const weightedProbability=weightedRainValue(rainPairs,probabilityWeights,"rain");
   const weightedTemp=weightedRainValue(temperaturePairs,variableWeights.temperature_c,"temp");
@@ -2657,6 +2663,8 @@ function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,exte
    rh:weightedHumidity===null?get("rh"):weightedHumidity,
    cloud:get("cloud"),uv:get("uv"),modelCount:rs.length,sourceCount:rs.length,rainSourceCount:rainRows.length,
    rainProbabilitySourceCount,rainAmountSourceCount,temperatureSourceCount:temperaturePairs.length,
+   feelsLikeSourceCount,windSpeedSourceCount,windGustSourceCount,windDirectionSourceCount,humiditySourceCount,weatherCodeSourceCount,
+   sourceCounts:{temperature:temperaturePairs.length,feelsLike:feelsLikeSourceCount,rainProbability:rainProbabilitySourceCount,rainAmount:rainAmountSourceCount,windSpeed:windSpeedSourceCount,windGust:windGustSourceCount,windDirection:windDirectionSourceCount,humidity:humiditySourceCount,weatherCode:weatherCodeSourceCount},
    temperatureExcludedSources:[...temperatureExcludedSources],
    spreads:{rain:null,mmMin:amounts.length?Math.min(...amounts):undefined,mmMax:amounts.length?Math.max(...amounts):undefined,temp:spread(temperaturePairs.map(x=>x.row.temp)),gust:spread(rs.map(x=>x.gust))}
   };
@@ -3187,7 +3195,9 @@ async function loadForecast(p,date,forceRefresh=false){
   if(playabilityHost)playabilityHost.innerHTML='<div class="playability-placeholder">初步適打性分析載入失敗：'+esc(previewError.message||String(previewError))+'。系統仍會嘗試完成正式資料整合。</div>';
  }
  $("status").textContent="預報完成｜"+active.v2SourceLabel+(cacheAgeMinutes!==null?"｜快取 "+Math.floor(cacheAgeMinutes/60)+" 小時":"");$("status").style.display="none";
- const diagLines=["球場："+p.name,"座標："+p.lat+", "+p.lon,"日期："+date,"主要資料來源："+forecastSource,"快取更新時間："+(cacheGeneratedAt||"非快取資料"),"快取年齡："+(cacheAgeMinutes===null?"—":Math.floor(cacheAgeMinutes/60)+"小時"+Math.floor(cacheAgeMinutes%60)+"分"),"快取狀態："+(cacheNotice||"正常（3小時內）"),"成功模型："+names.join("、"),"快取／API備註："+(modelErrors.length?modelErrors.join("\n"):"無")];
+ const fieldCountRows=consensusRows(active.modelRows,null,null,active.externalProviderRows||{});
+ const fieldCountLines=fieldCountRows.map(row=>row.time+"｜溫度 "+(row.sourceCounts?.temperature??0)+"｜體感 "+(row.sourceCounts?.feelsLike??0)+"｜降雨機率 "+(row.sourceCounts?.rainProbability??0)+"｜雨量 "+(row.sourceCounts?.rainAmount??0)+"｜風速 "+(row.sourceCounts?.windSpeed??0)+"｜陣風 "+(row.sourceCounts?.windGust??0)+"｜濕度 "+(row.sourceCounts?.humidity??0));
+ const diagLines=["球場："+p.name,"座標："+p.lat+", "+p.lon,"日期："+date,"主要資料來源："+forecastSource,"快取更新時間："+(cacheGeneratedAt||"非快取資料"),"快取年齡："+(cacheAgeMinutes===null?"—":Math.floor(cacheAgeMinutes/60)+"小時"+Math.floor(cacheAgeMinutes%60)+"分"),"快取狀態："+(cacheNotice||"正常（3小時內）"),"成功模型："+names.join("、"),"快取／API備註："+(modelErrors.length?modelErrors.join("\n"):"無"),"逐時欄位有效來源數：",...fieldCountLines];
  const diagBox=$("apiDiagnosticsText");if(diagBox)diagBox.textContent=diagLines.join("\n");
 let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel="等權中位數（歷史資料累積中）";
  const localToday=new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Taipei"});
