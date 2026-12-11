@@ -196,7 +196,7 @@ def fetch_ensemble_rain_probabilities(lat,lon,day):
     if not out: raise RuntimeError("No valid native hourly ensemble or Best Match rain probabilities")
     return {clock:row["probability_pct"] for clock,row in out.items()},meta
 
-def build_pwa_composite(item,day):
+def build_pwa_composite(item,day,ensemble_data=None):
     """Port browser consensusRows(), current weights and ensemble fallback."""
     sources={}
     for model,rows in (item["sources"].get("PWA_models") or {}).items():
@@ -231,8 +231,8 @@ def build_pwa_composite(item,day):
             if (r.get("rainTime") if "rainTime" in r else r.get("time"))==clock
             and r.get("rainAvailable",r.get("available") is not False))<3
         for clock in times)
-    ensemble_rows,ensemble_meta=({},{"source":"not_needed","successful_systems":0,"systems":[]})
-    if rain_fallback_needed:
+    ensemble_rows,ensemble_meta=ensemble_data or ({},{"source":"not_requested","successful_systems":0,"systems":[]})
+    if rain_fallback_needed and ensemble_data is None:
         try: ensemble_rows,ensemble_meta=fetch_ensemble_rain_probabilities(item["lat"],item["lon"],day)
         except Exception as e: ensemble_meta={"source":"unavailable","error":str(e),"successful_systems":0,"systems":[]}
     out=[]
@@ -308,7 +308,19 @@ def main():
             except Exception as e:
                 item["sources"][source]={"status":"error","message":str(e)}
                 errors.append(f"{name}/{source}: {e}")
-        item["pwa_composite_candidate_from_published_cache"]=build_pwa_composite(item,day)
+        try:
+            ensemble_rows,ensemble_meta=fetch_ensemble_rain_probabilities(item["lat"],item["lon"],day)
+            item["native_ensemble_diagnostic"]={
+                **ensemble_meta,
+                "hourly_probability_rows":[{"time":clock,"probability_pct":value}
+                    for clock,value in sorted(ensemble_rows.items())]
+            }
+        except Exception as e:
+            ensemble_rows={}
+            ensemble_meta={"source":"unavailable","error":str(e),"successful_systems":[],"native_interval_rows":[]}
+            item["native_ensemble_diagnostic"]=ensemble_meta
+            warnings.append(f"{name}/native ensemble: {e}")
+        item["pwa_composite_candidate_from_published_cache"]=build_pwa_composite(item,day,(ensemble_rows,ensemble_meta))
         item["pwa_composite_candidate_status"]={
             "method":"approximation of consensusRows using published cache inputs only",
             "is_exact_browser_display_value":False,
