@@ -144,7 +144,7 @@ def fetch_ensemble_rain_probabilities(lat,lon,day):
     for label,count,rows in systems:
         for clock,value in rows.items(): combined.setdefault(clock,[]).append(value)
     if combined:
-        return {clock:round(sum(values)/len(values)) for clock,values in combined.items()}, {
+        return {clock:__import__("math").floor(sum(values)/len(values)+0.5) for clock,values in combined.items()}, {
             "source":"ensemble_system_equal_weight","successful_systems":len(systems),
             "systems":[{"name":label,"member_count":count} for label,count,_ in systems]}
     query=urlencode({"latitude":lat,"longitude":lon,"hourly":"precipitation_probability",
@@ -211,7 +211,7 @@ def build_pwa_composite(item,day):
             source_probability=ensemble_rows[clock]
             ensemble_used=True
         codes=[r["code"] for r in weather if numeric(r.get("code"))]
-        code=max(set(codes),key=codes.count) if codes else None
+        counts={}; [counts.__setitem__(v,counts.get(v,0)+1) for v in codes]; code=max(counts,key=counts.get) if codes else None
         out.append({"valid_time_local":f"{day}T{clock}:00+08:00",
             "temperature_c":median([r.get("temp") for r in temperature_weather]),
             "feels_like_c":median([r.get("feel") for r in temperature_weather]),
