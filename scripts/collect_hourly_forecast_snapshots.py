@@ -119,13 +119,13 @@ def fetch_ensemble_rain_probabilities(lat,lon,day):
     from concurrent.futures import ThreadPoolExecutor, as_completed
     from urllib.parse import urlencode
     models=[
-        ("DWD ICON EPS","icon_seamless"),
-        ("ECMWF IFS ENS","ecmwf_ifs025"),
-        ("NOAA GFS ENS","gfs_seamless"),
+        ("DWD ICON EPS","icon_seamless",7),
+        ("ECMWF IFS ENS","ecmwf_ifs025",15),
+        ("NOAA GFS ENS","gfs_seamless",10),
     ]
-    def one(label,model):
+    def one(label,model,forecast_days):
         query=urlencode({"latitude":lat,"longitude":lon,"hourly":"precipitation",
-                         "models":model,"timezone":"Asia/Taipei","forecast_days":16,
+                         "models":model,"timezone":"Asia/Taipei","forecast_days":forecast_days,
                          "temporal_resolution":"native"})
         data=get_json("https://ensemble-api.open-meteo.com/v1/ensemble?"+query)
         h=data.get("hourly") or {}; times=h.get("time") or []
@@ -152,15 +152,16 @@ def fetch_ensemble_rain_probabilities(lat,lon,day):
                 hourly_rows[clock]=record
             else:
                 interval_rows.append({"model":label,**record})
-        return {"name":label,"model":model,"member_count":len(keys),
+        return {"name":label,"model":model,"forecast_days":forecast_days,"member_count":len(keys),
                 "hourly_rows":hourly_rows,"interval_rows":interval_rows,
                 "native_interval_minutes":sorted(native_steps)}
     systems=[]
+    failures=[]
     with ThreadPoolExecutor(max_workers=3) as pool:
-        futures=[pool.submit(one,label,model) for label,model in models]
+        futures=[pool.submit(one,label,model,forecast_days) for label,model,forecast_days in models]
         for future in as_completed(futures):
             try: systems.append(future.result())
-            except Exception: pass
+            except Exception as exc: failures.append(str(exc))
     icon=next((s for s in systems if s["model"]=="icon_seamless"),None)
     out=dict(icon["hourly_rows"]) if icon else {}
     interval_rows=[row for system in systems for row in system["interval_rows"]]
@@ -185,11 +186,12 @@ def fetch_ensemble_rain_probabilities(lat,lon,day):
         "source":"icon_native_hourly_with_best_match_gaps" if fallback_used else "icon_native_hourly",
         "hourly_probability_model":"DWD ICON EPS native 60-minute intervals only",
         "three_hour_models_not_mixed_into_hourly_probability":True,
-        "successful_systems":[{"name":s["name"],"model":s["model"],
+        "successful_systems":[{"name":s["name"],"model":s["model"],"forecast_days":s["forecast_days"],
             "member_count":s["member_count"],"hourly_rows":len(s["hourly_rows"]),
             "interval_rows":len(s["interval_rows"]),
             "native_interval_minutes":s["native_interval_minutes"]} for s in systems],
         "native_interval_rows":interval_rows,
+        "model_request_failures":failures,
         "best_match_gap_fill_used":fallback_used,
         "hourly_coverage":len(out)
     }
