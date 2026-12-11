@@ -1,0 +1,53 @@
+name: Hourly forecast validation pilot (preview only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: hourly-forecast-validation-preview
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout preview branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/v33.3-openweather-hourly-20261211
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Capture five-course hourly forecast snapshot
+        run: python scripts/collect_hourly_forecast_snapshots.py
+      - name: Upload immutable pilot snapshot
+        uses: actions/upload-artifact@v4
+        with:
+          name: hourly-forecast-pilot-\${{ github.run_id }}-\${{ github.run_attempt }}
+          path: hourly-forecast-snapshot.json
+          if-no-files-found: error
+          retention-days: 90
+      - name: Report pilot coverage
+        if: always()
+        run: |
+          if [ -f hourly-forecast-snapshot.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          d=json.loads(Path("hourly-forecast-snapshot.json").read_text(encoding="utf-8"))
+          print("## Hourly forecast pilot")
+          print(f"- Snapshot: {d.get('fetched_at')}")
+          print(f"- Courses: {len(d.get('courses',{}))}/5")
+          for name,item in d.get("courses",{}).items():
+              print(f"- **{name}**")
+              for source,rows in item.get("sources",{}).items():
+                  count=sum(len(v) for v in rows.values()) if source=="PWA_models" and isinstance(rows,dict) and "status" not in rows else len(rows) if isinstance(rows,list) else 0
+                  print(f"  - {source}: {count} hourly rows")
+          print("- AccuWeather, WeatherAPI and OpenWeather are explicitly marked not connected.")
+          PY
+          fi
