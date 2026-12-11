@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
 const OWNER = "jenny6601", REPO = "Taiwan-Golf-Weather-PWA";
-const DATE = process.env.STAGE22O_DATE || "2026-12-02";
+const REQUESTED_DATE = process.env.STAGE22O_DATE || "";
 const RAW = "https://raw.githubusercontent.com/" + OWNER + "/" + REPO;
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 async function getJson(url, attempts = 4) {
@@ -34,6 +34,8 @@ async function main(){
   const fusion=html.slice(start,end)+"\nJSON.stringify(consensusRows(modelRows,null,null,externalRows));";
   const runFusion=(modelRows,externalRows)=>JSON.parse(vm.runInNewContext(fusion,{modelRows,externalRows,hasNumericValue:numeric}));
   const [ci,vi]=await Promise.all([getJson(RAW+"/course-cache/index.json"),getJson(RAW+"/visual-crossing-cache/index.json")]);
+  const DATE=REQUESTED_DATE||String(ci.generated_at||"").slice(0,10);
+  assert.match(DATE,/^\d{4}-\d{2}-\d{2}$/,"replay date must be YYYY-MM-DD");
   const courses=Object.entries(ci.courses||{});
   assert.equal(courses.length,57,"course-cache must contain 57 courses");
   assert.equal(Object.keys(vi.courses||{}).length,57,"VC cache must contain 57 courses");
