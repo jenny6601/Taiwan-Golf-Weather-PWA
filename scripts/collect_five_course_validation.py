@@ -186,7 +186,7 @@ def rows_foreca(lat,lon):
     for x in d.get("forecast",[]):
         t=str(x.get("time",""))[:16]
         if not t: continue
-        out.append({"valid_time":t,"temperature_c":number(x.get("temperature")),
+        out.append({"raw_payload":x,"valid_time":t,"temperature_c":number(x.get("temperature")),
             "precipitation_mm":number(x.get("precipitation",x.get("precipitationAmount",x.get("precip")))),
             "precipitation_probability_pct":number(x.get("precipitationProbability",x.get("precipProbability"))),
             "humidity_pct":number(x.get("relHumidity",x.get("humidity"))),
@@ -203,7 +203,7 @@ def rows_vc(lat,lon):
     for day in d.get("days",[]):
         for x in day.get("hours",[]):
             if x.get("datetime"):
-                out.append({"valid_time":day.get("datetime","")+"T"+str(x["datetime"])[:5],
+                out.append({"raw_payload":x,"valid_time":day.get("datetime","")+"T"+str(x["datetime"])[:5],
                     "temperature_c":number(x.get("temp")),"feels_like_c":number(x.get("feelslike")),
                     "precipitation_mm":number(x.get("precip")),
                     "precipitation_probability_pct":number(x.get("precipprob")),
@@ -217,7 +217,7 @@ def rows_weatherapi(lat,lon):
     out=[]
     for day in d.get("forecast",{}).get("forecastday",[]):
         for x in day.get("hour",[]):
-            out.append({"valid_time":x.get("time"),"temperature_c":number(x.get("temp_c")),
+            out.append({"raw_payload":x,"valid_time":x.get("time"),"temperature_c":number(x.get("temp_c")),
                 "feels_like_c":number(x.get("feelslike_c")),"precipitation_mm":number(x.get("precip_mm")),
                 "precipitation_probability_pct":number(x.get("chance_of_rain")),
                 "humidity_pct":number(x.get("humidity")),"condition":(x.get("condition") or {}).get("text")})
@@ -233,7 +233,7 @@ def rows_openweather(lat,lon):
         if not isinstance(dt,(int,float)): continue
         valid=datetime.fromtimestamp(dt,TZ).strftime("%Y-%m-%dT%H:%M")
         rain=x.get("rain") or {}
-        out.append({"valid_time":valid,"temperature_c":number(x.get("temp")),
+        out.append({"raw_payload":x,"valid_time":valid,"temperature_c":number(x.get("temp")),
             "feels_like_c":number(x.get("feels_like")),"precipitation_mm":number(rain.get("1h")),
             "precipitation_probability_pct":number(x.get("pop"))*100 if number(x.get("pop")) is not None else None,
             "humidity_pct":number(x.get("humidity")),"condition":((x.get("weather") or [{}])[0]).get("description")})
@@ -278,13 +278,24 @@ def main():
         try: item["pwa"]=pwa_snapshot(course)
         except Exception as e: item["pwa"]={"status":"error","error":str(e)}
         for provider,fn in PROVIDERS.items():
+            provider_fetched=now_taipei()
             try:
                 rows=fn(course["lat"],course["lon"])
+                for row in rows:
+                    target=row.get("valid_time")
+                    row["target_datetime"]=target
+                    row["target_date"]=str(target)[:10] if target else None
+                    # Providers do not expose a consistent forecast-issue timestamp in these endpoints.
+                    # Keep it explicitly null rather than substituting retrieval time.
+                    row["issued_at"]=None
                 item["providers"][provider]={"status":"ok" if rows else "empty","hourly":rows,
-                    "hourly_count":len(rows),"fetched_at":fetched.isoformat()}
+                    "hourly_count":len(rows),"fetched_at":provider_fetched.isoformat(),
+                    "issued_at":None,"issued_at_status":"not_exposed_by_endpoint",
+                    "target_datetime_field":"target_datetime","raw_payload_retained":True}
             except Exception as e:
                 item["providers"][provider]={"status":"not_configured" if str(e)=="secret_missing" else "error",
-                    "error":str(e),"hourly":[],"hourly_count":0}
+                    "error":str(e),"hourly":[],"hourly_count":0,"fetched_at":provider_fetched.isoformat(),
+                    "issued_at":None,"issued_at_status":"not_available"}
         item["providers"]["AccuWeather"]={"status":"not_configured" if not KEYS["AccuWeather"] else "not_implemented",
             "error":"No AccuWeather hourly API key is configured; no daily summary is substituted for hourly data.",
             "hourly":[],"hourly_count":0}
