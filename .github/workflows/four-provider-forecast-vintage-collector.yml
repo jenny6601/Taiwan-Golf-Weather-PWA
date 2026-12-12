@@ -1,0 +1,81 @@
+name: Four-provider forecast vintage collector (test only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: four-provider-vintage-test-collector
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout test branch
+        uses: actions/checkout@v4
+        with:
+          ref: test/four-provider-forecast-vintages-20261212
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Collect one five-course four-provider forecast vintage
+        id: collect
+        continue-on-error: true
+        env:
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
+          FORECA_API_KEY: ${{ secrets.FORECA_API_KEY }}
+          VISUAL_CROSSING_API_KEY: ${{ secrets.VISUAL_CROSSING_API_KEY }}
+          WEATHERAPI_KEY: ${{ secrets.WEATHERAPI_KEY }}
+          OPENWEATHER_API: ${{ secrets.OPENWEATHER_API }}
+        run: python scripts/collect_five_course_validation.py hourly "$RUNNER_TEMP/four-provider-vintage.json"
+      - name: Upload immutable test snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: four-provider-vintage-test-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/four-provider-vintage.json
+          if-no-files-found: ignore
+          retention-days: 90
+      - name: Save snapshot to isolated validation-data branch
+        if: always()
+        env:
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          test -s "$RUNNER_TEMP/four-provider-vintage.json" || { echo "No snapshot file produced"; exit 0; }
+          DATE=$(python -c "from datetime import datetime; from zoneinfo import ZoneInfo; print(datetime.now(ZoneInfo('Asia/Taipei')).date().isoformat())")
+          git fetch origin weather-validation-data
+          git checkout -B weather-validation-data origin/weather-validation-data
+          mkdir -p "validation-data/forecast-vintages/$DATE"
+          cp "$RUNNER_TEMP/four-provider-vintage.json" "validation-data/forecast-vintages/$DATE/${RUN_ID}-${RUN_ATTEMPT}.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "validation-data/forecast-vintages/$DATE"
+          git commit -m "Archive four-provider forecast vintage $RUN_ID"
+          git push origin weather-validation-data
+      - name: Report provider coverage
+        if: always()
+        run: |
+          if [ -s "$RUNNER_TEMP/four-provider-vintage.json" ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+          d=json.loads(Path("$RUNNER_TEMP/four-provider-vintage.json").read_text(encoding="utf-8"))
+          print("## Four-provider forecast vintage")
+          print(f"- Fetched at: {d.get('fetched_at')}")
+          print(f"- CWA status: {d.get('cwa_status')}")
+          for course, item in d.get("courses", {}).items():
+              providers=item.get("providers", {})
+              counts={name: p.get("hourly_count", 0) for name,p in providers.items() if name in ("VisualCrossing","Foreca","WeatherAPI","OpenWeather")}
+              print(f"- {course}: {counts}")
+          PY
+          fi
+      - name: Fail when required CWA observation collection is incomplete
+        if: steps.collect.outcome != 'success'
+        run: exit 1
