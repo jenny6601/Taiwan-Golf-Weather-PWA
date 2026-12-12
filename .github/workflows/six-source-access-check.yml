@@ -17,8 +17,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
-      WEATHERAPI_API_KEY: ${{ secrets.WEATHERAPI_API_KEY }}
-      OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
+      WEATHERAPI_API_KEY: ${{ secrets.WEATHERAPI_KEY }}
+      OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API }}
       ACCUWEATHER_API_KEY: ${{ secrets.ACCUWEATHER_API_KEY }}
     steps:
       - uses: actions/checkout@v4
