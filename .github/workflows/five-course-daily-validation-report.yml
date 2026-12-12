@@ -29,7 +29,11 @@ jobs:
           set -euo pipefail
           git fetch origin weather-validation-data
           mkdir -p validation-data
-          git archive FETCH_HEAD validation-data/hourly | tar -x
+          if git cat-file -e FETCH_HEAD:validation-data/hourly 2>/dev/null; then
+            git archive FETCH_HEAD validation-data/hourly | tar -x
+          else
+            mkdir -p validation-data/hourly
+          fi
       - name: Build same-hour daily comparison
         run: python scripts/compare_five_course_hourly_validation.py validation-data/hourly "$RUNNER_TEMP/five-course-daily-report.json"
       - name: Upload JSON and Markdown report
