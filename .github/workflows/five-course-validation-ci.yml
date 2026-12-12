@@ -39,4 +39,13 @@ jobs:
           assert module.clean_value(1.25) == 1.25
           assert module.distance_km(24.0, 121.0, 24.0, 121.0) == 0
           print("Five-course scope and null/zero handling: PASS")
+          spec = importlib.util.spec_from_file_location("comparer", "scripts/compare_five_course_hourly_validation.py")
+          comparer = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(comparer)
+          assert comparer.within_minutes("2026-12-12T05:50:00+08:00", "2026-12-12T06:00", 10)
+          assert not comparer.within_minutes("2026-12-12T05:49:00+08:00", "2026-12-12T06:00", 10)
+          score = comparer.probability_metric([(1.0, 80.0), (0.0, 20.0)])
+          assert score["rain_probability_brier_score"] == 0.04, score
+          assert score["rain_event_hit_rate_pct"] == 100.0, score
+          print("Same-hour tolerance and rainfall probability scoring: PASS")
           PY
