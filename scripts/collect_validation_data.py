@@ -52,6 +52,29 @@ def clean_cwa(v):
  except (TypeError,ValueError):return None
  if n in (-99,-999,-9999,9999,99999):return None
  return n
+def rainfall_observation():
+ if not CWA_KEY: raise RuntimeError("CWA_API_KEY missing")
+ q=urllib.parse.urlencode({"Authorization":CWA_KEY,"format":"JSON"})
+ d=get_json("https://opendata.cwa.gov.tw/api/v1/rest/datastore/O-A0002-001?"+q)
+ if str(d.get("success","")).lower()!="true":raise RuntimeError("CWA rainfall API unsuccessful")
+ allst=d.get("records",{}).get("Station",[])
+ byid={s.get("StationId"):s for s in allst if isinstance(s,dict)}
+ out={}
+ for course,c in COURSES.items():
+  s=byid.get(c["station"])
+  if not s:out[course]={"station_id":c["station"],"error":"rain_station_not_returned"};continue
+  w=s.get("RainfallElement") or {}
+  ot=s.get("ObsTime") or {}
+  out[course]={"station_id":c["station"],"station_name":c["station_name"],"distance_km":c["distance_km"],
+   "observation_time":ot.get("DateTime") if isinstance(ot,dict) else str(ot),
+   "now_mm":clean_cwa(obs_value(w.get("Now"),["Precipitation","Now"])),
+   "past_10min_mm":clean_cwa(obs_value(w.get("Past10Min"),["Precipitation","Past10Min"])),
+   "past_1hr_mm":clean_cwa(obs_value(w.get("Past1hr"),["Precipitation","Past1hr"])),
+   "past_3hr_mm":clean_cwa(obs_value(w.get("Past3hr"),["Precipitation","Past3hr"])),
+   "past_6hr_mm":clean_cwa(obs_value(w.get("Past6hr"),["Precipitation","Past6hr"])),
+   "past_12hr_mm":clean_cwa(obs_value(w.get("Past12hr"),["Precipitation","Past12hr"])),
+   "past_24hr_mm":clean_cwa(obs_value(w.get("Past24hr"),["Precipitation","Past24hr"]))}
+ return out
 def observation():
  if not CWA_KEY: raise RuntimeError("CWA_API_KEY missing")
  q=urllib.parse.urlencode({"Authorization":CWA_KEY,"format":"JSON"})
@@ -75,7 +98,7 @@ def observation():
 def main():
  mode=sys.argv[1] if len(sys.argv)>1 else "";generated=stamp()
  if mode=="observation":
-  payload={"kind":"cwa_observation","generated_at":generated,"dataset":"O-A0001-001","units":{"wind_speed":"m/s","peak_gust":"m/s","temperature":"C","direction":"degrees"},"missing_value_policy":"CWA sentinel values -99/-999/-9999/9999/99999 normalized to null","courses":observation()}
+  payload={"kind":"cwa_observation","generated_at":generated,"datasets":["O-A0001-001","O-A0002-001"],"units":{"wind_speed":"m/s","peak_gust":"m/s","temperature":"C","direction":"degrees","precipitation":"mm"},"missing_value_policy":"CWA sentinel values -99/-999/-9999/9999/99999 normalized to null","courses":observation(),"rainfall_courses":rainfall_observation()}
   path="/tmp/cwa-observation.json"
  elif mode=="forecast":
   if not FORECA_KEY or not VC_KEY:raise SystemExit("Forecast API secrets missing")
