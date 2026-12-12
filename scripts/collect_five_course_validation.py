@@ -66,6 +66,7 @@ def station_coordinates(s):
     geo=s.get("GeoInfo") or {}
     coords=geo.get("Coordinates") or []
     if isinstance(coords,dict): coords=[coords]
+    coords=sorted(coords,key=lambda c: 0 if "WGS84" in str((c or {}).get("CoordinateName","")).upper() else 1)
     for c in coords:
         if not isinstance(c,dict): continue
         lat=number(c.get("StationLatitude")); lon=number(c.get("StationLongitude"))
@@ -140,12 +141,15 @@ def cwa_snapshot():
         hourly=None
         if h:
             rec=h.pop("record"); e=rec.get("RainfallElement") or {}
+            end=obs_time(rec)
+            try: start=(datetime.fromisoformat(end).astimezone(TZ)-timedelta(hours=1)).isoformat(timespec="minutes")
+            except Exception: start=None
             hourly={**h,"representativeness":"high" if h["distance_km"]<=5 else "moderate" if h["distance_km"]<=10 else "low",
-                "observation_time":obs_time(rec),
+                "observation_time":end,
                 "past_1hr_mm":clean_value(e.get("Past1hr")),
                 "now_mm":clean_value(e.get("Now")),
                 "past_10min_mm":clean_value(e.get("Past10Min")),
-                "period_end":obs_time(rec)}
+                "period_start":start,"period_end":end}
         tenmin=None
         if m:
             rec=m.pop("record"); e=rec.get("RainfallElement") or {}
