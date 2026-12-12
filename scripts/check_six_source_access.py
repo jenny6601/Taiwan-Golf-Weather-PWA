@@ -65,7 +65,12 @@ def test_weatherapi(lat,lon,date,key):
     if not rows: raise RuntimeError("API reachable but no 06:00-18:00 hourly rows for target date")
     usable=sum(all(r.get(k) is not None for k in ("temp_c","chance_of_rain","precip_mm")) for r in rows)
     if usable<6: raise RuntimeError(f"only {usable} complete hourly rows")
-    return {"status":"ok","hourly_rows":len(rows),"complete_core_rows":usable}
+    return {"status":"ok","hourly_rows":len(rows),"complete_core_rows":usable,
+            "temp_avg_c":round(sum(r["temp_c"] for r in rows if r.get("temp_c") is not None)/sum(1 for r in rows if r.get("temp_c") is not None),1),
+            "temp_min_c":round(min(r["temp_c"] for r in rows if r.get("temp_c") is not None),1),
+            "temp_max_c":round(max(r["temp_c"] for r in rows if r.get("temp_c") is not None),1),
+            "rain_probability_avg_pct":round(sum(r["chance_of_rain"] for r in rows if r.get("chance_of_rain") is not None)/sum(1 for r in rows if r.get("chance_of_rain") is not None)),
+            "precipitation_sum_mm":round(sum(r.get("precip_mm") or 0 for r in rows),1)}
 
 def test_openweather(lat,lon,date,key):
     if not key: raise RuntimeError("missing GitHub secret OPENWEATHER_API_KEY")
@@ -79,7 +84,12 @@ def test_openweather(lat,lon,date,key):
     if not rows: raise RuntimeError("API reachable but no 06:00-18:00 hourly rows; verify One Call 3.0 entitlement")
     usable=sum(r.get("temp") is not None and r.get("pop") is not None for r in rows)
     if usable<6: raise RuntimeError(f"only {usable} complete hourly rows")
-    return {"status":"ok","hourly_rows":len(rows),"complete_core_rows":usable}
+    return {"status":"ok","hourly_rows":len(rows),"complete_core_rows":usable,
+            "temp_avg_c":round(sum(r["temp"] for r in rows)/len(rows),1),
+            "temp_min_c":round(min(r["temp"] for r in rows),1),
+            "temp_max_c":round(max(r["temp"] for r in rows),1),
+            "rain_probability_avg_pct":round(sum(r["pop"]*100 for r in rows)/len(rows)),
+            "precipitation_sum_mm":None}
 
 def test_accuweather(lat,lon,date,key):
     if not key: raise RuntimeError("missing GitHub secret ACCUWEATHER_API_KEY")
