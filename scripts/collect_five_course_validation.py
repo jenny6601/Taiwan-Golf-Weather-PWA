@@ -158,10 +158,19 @@ def cwa_snapshot():
                 "past_10min_mm":clean_value(e.get("Past10Min")),
                 "now_mm":clean_value(e.get("Now"))}
         course_ok=bool(weather and hourly)
+        hourly_amount=(hourly or {}).get("past_1hr_mm")
+        ten_min_amount=(tenmin or {}).get("past_10min_mm")
+        if number(hourly_amount) is not None:
+            rain_evidence={"source":"O-A0002-001 Past1hr","amount_mm":hourly_amount,"interval_minutes":60,"is_hourly_amount":True}
+        elif number(ten_min_amount) is not None:
+            rain_evidence={"source":"O-A0003-001 Past10Min","amount_mm":ten_min_amount,"interval_minutes":10,"is_hourly_amount":False,
+                           "note":"Short-interval fallback evidence only; never treated as an hourly rainfall total."}
+        else:
+            rain_evidence={"source":"none","amount_mm":None,"interval_minutes":None,"is_hourly_amount":False}
         result[name]={"status":"ok" if course_ok else "partial",
                       "weather_observation":weather,"hourly_rain_observation":hourly,
-                      "ten_minute_rain_observation":tenmin,
-                      "rainfall_rule":"Past1hr is the only hourly amount; 10-minute values remain separate and are never summed or interpolated."}
+                      "ten_minute_rain_observation":tenmin,"rainfall_evidence":rain_evidence,
+                      "rainfall_rule":"Past1hr is the only hourly amount; 10-minute data is fallback evidence only and is never summed or interpolated."}
     required_ok=all(datasets[x]["status"]=="ok" for x in ("O-A0001-001","O-A0002-001"))
     all_courses_ok=all(result[n]["status"]=="ok" for n in COURSES)
     return {"status":"ok" if required_ok and all_courses_ok else "partial","datasets":{k:{"status":v["status"],"station_count":len(v["stations"]),"error":v.get("error")} for k,v in datasets.items()},"courses":result}
