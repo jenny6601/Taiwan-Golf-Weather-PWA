@@ -1,0 +1,71 @@
+name: Five-course hourly CWA and forecast collector
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Taiwan 06:00-18:00 inclusive (UTC 22:00-10:00)
+    - cron: "0 22-23,0-10 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: five-course-hourly-validation
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout validation code
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Collect immutable hourly snapshot
+        id: collect
+        continue-on-error: true
+        env:
+          CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
+          FORECA_API_KEY: ${{ secrets.FORECA_API_KEY }}
+          VISUAL_CROSSING_API_KEY: ${{ secrets.VISUAL_CROSSING_API_KEY }}
+          WEATHERAPI_KEY: ${{ secrets.WEATHERAPI_KEY }}
+          OPENWEATHER_API: ${{ secrets.OPENWEATHER_API }}
+          ACCUWEATHER_API_KEY: ${{ secrets.ACCUWEATHER_API_KEY }}
+        run: python scripts/collect_five_course_validation.py hourly "$RUNNER_TEMP/five-course-hourly.json"
+      - name: Upload original hourly snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: five-course-hourly-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/five-course-hourly.json
+          if-no-files-found: ignore
+          retention-days: 90
+      - name: Save snapshot to isolated validation-data branch
+        if: always()
+        env:
+          RUN_ID: ${{ github.run_id }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          if [ ! -f "$RUNNER_TEMP/five-course-hourly.json" ]; then
+            echo "No snapshot file was produced; nothing to save."
+            exit 0
+          fi
+          DATE=$(python -c "from datetime import datetime; from zoneinfo import ZoneInfo; print(datetime.now(ZoneInfo('Asia/Taipei')).date().isoformat())")
+          mkdir -p "$RUNNER_TEMP/validation-data/hourly/$DATE"
+          cp "$RUNNER_TEMP/five-course-hourly.json" "$RUNNER_TEMP/validation-data/hourly/$DATE/${RUN_ID}-${RUN_ATTEMPT}.json"
+          git fetch origin weather-validation-data
+          git checkout -B weather-validation-data origin/weather-validation-data
+          mkdir -p validation-data/hourly/$DATE
+          cp "$RUNNER_TEMP/validation-data/hourly/$DATE/"*.json validation-data/hourly/$DATE/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add validation-data/hourly/$DATE
+          git commit -m "Save five-course hourly validation snapshot $RUN_ID" || echo "No new snapshot"
+          git push origin weather-validation-data
+      - name: Fail the run if required CWA collection failed
+        if: steps.collect.outcome != 'success'
+        run: exit 1

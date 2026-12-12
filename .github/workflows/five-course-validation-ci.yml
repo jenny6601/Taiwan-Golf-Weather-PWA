@@ -1,0 +1,51 @@
+name: Five-course validation collector CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/collect_five_course_validation.py'
+      - 'scripts/compare_five_course_hourly_validation.py'
+      - '.github/workflows/five-course-*.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile validation scripts
+        run: |
+          python -m py_compile scripts/collect_five_course_validation.py
+          python -m py_compile scripts/compare_five_course_hourly_validation.py
+      - name: Verify five-course scope and missing-value policy
+        run: |
+          python - <<'PY'
+          import importlib.util
+          spec = importlib.util.spec_from_file_location("collector", "scripts/collect_five_course_validation.py")
+          module = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(module)
+          expected = {"礁溪", "東方", "美麗華", "林口", "大溪"}
+          assert set(module.COURSES) == expected, module.COURSES
+          assert module.clean_value(-99) is None
+          assert module.clean_value(-999) is None
+          assert module.clean_value(0) == 0
+          assert module.clean_value(1.25) == 1.25
+          assert module.distance_km(24.0, 121.0, 24.0, 121.0) == 0
+          print("Five-course scope and null/zero handling: PASS")
+          spec = importlib.util.spec_from_file_location("comparer", "scripts/compare_five_course_hourly_validation.py")
+          comparer = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(comparer)
+          assert comparer.within_minutes("2026-12-12T05:50:00+08:00", "2026-12-12T06:00", 10)
+          assert not comparer.within_minutes("2026-12-12T05:49:00+08:00", "2026-12-12T06:00", 10)
+          score = comparer.probability_metric([(1.0, 80.0), (0.0, 20.0)])
+          assert score["rain_probability_brier_score"] == 0.04, score
+          assert score["rain_event_hit_rate_pct"] == 100.0, score
+          print("Same-hour tolerance and rainfall probability scoring: PASS")
+          PY
