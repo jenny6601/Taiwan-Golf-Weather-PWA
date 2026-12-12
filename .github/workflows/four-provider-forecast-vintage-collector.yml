@@ -61,12 +61,14 @@ jobs:
           git push origin weather-validation-data
       - name: Report provider coverage
         if: always()
+        env:
+          SNAPSHOT_PATH: ${{ runner.temp }}/four-provider-vintage.json
         run: |
-          if [ -s "$RUNNER_TEMP/four-provider-vintage.json" ]; then
+          if [ -s "$SNAPSHOT_PATH" ]; then
             python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          import json
+          import json, os
           from pathlib import Path
-          d=json.loads(Path("$RUNNER_TEMP/four-provider-vintage.json").read_text(encoding="utf-8"))
+          d=json.loads(Path(os.environ["SNAPSHOT_PATH"]).read_text(encoding="utf-8"))
           print("## Four-provider forecast vintage")
           print(f"- Fetched at: {d.get('fetched_at')}")
           print(f"- CWA status: {d.get('cwa_status')}")
