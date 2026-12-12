@@ -50,6 +50,10 @@ jobs:
           RUN_ATTEMPT: ${{ github.run_attempt }}
         run: |
           set -euo pipefail
+          if [ ! -f "$RUNNER_TEMP/five-course-hourly.json" ]; then
+            echo "No snapshot file was produced; nothing to save."
+            exit 0
+          fi
           DATE=$(python -c "from datetime import datetime; from zoneinfo import ZoneInfo; print(datetime.now(ZoneInfo('Asia/Taipei')).date().isoformat())")
           mkdir -p "$RUNNER_TEMP/validation-data/hourly/$DATE"
           cp "$RUNNER_TEMP/five-course-hourly.json" "$RUNNER_TEMP/validation-data/hourly/$DATE/${RUN_ID}-${RUN_ATTEMPT}.json"
