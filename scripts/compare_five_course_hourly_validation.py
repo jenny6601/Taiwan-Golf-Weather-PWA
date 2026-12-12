@@ -15,6 +15,17 @@ SOURCES=("PWA","Foreca","VisualCrossing","WeatherAPI","OpenWeather","AccuWeather
 def num(v):
     return isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v)
 
+def within_minutes(observed, target, tolerance=10):
+    if not observed or not target: return False
+    try:
+        a=datetime.fromisoformat(str(observed))
+        b=datetime.fromisoformat(str(target))
+        if a.tzinfo is None: a=a.replace(tzinfo=TZ)
+        if b.tzinfo is None: b=b.replace(tzinfo=TZ)
+        return abs((a-b).total_seconds()) <= tolerance*60
+    except (TypeError,ValueError):
+        return False
+
 def metric(pairs):
     rain=[(a,f) for a,f in pairs if num(a) and num(f)]
     return {"paired_hours":len(rain),
@@ -62,9 +73,9 @@ def main():
             rain=actual.get("hourly_rain_observation") or {}
             obs_t=str(weather.get("observation_time") or "")
             rain_t=str(rain.get("period_end") or "")
-            if obs_t[:13]==target[:13] and num(weather.get("temperature_c")): cwa_temp=weather["temperature_c"]
+            if within_minutes(obs_t,target,10) and num(weather.get("temperature_c")): cwa_temp=weather["temperature_c"]
             else: cwa_temp=None
-            cwa_rain=rain.get("past_1hr_mm") if rain_t[:13]==target[:13] else None
+            cwa_rain=rain.get("past_1hr_mm") if within_minutes(rain_t,target,10) else None
             if cwa_temp is not None or num(cwa_rain): cwa_hours.add(target)
             course_data=(snap.get("courses") or {}).get(course) or {}
             for source in ("Foreca","VisualCrossing","WeatherAPI","OpenWeather","AccuWeather"):
