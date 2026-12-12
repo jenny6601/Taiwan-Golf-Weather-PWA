@@ -112,9 +112,15 @@ def clean_value(v):
     return n
 
 def cwa_snapshot():
-    weather_stations=cwa_doc("O-A0001-001")
-    hourly_rain_stations=cwa_doc("O-A0002-001")
-    ten_min_stations=cwa_doc("O-A0003-001")
+    datasets={}
+    for dataset,required in (("O-A0001-001",True),("O-A0002-001",True),("O-A0003-001",False)):
+        try:
+            datasets[dataset]={"status":"ok","stations":cwa_doc(dataset)}
+        except Exception as e:
+            datasets[dataset]={"status":"error","error":str(e),"stations":[]}
+    weather_stations=datasets["O-A0001-001"]["stations"]
+    hourly_rain_stations=datasets["O-A0002-001"]["stations"]
+    ten_min_stations=datasets["O-A0003-001"]["stations"]
     result={}
     for name,c in COURSES.items():
         w=nearest_station(weather_stations,c)
@@ -124,7 +130,8 @@ def cwa_snapshot():
         if w:
             rec=w.pop("record"); e=rec.get("WeatherElement") or {}
             gust=e.get("GustInfo") or {}
-            weather={**w,"observation_time":obs_time(rec),
+            weather={**w,"representativeness":"high" if w["distance_km"]<=5 else "moderate" if w["distance_km"]<=10 else "low",
+                "observation_time":obs_time(rec),
                 "temperature_c":clean_value(e.get("AirTemperature")),
                 "humidity_pct":clean_value(e.get("RelativeHumidity")),
                 "weather":e.get("Weather"),"wind_speed_ms":clean_value(e.get("WindSpeed")),
@@ -133,7 +140,8 @@ def cwa_snapshot():
         hourly=None
         if h:
             rec=h.pop("record"); e=rec.get("RainfallElement") or {}
-            hourly={**h,"observation_time":obs_time(rec),
+            hourly={**h,"representativeness":"high" if h["distance_km"]<=5 else "moderate" if h["distance_km"]<=10 else "low",
+                "observation_time":obs_time(rec),
                 "past_1hr_mm":clean_value(e.get("Past1hr")),
                 "now_mm":clean_value(e.get("Now")),
                 "past_10min_mm":clean_value(e.get("Past10Min")),
@@ -141,13 +149,15 @@ def cwa_snapshot():
         tenmin=None
         if m:
             rec=m.pop("record"); e=rec.get("RainfallElement") or {}
-            tenmin={**m,"observation_time":obs_time(rec),
+            tenmin={**m,"representativeness":"high" if m["distance_km"]<=5 else "moderate" if m["distance_km"]<=10 else "low",
+                "observation_time":obs_time(rec),
                 "past_10min_mm":clean_value(e.get("Past10Min")),
                 "now_mm":clean_value(e.get("Now"))}
         result[name]={"weather_observation":weather,"hourly_rain_observation":hourly,
                       "ten_minute_rain_observation":tenmin,
                       "rainfall_rule":"Past1hr is the only hourly amount; 10-minute values remain separate and are never summed or interpolated."}
-    return result
+    required_ok=all(datasets[x]["status"]=="ok" for x in ("O-A0001-001","O-A0002-001"))
+    return {"status":"ok" if required_ok else "partial","datasets":{k:{"status":v["status"],"station_count":len(v["stations"]),"error":v.get("error")} for k,v in datasets.items()},"courses":result}
 
 def rows_foreca(lat,lon):
     if not KEYS["Foreca"]: raise RuntimeError("secret_missing")
@@ -228,14 +238,20 @@ def main():
     if mode!="hourly": raise SystemExit("Usage: collect_five_course_validation.py hourly OUTPUT")
     fetched=now_taipei()
     cwa_status="ok"
-    try: cwa=cwa_snapshot()
+    cwa_dataset_status={}
+    try:
+        cwa_result=cwa_snapshot()
+        cwa_status=cwa_result["status"]
+        cwa_dataset_status=cwa_result["datasets"]
+        cwa=cwa_result["courses"]
+        cwa_error=None if cwa_status=="ok" else "One or more required CWA datasets unavailable."
     except Exception as e:
         cwa_status="error"; cwa_error=str(e); cwa={}
     payload={"schema_version":1,"kind":"five_course_hourly_validation",
         "fetched_at":fetched.isoformat(),"timezone":"Asia/Taipei",
         "target_hour":fetched.strftime("%Y-%m-%dT%H:00"),
-        "course_count_expected":5,"cwa_status":cwa_status,
-        "cwa_error":cwa_error if cwa_status=="error" else None,
+        "course_count_expected":5,"cwa_status":cwa_status,"cwa_dataset_status":cwa_dataset_status,
+        "cwa_error":cwa_error,
         "cwa_courses":cwa,"courses":{},"provider_key_status":{}}
     for provider in ("Foreca","VisualCrossing","WeatherAPI","OpenWeather","AccuWeather"):
         payload["provider_key_status"][provider]="configured" if KEYS.get(provider) else "not_configured"
