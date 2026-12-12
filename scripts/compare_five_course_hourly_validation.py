@@ -91,7 +91,7 @@ def main():
         "collection_errors":errors,"courses":{}}
     for course in COURSES:
         per_source={s:{"rain_pairs":[],"temp_pairs":[],"probability_pairs":[],"status_counts":{},"hourly_coverage":0} for s in SOURCES if s!="PWA"}
-        cwa_hours=set()
+        cwa_hours=set(); cwa_temp_hours=set(); cwa_rain_hours=set(); ten_min_fallback_hours=0
         for snap in snapshots:
             target=snap.get("target_hour","")
             actual=(snap.get("cwa_courses") or {}).get(course) or {}
@@ -102,6 +102,10 @@ def main():
             if within_minutes(obs_t,target,10) and num(weather.get("temperature_c")): cwa_temp=weather["temperature_c"]
             else: cwa_temp=None
             cwa_rain=rain.get("past_1hr_mm") if within_minutes(rain_t,target,10) else None
+            if cwa_temp is not None: cwa_temp_hours.add(target)
+            if num(cwa_rain): cwa_rain_hours.add(target)
+            evidence=actual.get("rainfall_evidence") or {}
+            if evidence.get("interval_minutes")==10 and num(evidence.get("amount_mm")): ten_min_fallback_hours+=1
             if cwa_temp is not None or num(cwa_rain): cwa_hours.add(target)
             course_data=(snap.get("courses") or {}).get(course) or {}
             for source in ("Foreca","VisualCrossing","WeatherAPI","OpenWeather","AccuWeather"):
@@ -129,7 +133,9 @@ def main():
             summaries[source]={**metric(data["rain_pairs"]),**temp_metric(data["temp_pairs"]),
                 **probability_metric(data["probability_pairs"]),
                 "hourly_forecast_matches":data["hourly_coverage"],"collection_status":data["status_counts"]}
-        report["courses"][course]={"cwa_valid_hours":len(cwa_hours),"sources":summaries}
+        report["courses"][course]={"cwa_valid_hours":len(cwa_hours),
+            "cwa_temperature_valid_hours":len(cwa_temp_hours),"cwa_hourly_rain_valid_hours":len(cwa_rain_hours),
+            "ten_minute_fallback_evidence_hours":ten_min_fallback_hours,"sources":summaries}
     OUT.parent.mkdir(parents=True,exist_ok=True)
     OUT.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     md=OUT.with_suffix(".md")
@@ -138,7 +144,7 @@ def main():
         "- 雨量只使用 CWA Past1hr 與來源同一有效小時的逐時降雨量；10 分鐘雨量不換算成逐時值。",
         "- 缺值不補零；未配置的來源保留為未配置，不列入誤差平均。",""]
     for course,data in report["courses"].items():
-        lines += [f"## {course}",f"CWA 可配對觀測小時：{data['cwa_valid_hours']}","",
+        lines += [f"## {course}",f"CWA 可配對觀測小時：{data['cwa_valid_hours']}；氣溫：{data['cwa_temperature_valid_hours']}；逐時雨量：{data['cwa_hourly_rain_valid_hours']}；10 分鐘補充證據：{data['ten_minute_fallback_evidence_hours']}","",
             "|來源|雨量配對時數|雨量 MAE (mm)|降雨機率 Brier|降雨事件命中率|氣溫配對時數|氣溫 MAE (°C)|逐時匹配|狀態|",
             "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
         for source,m in data["sources"].items():
