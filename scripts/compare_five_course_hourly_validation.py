@@ -37,6 +37,20 @@ def temp_metric(pairs):
     return {"paired_hours":len(vals),
         "temperature_mae_c":round(sum(abs(a-f) for a,f in vals)/len(vals),3) if vals else None}
 
+def probability_metric(pairs):
+    vals=[(actual,prob) for actual,prob in pairs if num(actual) and num(prob) and 0<=prob<=100]
+    if not vals:
+        return {"probability_pairs":0,"rain_probability_brier_score":None,"rain_event_hit_rate_pct":None,
+                "rain_event_hits":0,"rain_event_misses":0,"rain_false_alarms":0}
+    brier=sum(((prob/100)-(1 if actual>0.1 else 0))**2 for actual,prob in vals)/len(vals)
+    hits=sum(1 for actual,prob in vals if actual>0.1 and prob>=50)
+    misses=sum(1 for actual,prob in vals if actual>0.1 and prob<50)
+    false=sum(1 for actual,prob in vals if actual<=0.1 and prob>=50)
+    events=hits+misses
+    return {"probability_pairs":len(vals),"rain_probability_brier_score":round(brier,4),
+        "rain_event_hit_rate_pct":round(hits/events*100,1) if events else None,
+        "rain_event_hits":hits,"rain_event_misses":misses,"rain_false_alarms":false}
+
 def model_rows(pwa, target):
     out={}
     models=(pwa or {}).get("model_rows") or {}
@@ -58,13 +72,25 @@ def main():
             d=json.loads(path.read_text(encoding="utf-8"))
             if d.get("kind")=="five_course_hourly_validation": snapshots.append(d)
         except Exception as e: errors.append({"file":path.name,"error":str(e)})
+    raw_snapshot_count=len(snapshots)
+    by_hour={}
+    for snap in snapshots:
+        hour=snap.get("target_hour")
+        if hour:
+            old=by_hour.get(hour)
+            if old is None or str(snap.get("fetched_at",""))>str(old.get("fetched_at","")):
+                by_hour[hour]=snap
+    snapshots=[by_hour[k] for k in sorted(by_hour)]
+    expected_hours=[f"{TODAY}T{h:02d}:00" for h in range(6,19)]
+    missing_hours=[h for h in expected_hours if h not in by_hour]
     report={"schema_version":1,"kind":"five_course_daily_validation_report",
         "report_date":TODAY,"generated_at":datetime.now(TZ).isoformat(timespec="seconds"),
-        "timezone":"Asia/Taipei","expected_hourly_runs":13,"received_snapshots":len(snapshots),
+        "timezone":"Asia/Taipei","expected_hourly_runs":13,"raw_snapshot_files":raw_snapshot_count,
+        "received_snapshots":len(snapshots),"missing_hours":missing_hours,
         "collection_coverage_pct":round(len(snapshots)/13*100,1),
         "collection_errors":errors,"courses":{}}
     for course in COURSES:
-        per_source={s:{"rain_pairs":[],"temp_pairs":[],"status_counts":{},"hourly_coverage":0} for s in SOURCES}
+        per_source={s:{"rain_pairs":[],"temp_pairs":[],"probability_pairs":[],"status_counts":{},"hourly_coverage":0} for s in SOURCES if s!="PWA"}
         cwa_hours=set()
         for snap in snapshots:
             target=snap.get("target_hour","")
@@ -88,17 +114,20 @@ def main():
                     per_source[source]["hourly_coverage"]+=1
                     per_source[source]["rain_pairs"].append((cwa_rain,match.get("precipitation_mm")))
                     per_source[source]["temp_pairs"].append((cwa_temp,match.get("temperature_c")))
+                    per_source[source]["probability_pairs"].append((cwa_rain,match.get("precipitation_probability_pct")))
             pwa=course_data.get("pwa") or {}
             models=model_rows(pwa,target)
             for model,row in models.items():
                 key="PWA:"+model
-                if key not in per_source: per_source[key]={"rain_pairs":[],"temp_pairs":[],"status_counts":{},"hourly_coverage":0}
+                if key not in per_source: per_source[key]={"rain_pairs":[],"temp_pairs":[],"probability_pairs":[],"status_counts":{},"hourly_coverage":0}
                 per_source[key]["hourly_coverage"]+=1
                 per_source[key]["rain_pairs"].append((cwa_rain,row.get("precipitation_mm")))
                 per_source[key]["temp_pairs"].append((cwa_temp,row.get("temperature_c")))
+                per_source[key]["probability_pairs"].append((cwa_rain,row.get("precipitation_probability_pct")))
         summaries={}
         for source,data in per_source.items():
             summaries[source]={**metric(data["rain_pairs"]),**temp_metric(data["temp_pairs"]),
+                **probability_metric(data["probability_pairs"]),
                 "hourly_forecast_matches":data["hourly_coverage"],"collection_status":data["status_counts"]}
         report["courses"][course]={"cwa_valid_hours":len(cwa_hours),"sources":summaries}
     OUT.parent.mkdir(parents=True,exist_ok=True)
@@ -110,11 +139,11 @@ def main():
         "- 缺值不補零；未配置的來源保留為未配置，不列入誤差平均。",""]
     for course,data in report["courses"].items():
         lines += [f"## {course}",f"CWA 可配對觀測小時：{data['cwa_valid_hours']}","",
-            "|來源|雨量配對時數|雨量 MAE (mm)|氣溫配對時數|氣溫 MAE (°C)|逐時預報匹配|狀態|",
-            "|---|---:|---:|---:|---:|---:|---|"]
+            "|來源|雨量配對時數|雨量 MAE (mm)|降雨機率 Brier|降雨事件命中率|氣溫配對時數|氣溫 MAE (°C)|逐時匹配|狀態|",
+            "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
         for source,m in data["sources"].items():
             status=", ".join(f"{k}:{v}" for k,v in m["collection_status"].items()) or "無資料"
-            lines.append(f"|{source}|{m['rainfall_pairs']}|{m['rainfall_mae_mm'] if m['rainfall_mae_mm'] is not None else 'N/A'}|{m['paired_hours']}|{m['temperature_mae_c'] if m['temperature_mae_c'] is not None else 'N/A'}|{m['hourly_forecast_matches']}|{status}|")
+            lines.append(f"|{source}|{m['rainfall_pairs']}|{m['rainfall_mae_mm'] if m['rainfall_mae_mm'] is not None else 'N/A'}|{m['rain_probability_brier_score'] if m['rain_probability_brier_score'] is not None else 'N/A'}|{m['rain_event_hit_rate_pct'] if m['rain_event_hit_rate_pct'] is not None else 'N/A'}%|{m['paired_hours']}|{m['temperature_mae_c'] if m['temperature_mae_c'] is not None else 'N/A'}|{m['hourly_forecast_matches']}|{status}|")
         lines.append("")
     md.write_text("\n".join(lines),encoding="utf-8")
     print(json.dumps({"report_date":TODAY,"snapshots":len(snapshots),"courses":len(report["courses"]),
