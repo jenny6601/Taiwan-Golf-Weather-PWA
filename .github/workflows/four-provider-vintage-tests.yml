@@ -1,0 +1,27 @@
+name: Four-provider forecast vintage tests
+
+on:
+  push:
+    branches:
+      - test/four-provider-forecast-vintages-20261212
+    paths:
+      - 'scripts/collect_five_course_validation.py'
+      - 'tests/test_four_provider_vintages.py'
+      - '.github/workflows/four-provider-vintage-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Compile collector
+        run: python -m py_compile scripts/collect_five_course_validation.py
+      - name: Test four provider snapshot metadata and raw payload retention
+        run: python -m unittest discover -s tests -p 'test_four_provider_vintages.py' -v
