@@ -157,7 +157,8 @@ def cwa_snapshot():
                 "observation_time":obs_time(rec),
                 "past_10min_mm":clean_value(e.get("Past10Min")),
                 "now_mm":clean_value(e.get("Now"))}
-        course_ok=bool(weather and hourly)
+        course_ok=bool(weather and number(weather.get("temperature_c")) is not None
+                        and hourly and number(hourly.get("past_1hr_mm")) is not None)
         hourly_amount=(hourly or {}).get("past_1hr_mm")
         ten_min_amount=(tenmin or {}).get("past_10min_mm")
         if number(hourly_amount) is not None:
