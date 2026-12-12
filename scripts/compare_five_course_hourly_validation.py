@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Build the 19:00 Taiwan daily validation report from immutable hourly snapshots."""
+import json, math, sys
+from pathlib import Path
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+TZ=ZoneInfo("Asia/Taipei")
+ROOT=Path(sys.argv[1] if len(sys.argv)>1 else "validation-data/hourly")
+OUT=Path(sys.argv[2] if len(sys.argv)>2 else "/tmp/five-course-daily-report.json")
+TODAY=datetime.now(TZ).date().isoformat()
+COURSES=("礁溪","東方","美麗華","林口","大溪")
+SOURCES=("PWA","Foreca","VisualCrossing","WeatherAPI","OpenWeather","AccuWeather")
+
+def num(v):
+    return isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v)
+
+def metric(pairs):
+    rain=[(a,f) for a,f in pairs if num(a) and num(f)]
+    return {"paired_hours":len(rain),
+        "rainfall_mae_mm":round(sum(abs(a-f) for a,f in rain)/len(rain),3) if rain else None,
+        "rainfall_pairs":len(rain)}
+
+def temp_metric(pairs):
+    vals=[(a,f) for a,f in pairs if num(a) and num(f)]
+    return {"paired_hours":len(vals),
+        "temperature_mae_c":round(sum(abs(a-f) for a,f in vals)/len(vals),3) if vals else None}
+
+def model_rows(pwa, target):
+    out={}
+    models=(pwa or {}).get("model_rows") or {}
+    for model,rows in models.items():
+        if not isinstance(rows,list): continue
+        for row in rows:
+            t=str(row.get("time",""))
+            if t[:5]==target[-5:]:
+                out[model]={"temperature_c":row.get("temp"),"precipitation_mm":row.get("mm"),
+                            "precipitation_probability_pct":row.get("rain")}
+    return out
+
+def main():
+    folder=ROOT/TODAY
+    files=sorted(folder.glob("*.json")) if folder.exists() else []
+    snapshots=[]; errors=[]
+    for path in files:
+        try:
+            d=json.loads(path.read_text(encoding="utf-8"))
+            if d.get("kind")=="five_course_hourly_validation": snapshots.append(d)
+        except Exception as e: errors.append({"file":path.name,"error":str(e)})
+    report={"schema_version":1,"kind":"five_course_daily_validation_report",
+        "report_date":TODAY,"generated_at":datetime.now(TZ).isoformat(timespec="seconds"),
+        "timezone":"Asia/Taipei","expected_hourly_runs":13,"received_snapshots":len(snapshots),
+        "collection_coverage_pct":round(len(snapshots)/13*100,1),
+        "collection_errors":errors,"courses":{}}
+    for course in COURSES:
+        per_source={s:{"rain_pairs":[],"temp_pairs":[],"status_counts":{},"hourly_coverage":0} for s in SOURCES}
+        cwa_hours=set()
+        for snap in snapshots:
+            target=snap.get("target_hour","")
+            actual=(snap.get("cwa_courses") or {}).get(course) or {}
+            weather=actual.get("weather_observation") or {}
+            rain=actual.get("hourly_rain_observation") or {}
+            obs_t=str(weather.get("observation_time") or "")
+            rain_t=str(rain.get("period_end") or "")
+            if obs_t[:13]==target[:13] and num(weather.get("temperature_c")): cwa_temp=weather["temperature_c"]
+            else: cwa_temp=None
+            cwa_rain=rain.get("past_1hr_mm") if rain_t[:13]==target[:13] else None
+            if cwa_temp is not None or num(cwa_rain): cwa_hours.add(target)
+            course_data=(snap.get("courses") or {}).get(course) or {}
+            for source in ("Foreca","VisualCrossing","WeatherAPI","OpenWeather","AccuWeather"):
+                p=(course_data.get("providers") or {}).get(source) or {}
+                status=p.get("status","missing")
+                per_source[source]["status_counts"][status]=per_source[source]["status_counts"].get(status,0)+1
+                rows=p.get("hourly") or []
+                match=next((r for r in rows if str(r.get("valid_time",""))[:13]==target[:13]),None)
+                if match:
+                    per_source[source]["hourly_coverage"]+=1
+                    per_source[source]["rain_pairs"].append((cwa_rain,match.get("precipitation_mm")))
+                    per_source[source]["temp_pairs"].append((cwa_temp,match.get("temperature_c")))
+            pwa=course_data.get("pwa") or {}
+            models=model_rows(pwa,target)
+            for model,row in models.items():
+                key="PWA:"+model
+                if key not in per_source: per_source[key]={"rain_pairs":[],"temp_pairs":[],"status_counts":{},"hourly_coverage":0}
+                per_source[key]["hourly_coverage"]+=1
+                per_source[key]["rain_pairs"].append((cwa_rain,row.get("precipitation_mm")))
+                per_source[key]["temp_pairs"].append((cwa_temp,row.get("temperature_c")))
+        summaries={}
+        for source,data in per_source.items():
+            summaries[source]={**metric(data["rain_pairs"]),**temp_metric(data["temp_pairs"]),
+                "hourly_forecast_matches":data["hourly_coverage"],"collection_status":data["status_counts"]}
+        report["courses"][course]={"cwa_valid_hours":len(cwa_hours),"sources":summaries}
+    OUT.parent.mkdir(parents=True,exist_ok=True)
+    OUT.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+    md=OUT.with_suffix(".md")
+    lines=[f"# 五球場逐時天氣驗證｜{TODAY}","",
+        f"- 收集快照：{len(snapshots)}/13（{report['collection_coverage_pct']}%）",
+        "- 雨量只使用 CWA Past1hr 與來源同一有效小時的逐時降雨量；10 分鐘雨量不換算成逐時值。",
+        "- 缺值不補零；未配置的來源保留為未配置，不列入誤差平均。",""]
+    for course,data in report["courses"].items():
+        lines += [f"## {course}",f"CWA 可配對觀測小時：{data['cwa_valid_hours']}","",
+            "|來源|雨量配對時數|雨量 MAE (mm)|氣溫配對時數|氣溫 MAE (°C)|逐時預報匹配|狀態|",
+            "|---|---:|---:|---:|---:|---:|---|"]
+        for source,m in data["sources"].items():
+            status=", ".join(f"{k}:{v}" for k,v in m["collection_status"].items()) or "無資料"
+            lines.append(f"|{source}|{m['rainfall_pairs']}|{m['rainfall_mae_mm'] if m['rainfall_mae_mm'] is not None else 'N/A'}|{m['paired_hours']}|{m['temperature_mae_c'] if m['temperature_mae_c'] is not None else 'N/A'}|{m['hourly_forecast_matches']}|{status}|")
+        lines.append("")
+    md.write_text("\n".join(lines),encoding="utf-8")
+    print(json.dumps({"report_date":TODAY,"snapshots":len(snapshots),"courses":len(report["courses"]),
+        "json":str(OUT),"markdown":str(md)},ensure_ascii=False))
+    if len(report["courses"])!=5: raise SystemExit("Daily report incomplete.")
+
+if __name__=="__main__": main()
