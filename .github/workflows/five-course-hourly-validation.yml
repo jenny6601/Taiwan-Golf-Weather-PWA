@@ -36,15 +36,15 @@ jobs:
           ACCUWEATHER_API_KEY: ${{ secrets.ACCUWEATHER_API_KEY }}
         run: python scripts/collect_five_course_validation.py hourly "$RUNNER_TEMP/five-course-hourly.json"
       - name: Upload original hourly snapshot
-        if: always() && hashFiles('${{ runner.temp }}/five-course-hourly.json') != ''
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: five-course-hourly-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/five-course-hourly.json
-          if-no-files-found: error
+          if-no-files-found: ignore
           retention-days: 90
       - name: Save snapshot to isolated validation-data branch
-        if: always() && hashFiles('${{ runner.temp }}/five-course-hourly.json') != ''
+        if: always()
         env:
           RUN_ID: ${{ github.run_id }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
