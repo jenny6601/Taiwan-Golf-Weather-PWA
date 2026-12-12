@@ -249,6 +249,15 @@ def pwa_snapshot(course):
 
 PROVIDERS={"Foreca":rows_foreca,"VisualCrossing":rows_vc,"WeatherAPI":rows_weatherapi,"OpenWeather":rows_openweather}
 
+def annotate_vintage_rows(rows):
+    """Attach immutable forecast-vintage identity without inventing issue times."""
+    for row in rows:
+        target=row.get("valid_time")
+        row["target_datetime"]=target
+        row["target_date"]=str(target)[:10] if target else None
+        row["issued_at"]=None
+    return rows
+
 def main():
     mode=sys.argv[1] if len(sys.argv)>1 else "hourly"
     out=sys.argv[2] if len(sys.argv)>2 else "/tmp/five-course-hourly.json"
@@ -280,14 +289,7 @@ def main():
         for provider,fn in PROVIDERS.items():
             provider_fetched=now_taipei()
             try:
-                rows=fn(course["lat"],course["lon"])
-                for row in rows:
-                    target=row.get("valid_time")
-                    row["target_datetime"]=target
-                    row["target_date"]=str(target)[:10] if target else None
-                    # Providers do not expose a consistent forecast-issue timestamp in these endpoints.
-                    # Keep it explicitly null rather than substituting retrieval time.
-                    row["issued_at"]=None
+                rows=annotate_vintage_rows(fn(course["lat"],course["lon"]))
                 item["providers"][provider]={"status":"ok" if rows else "empty","hourly":rows,
                     "hourly_count":len(rows),"fetched_at":provider_fetched.isoformat(),
                     "issued_at":None,"issued_at_status":"not_exposed_by_endpoint",
