@@ -1,0 +1,71 @@
+name: Six-source forecast access check (preview only)
+on:
+  push:
+    branches:
+      - preview/six-source-access-check-20261212
+    paths:
+      - "scripts/check_six_source_access.py"
+      - ".github/workflows/six-source-access-check.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: six-source-access-check-preview
+  cancel-in-progress: false
+jobs:
+  access-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      WEATHERAPI_API_KEY: ${{ secrets.WEATHERAPI_API_KEY }}
+      OPENWEATHER_API_KEY: ${{ secrets.OPENWEATHER_API_KEY }}
+      ACCUWEATHER_API_KEY: ${{ secrets.ACCUWEATHER_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: preview/six-source-access-check-20261212
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Syntax check
+        run: python -m py_compile scripts/check_six_source_access.py
+      - name: Test all six sources against five representative courses
+        id: check
+        continue-on-error: true
+        run: python scripts/check_six_source_access.py
+      - name: Publish readable summary
+        if: always()
+        run: |
+          if [ -f six-source-access-report.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          d=json.load(open("six-source-access-report.json",encoding="utf-8"))
+          print("# Six-source access check")
+          print(f"- Target date: {d['target_date']}")
+          print(f"- Checked at: {d['checked_at']}")
+          print("| Source | Ready courses | Result |")
+          print("|---|---:|---|")
+          for n,s in d["sources"].items():
+              ok=s["success_courses"]
+              print(f"| {n} | {ok}/5 | {'PASS' if ok==5 else 'NEEDS ATTENTION'} |")
+              for c,v in s["course_results"].items():
+                  if v.get("status")!="ok": print(f"- {n} / {c}: {v.get('reason')}")
+          print(f"\n**All six sources ready: {d['all_six_sources_ready']}**")
+          PY
+          fi
+      - name: Upload access report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: six-source-access-report-${{ github.run_id }}
+          path: six-source-access-report.json
+          if-no-files-found: warn
+          retention-days: 90
+      - name: Require all sources to pass
+        if: always()
+        run: |
+          python - <<'PY'
+          import json,sys
+          d=json.load(open("six-source-access-report.json",encoding="utf-8"))
+          sys.exit(0 if d["all_six_sources_ready"] else 1)
+          PY
