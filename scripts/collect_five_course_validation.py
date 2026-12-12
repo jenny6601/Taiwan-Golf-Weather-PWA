@@ -287,14 +287,15 @@ def main():
         try: item["pwa"]=pwa_snapshot(course)
         except Exception as e: item["pwa"]={"status":"error","error":str(e)}
         for provider,fn in PROVIDERS.items():
-            provider_fetched=now_taipei()
             try:
                 rows=annotate_vintage_rows(fn(course["lat"],course["lon"]))
+                provider_fetched=now_taipei()
                 item["providers"][provider]={"status":"ok" if rows else "empty","hourly":rows,
                     "hourly_count":len(rows),"fetched_at":provider_fetched.isoformat(),
                     "issued_at":None,"issued_at_status":"not_exposed_by_endpoint",
                     "target_datetime_field":"target_datetime","raw_payload_retained":True}
             except Exception as e:
+                provider_fetched=now_taipei()
                 item["providers"][provider]={"status":"not_configured" if str(e)=="secret_missing" else "error",
                     "error":str(e),"hourly":[],"hourly_count":0,"fetched_at":provider_fetched.isoformat(),
                     "issued_at":None,"issued_at_status":"not_available"}
