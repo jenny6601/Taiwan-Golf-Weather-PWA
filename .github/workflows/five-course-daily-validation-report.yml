@@ -1,0 +1,43 @@
+name: Five-course daily forecast verification report
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Taiwan 19:00 (UTC 11:00)
+    - cron: "0 11 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: five-course-daily-validation-report
+  cancel-in-progress: false
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout validation analyzer
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch hourly snapshots read-only
+        run: |
+          set -euo pipefail
+          git fetch origin weather-validation-data
+          mkdir -p validation-data
+          git archive FETCH_HEAD validation-data/hourly | tar -x
+      - name: Build same-hour daily comparison
+        run: python scripts/compare_five_course_hourly_validation.py validation-data/hourly "$RUNNER_TEMP/five-course-daily-report.json"
+      - name: Upload JSON and Markdown report
+        uses: actions/upload-artifact@v4
+        with:
+          name: five-course-daily-validation-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/five-course-daily-report.json
+            ${{ runner.temp }}/five-course-daily-report.md
+          if-no-files-found: error
+          retention-days: 90
