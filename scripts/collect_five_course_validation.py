@@ -157,11 +157,14 @@ def cwa_snapshot():
                 "observation_time":obs_time(rec),
                 "past_10min_mm":clean_value(e.get("Past10Min")),
                 "now_mm":clean_value(e.get("Now"))}
-        result[name]={"weather_observation":weather,"hourly_rain_observation":hourly,
+        course_ok=bool(weather and hourly)
+        result[name]={"status":"ok" if course_ok else "partial",
+                      "weather_observation":weather,"hourly_rain_observation":hourly,
                       "ten_minute_rain_observation":tenmin,
                       "rainfall_rule":"Past1hr is the only hourly amount; 10-minute values remain separate and are never summed or interpolated."}
     required_ok=all(datasets[x]["status"]=="ok" for x in ("O-A0001-001","O-A0002-001"))
-    return {"status":"ok" if required_ok else "partial","datasets":{k:{"status":v["status"],"station_count":len(v["stations"]),"error":v.get("error")} for k,v in datasets.items()},"courses":result}
+    all_courses_ok=all(result[n]["status"]=="ok" for n in COURSES)
+    return {"status":"ok" if required_ok and all_courses_ok else "partial","datasets":{k:{"status":v["status"],"station_count":len(v["stations"]),"error":v.get("error")} for k,v in datasets.items()},"courses":result}
 
 def rows_foreca(lat,lon):
     if not KEYS["Foreca"]: raise RuntimeError("secret_missing")
