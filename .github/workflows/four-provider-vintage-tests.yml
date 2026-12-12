@@ -1,4 +1,4 @@
-name: Four-provider forecast vintage tests
+name: Four-provider forecast vintage tests (including retrieval timestamp regression)
 
 on:
   push:
