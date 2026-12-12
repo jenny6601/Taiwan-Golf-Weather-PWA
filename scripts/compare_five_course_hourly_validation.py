@@ -133,9 +133,17 @@ def main():
             summaries[source]={**metric(data["rain_pairs"]),**temp_metric(data["temp_pairs"]),
                 **probability_metric(data["probability_pairs"]),
                 "hourly_forecast_matches":data["hourly_coverage"],"collection_status":data["status_counts"]}
+        latest=(snapshots[-1].get("cwa_courses") or {}).get(course,{}) if snapshots else {}
+        def station_brief(value):
+            value=value or {}
+            return {k:value.get(k) for k in ("station_id","station_name","distance_km","representativeness","observation_time")}
         report["courses"][course]={"cwa_valid_hours":len(cwa_hours),
             "cwa_temperature_valid_hours":len(cwa_temp_hours),"cwa_hourly_rain_valid_hours":len(cwa_rain_hours),
-            "ten_minute_fallback_evidence_hours":ten_min_fallback_hours,"sources":summaries}
+            "ten_minute_fallback_evidence_hours":ten_min_fallback_hours,
+            "cwa_station_selection":{"weather":station_brief(latest.get("weather_observation")),
+                "hourly_rain":station_brief(latest.get("hourly_rain_observation")),
+                "ten_minute_rain":station_brief(latest.get("ten_minute_rain_observation"))},
+            "sources":summaries}
     OUT.parent.mkdir(parents=True,exist_ok=True)
     OUT.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     md=OUT.with_suffix(".md")
@@ -144,7 +152,11 @@ def main():
         "- 雨量只使用 CWA Past1hr 與來源同一有效小時的逐時降雨量；10 分鐘雨量不換算成逐時值。",
         "- 缺值不補零；未配置的來源保留為未配置，不列入誤差平均。",""]
     for course,data in report["courses"].items():
-        lines += [f"## {course}",f"CWA 可配對觀測小時：{data['cwa_valid_hours']}；氣溫：{data['cwa_temperature_valid_hours']}；逐時雨量：{data['cwa_hourly_rain_valid_hours']}；10 分鐘補充證據：{data['ten_minute_fallback_evidence_hours']}","",
+        stations=data["cwa_station_selection"]
+        weather_station=stations["weather"] or {}
+        rain_station=stations["hourly_rain"] or {}
+        lines += [f"## {course}",f"CWA 可配對觀測小時：{data['cwa_valid_hours']}；氣溫：{data['cwa_temperature_valid_hours']}；逐時雨量：{data['cwa_hourly_rain_valid_hours']}；10 分鐘補充證據：{data['ten_minute_fallback_evidence_hours']}",
+            f"氣象站：{weather_station.get('station_name') or 'N/A'}（{weather_station.get('station_id') or 'N/A'}，{weather_station.get('distance_km') if weather_station.get('distance_km') is not None else 'N/A'} km）；雨量站：{rain_station.get('station_name') or 'N/A'}（{rain_station.get('station_id') or 'N/A'}，{rain_station.get('distance_km') if rain_station.get('distance_km') is not None else 'N/A'} km）","",
             "|來源|雨量配對時數|雨量 MAE (mm)|降雨機率 Brier|降雨事件命中率|氣溫配對時數|氣溫 MAE (°C)|逐時匹配|狀態|",
             "|---|---:|---:|---:|---:|---:|---:|---:|---|"]
         for source,m in data["sources"].items():
