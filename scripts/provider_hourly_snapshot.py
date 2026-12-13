@@ -152,6 +152,7 @@ def wwo_course(name: str, course: dict, target: date, fetched_at: datetime):
         "key": WWO_API_KEY,
         "q": f"{course['latitude']:.5f},{course['longitude']:.5f}",
         "num_of_days": "1",
+        "date": target.isoformat(),
         "tp": "1",
         "format": "json",
         "lang": "zh_tw",
@@ -179,6 +180,11 @@ def wwo_course(name: str, course: dict, target: date, fetched_at: datetime):
         valid = datetime.combine(target, datetime.min.time(), TZ).replace(hour=hour)
         if valid <= fetched_at:
             continue
+        description = period.get("weatherDesc")
+        if isinstance(description, list):
+            description = (description[0] or {}).get("value") if description else None
+        elif isinstance(description, dict):
+            description = description.get("value")
         rows.append({
             "valid_time": valid.strftime("%Y-%m-%dT%H:%M:%S%z"),
             "lead_minutes": int((valid - fetched_at).total_seconds() // 60),
@@ -188,7 +194,7 @@ def wwo_course(name: str, course: dict, target: date, fetched_at: datetime):
             "precipitation_mm": number(period.get("precipMM")),
             "humidity_pct": number(period.get("humidity")),
             "snow_probability_pct": number(period.get("chanceofsnow")),
-            "weather": (period.get("weatherDesc") or [{}])[0].get("value"),
+            "weather": description,
         })
     rows.sort(key=lambda row: row["valid_time"])
     return {
