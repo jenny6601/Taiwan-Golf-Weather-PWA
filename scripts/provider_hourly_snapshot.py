@@ -203,11 +203,11 @@ def wwo_course(name: str, course: dict, target: date, fetched_at: datetime):
         })
     rows.sort(key=lambda row: row["valid_time"])
     return {
-        "status": "ok" if len(rows) == 13 else "partial",
+        "status": "ok" if len(rows) == len(expected_remaining_hours(target, fetched_at)) else "partial",
         "interval": "1hr" if len(rows) > 1 else "unknown",
         "provider_timezone": "Asia/Taipei",
         "hourly_count": len(rows),
-        "expected_hourly_count": len(expected_hours),
+        "expected_hourly_count": len(expected_remaining_hours(target, fetched_at)),
         "hourly": rows,
     }
 
