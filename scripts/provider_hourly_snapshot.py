@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Capture immutable hourly forecast snapshots from Xweather and World Weather Online.
 
-The job is intentionally limited to five Taiwan pilot golf courses. It stores
-only normalized 06:00-18:00 Asia/Taipei forecast periods and never logs secrets
-or authenticated request URLs.
+The live verification job is intentionally limited to Jiaoxi golf course.
+It stores only remaining hourly 06:00-18:00 Asia/Taipei forecast periods and
+never logs secrets or authenticated request URLs.
 """
 from __future__ import annotations
 
@@ -31,6 +31,14 @@ XW_CLIENT_ID = os.getenv("XWEATHER_CLIENT_ID", "").strip()
 XW_CLIENT_SECRET = os.getenv("XWEATHER_CLIENT_SECRET", "").strip()
 WWO_API_KEY = os.getenv("WORLD_WEATHER_ONLINE_API_KEY", "").strip()
 OUT = Path(sys.argv[2] if len(sys.argv) > 2 else "/tmp/provider-hourly-snapshot.json")
+
+
+def expected_remaining_hours(target: date, fetched_at: datetime):
+    first_hour = 6
+    if target == fetched_at.astimezone(TZ).date():
+        local_now = fetched_at.astimezone(TZ)
+        first_hour = max(6, local_now.hour + (1 if local_now.minute or local_now.second else 0))
+    return [f"{hour:02d}:00" for hour in range(first_hour, 19)]
 
 
 def number(value):
@@ -135,11 +143,11 @@ def xweather_course(name: str, course: dict, target: date, fetched_at: datetime)
         })
     rows.sort(key=lambda row: row["valid_time"])
     return {
-        "status": "ok" if len(rows) == 13 else "partial",
+        "status": "ok" if len(rows) == len(expected_remaining_hours(target, fetched_at)) else "partial",
         "interval": doc.get("interval"),
         "provider_timezone": (doc.get("profile") or {}).get("tz"),
         "hourly_count": len(rows),
-        "expected_hourly_count": len(expected_hours),
+        "expected_hourly_count": len(expected_remaining_hours(target, fetched_at)),
         "hourly": rows,
     }
 
@@ -250,7 +258,7 @@ def main():
     first_hour = 6
     if target == fetched_at.date():
         first_hour = max(6, fetched_at.hour + (1 if fetched_at.minute or fetched_at.second else 0))
-    expected_hours = [f"{hour:02d}:00" for hour in range(first_hour, 19)]
+    expected_hours = expected_remaining_hours(target, fetched_at)
     report = {
         "schema_version": 1,
         "kind": "provider_hourly_forecast_snapshot",
