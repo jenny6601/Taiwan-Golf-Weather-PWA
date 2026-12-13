@@ -204,7 +204,7 @@ def wwo_course(name: str, course: dict, target: date, fetched_at: datetime):
     }
 
 
-def run_provider(provider: str, fetcher, courses: dict, target: date, fetched_at: datetime, configured: bool):
+def run_provider(provider: str, fetcher, courses: dict, target: date, fetched_at: datetime, expected_count: int, configured: bool):
     result = {"status": "ok", "courses": {}, "errors": []}
     if not configured:
         return {"status": "not_configured", "courses": {}, "errors": [
@@ -217,18 +217,19 @@ def run_provider(provider: str, fetcher, courses: dict, target: date, fetched_at
             item["course_id"] = course["course_id"]
             item["snapshot_at"] = course_fetched_at.isoformat()
             result["courses"][name] = item
-            print(f"{provider} {name}: {item['hourly_count']}/13 hourly periods ({item['status']})")
+            item["expected_hourly_count"] = expected_count
+            print(f"{provider} {name}: {item['hourly_count']}/{expected_count} remaining hourly periods ({item['status']})")
         except Exception as exc:
             message = str(exc)[:240]
             result["errors"].append({"course": name, "error": message})
             result["courses"][name] = {
                 "status": "error", "course_id": course["course_id"],
-                "hourly_count": 0, "expected_hourly_count": 13, "hourly": [],
+                "hourly_count": 0, "expected_hourly_count": expected_count, "hourly": [],
                 "error": message,
             }
             print(f"{provider} {name}: ERROR {message}", file=sys.stderr)
     counts = [v.get("hourly_count", 0) for v in result["courses"].values()]
-    if len(result["courses"]) != len(courses) or any(c != 13 for c in counts):
+    if len(result["courses"]) != len(courses) or any(c != expected_count for c in counts):
         result["status"] = "partial"
     return result
 
@@ -256,17 +257,17 @@ def main():
         "target_date": target.isoformat(),
         "fetched_at": fetched_at.isoformat(),
         "timezone": "Asia/Taipei",
-        "scope": "five-pilot-courses",
+        "scope": "jiaoxi-single-course-live-verification",
         "expected_courses": list(COURSES),
         "expected_hours": expected_hours,
         "sources": {},
     }
     report["sources"]["Xweather"] = run_provider(
-        "Xweather", xweather_course, courses, target, fetched_at,
+        "Xweather", xweather_course, courses, target, fetched_at, len(expected_hours),
         bool(XW_CLIENT_ID and XW_CLIENT_SECRET),
     )
     report["sources"]["WorldWeatherOnline"] = run_provider(
-        "WorldWeatherOnline", wwo_course, courses, target, fetched_at,
+        "WorldWeatherOnline", wwo_course, courses, target, fetched_at, len(expected_hours),
         bool(WWO_API_KEY),
     )
 
