@@ -1,0 +1,87 @@
+name: Xweather and WWO hourly forecast snapshot (5 pilot courses)
+
+on:
+  workflow_dispatch:
+    inputs:
+      target_date:
+        description: "Forecast valid date in Taiwan time (YYYY-MM-DD); blank uses today"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: provider-hourly-snapshot
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout development branch
+        uses: actions/checkout@v4
+        with:
+          ref: weather-validation-data
+          path: source
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Capture Xweather and WWO hourly forecasts
+        working-directory: source
+        env:
+          XWEATHER_CLIENT_ID: ${{ secrets.XWEATHER_CLIENT_ID }}
+          XWEATHER_CLIENT_SECRET: ${{ secrets.XWEATHER_CLIENT_SECRET }}
+          WORLD_WEATHER_ONLINE_API_KEY: ${{ secrets.WORLD_WEATHER_ONLINE_API_KEY }}
+          TARGET_DATE: ${{ inputs.target_date }}
+        run: python scripts/provider_hourly_snapshot.py "" /tmp/provider-hourly-snapshot.json
+
+      - name: Validate snapshot structure
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          p=json.loads(Path("/tmp/provider-hourly-snapshot.json").read_text(encoding="utf-8"))
+          assert p["scope"] == "five-pilot-courses"
+          assert len(p["expected_hours"]) == 13
+          assert set(p["sources"]) == {"Xweather", "WorldWeatherOnline"}
+          for source, payload in p["sources"].items():
+              assert len(payload["courses"]) == 5, (source, len(payload["courses"]))
+              for course, item in payload["courses"].items():
+                  assert item["hourly_count"] == 13, (source, course, item["hourly_count"])
+                  assert len(item["hourly"]) == 13
+          print("PASS: 2 providers × 5 courses × 13 hourly forecast periods")
+          PY
+
+      - name: Upload snapshot artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: provider-hourly-snapshot-${{ github.run_number }}
+          path: /tmp/provider-hourly-snapshot.json
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Checkout append-only forecast history
+        uses: actions/checkout@v4
+        with:
+          ref: provider-forecast-history
+          path: history
+          fetch-depth: 1
+
+      - name: Append immutable snapshot to history branch
+        run: |
+          DATE=$(python -c 'import json; print(json.load(open("/tmp/provider-hourly-snapshot.json", encoding="utf-8"))["target_date"])')
+          mkdir -p "history/provider-snapshots"
+          cat /tmp/provider-hourly-snapshot.json >> "history/provider-snapshots/${DATE}.jsonl"
+          printf '\\n' >> "history/provider-snapshots/${DATE}.jsonl"
+          git -C history config user.name "github-actions[bot]"
+          git -C history config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C history add "provider-snapshots/${DATE}.jsonl"
+          git -C history commit -m "Archive Xweather and WWO forecast snapshot ${DATE}"
+          git -C history push origin HEAD:provider-forecast-history
