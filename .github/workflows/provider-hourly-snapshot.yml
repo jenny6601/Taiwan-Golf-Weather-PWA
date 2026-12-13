@@ -1,6 +1,11 @@
 name: Xweather and WWO hourly forecast snapshot (5 pilot courses)
 
 on:
+  push:
+    branches: [weather-validation-data]
+    paths:
+      - "scripts/provider_hourly_snapshot.py"
+      - ".github/workflows/provider-hourly-snapshot.yml"
   workflow_dispatch:
     inputs:
       target_date:
@@ -32,13 +37,29 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Resolve target forecast date
+        id: target
+        env:
+          INPUT_DATE: ${{ inputs.target_date }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          if [ -n "$INPUT_DATE" ]; then
+            TARGET="$INPUT_DATE"
+          elif [ "$EVENT_NAME" = "push" ]; then
+            TARGET="$(TZ=Asia/Taipei date -d 'tomorrow' +%F)"
+          else
+            TARGET="$(TZ=Asia/Taipei date +%F)"
+          fi
+          echo "date=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "Target forecast date (Taiwan): $TARGET"
+
       - name: Capture Xweather and WWO hourly forecasts
         working-directory: source
         env:
           XWEATHER_CLIENT_ID: ${{ secrets.XWEATHER_CLIENT_ID }}
           XWEATHER_CLIENT_SECRET: ${{ secrets.XWEATHER_CLIENT_SECRET }}
           WORLD_WEATHER_ONLINE_API_KEY: ${{ secrets.WORLD_WEATHER_ONLINE_API_KEY }}
-          TARGET_DATE: ${{ inputs.target_date }}
+          TARGET_DATE: ${{ steps.target.outputs.date }}
         run: python scripts/provider_hourly_snapshot.py "" /tmp/provider-hourly-snapshot.json
 
       - name: Validate snapshot structure
