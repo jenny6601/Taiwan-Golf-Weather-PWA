@@ -123,6 +123,8 @@ def xweather_course(name: str, course: dict, target: date, fetched_at: datetime)
             continue
         if local.date() != target or not 6 <= local.hour <= 18 or local.minute != 0:
             continue
+        if local <= fetched_at:
+            continue
         rows.append({
             "valid_time": local.strftime("%Y-%m-%dT%H:%M:%S%z"),
             "lead_minutes": int((local - fetched_at).total_seconds() // 60),
@@ -175,6 +177,8 @@ def wwo_course(name: str, course: dict, target: date, fetched_at: datetime):
         if not 6 <= hour <= 18 or hour_value % 100 != 0:
             continue
         valid = datetime.combine(target, datetime.min.time(), TZ).replace(hour=hour)
+        if valid <= fetched_at:
+            continue
         rows.append({
             "valid_time": valid.strftime("%Y-%m-%dT%H:%M:%S%z"),
             "lead_minutes": int((valid - fetched_at).total_seconds() // 60),
@@ -183,7 +187,7 @@ def wwo_course(name: str, course: dict, target: date, fetched_at: datetime):
             "rain_probability_pct": number(period.get("chanceofrain")),
             "precipitation_mm": number(period.get("precipMM")),
             "humidity_pct": number(period.get("humidity")),
-            "snow_cm": number(period.get("chanceofsnow")),
+            "snow_probability_pct": number(period.get("chanceofsnow")),
             "weather": (period.get("weatherDesc") or [{}])[0].get("value"),
         })
     rows.sort(key=lambda row: row["valid_time"])
@@ -205,8 +209,10 @@ def run_provider(provider: str, fetcher, courses: dict, target: date, fetched_at
         ]}
     for name, course in courses.items():
         try:
-            item = fetcher(name, course, target, fetched_at)
+            course_fetched_at = datetime.now(TZ)
+            item = fetcher(name, course, target, course_fetched_at)
             item["course_id"] = course["course_id"]
+            item["snapshot_at"] = course_fetched_at.isoformat()
             result["courses"][name] = item
             print(f"{provider} {name}: {item['hourly_count']}/13 hourly periods ({item['status']})")
         except Exception as exc:
