@@ -1,0 +1,1862 @@
+{
+  "schema_version": 1,
+  "provider": "OpenWeather 5-day / 3-hour Forecast API",
+  "endpoint": "/data/2.5/forecast",
+  "retrieved_at_utc": "2026-12-13T12:25:51+00:00",
+  "scope": "Taiwan five-course validation pilot",
+  "note": "3-hour precipitation amounts are not hourly totals and are not interpolated.",
+  "course_count": 5,
+  "success_count": 5,
+  "results": {
+    "礁溪": {
+      "status": "success",
+      "city_name": "Yilan",
+      "timezone_offset_seconds": 28800,
+      "returned_periods": 40,
+      "first_valid_time": "2026-12-13T23:00",
+      "last_valid_time": "2026-12-18T20:00",
+      "rows": [
+        {
+          "valid_time_local": "2026-12-13T23:00",
+          "temperature_c": 21.57,
+          "feels_like_c": 22.13,
+          "humidity_pct": 90,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "few clouds"
+        },
+        {
+          "valid_time_local": "2026-12-14T02:00",
+          "temperature_c": 19.12,
+          "feels_like_c": 19.54,
+          "humidity_pct": 94,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-14T05:00",
+          "temperature_c": 15.58,
+          "feels_like_c": 15.73,
+          "humidity_pct": 97,
+          "precipitation_3h_mm": 0.69,
+          "precipitation_probability_pct": 89.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T08:00",
+          "temperature_c": 14.04,
+          "feels_like_c": 13.93,
+          "humidity_pct": 93,
+          "precipitation_3h_mm": 1.7,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T11:00",
+          "temperature_c": 15.05,
+          "feels_like_c": 14.99,
+          "humidity_pct": 91,
+          "precipitation_3h_mm": 0.67,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T14:00",
+          "temperature_c": 13.95,
+          "feels_like_c": 13.8,
+          "humidity_pct": 92,
+          "precipitation_3h_mm": 0.95,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T17:00",
+          "temperature_c": 13.01,
+          "feels_like_c": 12.79,
+          "humidity_pct": 93,
+          "precipitation_3h_mm": 1.24,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T20:00",
+          "temperature_c": 12.58,
+          "feels_like_c": 12.32,
+          "humidity_pct": 93,
+          "precipitation_3h_mm": 1.02,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T23:00",
+          "temperature_c": 12.43,
+          "feels_like_c": 12.18,
+          "humidity_pct": 94,
+          "precipitation_3h_mm": 0.91,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T02:00",
+          "temperature_c": 12.18,
+          "feels_like_c": 11.91,
+          "humidity_pct": 94,
+          "precipitation_3h_mm": 0.62,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T05:00",
+          "temperature_c": 11.59,
+          "feels_like_c": 11.23,
+          "humidity_pct": 93,
+          "precipitation_3h_mm": 0.58,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T08:00",
+          "temperature_c": 11.95,
+          "feels_like_c": 11.6,
+          "humidity_pct": 92,
+          "precipitation_3h_mm": 0.46,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T11:00",
+          "temperature_c": 13.81,
+          "feels_like_c": 13.62,
+          "humidity_pct": 91,
+          "precipitation_3h_mm": 0.32,
+          "precipitation_probability_pct": 40.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T14:00",
+          "temperature_c": 12.47,
+          "feels_like_c": 12.12,
+          "humidity_pct": 90,
+          "precipitation_3h_mm": 0.3,
+          "precipitation_probability_pct": 50.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T17:00",
+          "temperature_c": 12.33,
+          "feels_like_c": 12.07,
+          "humidity_pct": 94,
+          "precipitation_3h_mm": 0.3,
+          "precipitation_probability_pct": 47.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T20:00",
+          "temperature_c": 12.54,
+          "feels_like_c": 12.36,
+          "humidity_pct": 96,
+          "precipitation_3h_mm": 0.27,
+          "precipitation_probability_pct": 37.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T23:00",
+          "temperature_c": 12.75,
+          "feels_like_c": 12.59,
+          "humidity_pct": 96,
+          "precipitation_3h_mm": 0.17,
+          "precipitation_probability_pct": 27.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-16T02:00",
+          "temperature_c": 12.9,
+          "feels_like_c": 12.78,
+          "humidity_pct": 97,
+          "precipitation_3h_mm": 0.22,
+          "precipitation_probability_pct": 24.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-16T05:00",
+          "temperature_c": 13.12,
+          "feels_like_c": 13.02,
+          "humidity_pct": 97,
+          "precipitation_3h_mm": 0.18,
+          "precipitation_probability_pct": 35.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-16T08:00",
+          "temperature_c": 13.71,
+          "feels_like_c": 13.62,
+          "humidity_pct": 95,
+          "precipitation_3h_mm": 0.18,
+          "precipitation_probability_pct": 32.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-16T11:00",
+          "temperature_c": 15,
+          "feels_like_c": 14.91,
+          "humidity_pct": 90,
+          "precipitation_3h_mm": 0.23,
+          "precipitation_probability_pct": 24.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-16T14:00",
+          "temperature_c": 15.7,
+          "feels_like_c": 15.65,
+          "humidity_pct": 89,
+          "precipitation_3h_mm": 0.44,
+          "precipitation_probability_pct": 47.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-16T17:00",
+          "temperature_c": 14.64,
+          "feels_like_c": 14.64,
+          "humidity_pct": 95,
+          "precipitation_3h_mm": 0.49,
+          "precipitation_probability_pct": 81.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-16T20:00",
+          "temperature_c": 14.45,
+          "feels_like_c": 14.54,
+          "humidity_pct": 99,
+          "precipitation_3h_mm": 0.64,
+          "precipitation_probability_pct": 85.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-16T23:00",
+          "temperature_c": 14.55,
+          "feels_like_c": 14.65,
+          "humidity_pct": 99,
+          "precipitation_3h_mm": 0.67,
+          "precipitation_probability_pct": 91.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T02:00",
+          "temperature_c": 14.59,
+          "feels_like_c": 14.69,
+          "humidity_pct": 99,
+          "precipitation_3h_mm": 1.16,
+          "precipitation_probability_pct": 95.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T05:00",
+          "temperature_c": 14.75,
+          "feels_like_c": 14.87,
+          "humidity_pct": 99,
+          "precipitation_3h_mm": 1.55,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T08:00",
+          "temperature_c": 15,
+          "feels_like_c": 15.14,
+          "humidity_pct": 99,
+          "precipitation_3h_mm": 2.08,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T11:00",
+          "temperature_c": 15.22,
+          "feels_like_c": 15.41,
+          "humidity_pct": 100,
+          "precipitation_3h_mm": 1.88,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T14:00",
+          "temperature_c": 15.56,
+          "feels_like_c": 15.73,
+          "humidity_pct": 98,
+          "precipitation_3h_mm": 1.07,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T17:00",
+          "temperature_c": 15.48,
+          "feels_like_c": 15.64,
+          "humidity_pct": 98,
+          "precipitation_3h_mm": 0.55,
+          "precipitation_probability_pct": 68.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T20:00",
+          "temperature_c": 15.47,
+          "feels_like_c": 15.66,
+          "humidity_pct": 99,
+          "precipitation_3h_mm": 0.32,
+          "precipitation_probability_pct": 60.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T23:00",
+          "temperature_c": 14.59,
+          "feels_like_c": 14.66,
+          "humidity_pct": 98,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-18T02:00",
+          "temperature_c": 14.03,
+          "feels_like_c": 14,
+          "humidity_pct": 96,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-18T05:00",
+          "temperature_c": 13.85,
+          "feels_like_c": 13.75,
+          "humidity_pct": 94,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "clear sky"
+        },
+        {
+          "valid_time_local": "2026-12-18T08:00",
+          "temperature_c": 16.19,
+          "feels_like_c": 16.24,
+          "humidity_pct": 91,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-18T11:00",
+          "temperature_c": 19.33,
+          "feels_like_c": 19.51,
+          "humidity_pct": 84,
+          "precipitation_3h_mm": 0.15,
+          "precipitation_probability_pct": 24.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T14:00",
+          "temperature_c": 18.88,
+          "feels_like_c": 19.1,
+          "humidity_pct": 87,
+          "precipitation_3h_mm": 0.72,
+          "precipitation_probability_pct": 65.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T17:00",
+          "temperature_c": 16.92,
+          "feels_like_c": 17.2,
+          "humidity_pct": 97,
+          "precipitation_3h_mm": 1.95,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T20:00",
+          "temperature_c": 16.5,
+          "feels_like_c": 16.82,
+          "humidity_pct": 100,
+          "precipitation_3h_mm": 2.73,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        }
+      ]
+    },
+    "東方": {
+      "status": "success",
+      "city_name": "Dongbuzi",
+      "timezone_offset_seconds": 28800,
+      "returned_periods": 40,
+      "first_valid_time": "2026-12-13T23:00",
+      "last_valid_time": "2026-12-18T20:00",
+      "rows": [
+        {
+          "valid_time_local": "2026-12-13T23:00",
+          "temperature_c": 20.88,
+          "feels_like_c": 21.32,
+          "humidity_pct": 88,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-14T02:00",
+          "temperature_c": 20.51,
+          "feels_like_c": 20.97,
+          "humidity_pct": 90,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 4.0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-14T05:00",
+          "temperature_c": 18.4,
+          "feels_like_c": 18.72,
+          "humidity_pct": 93,
+          "precipitation_3h_mm": 2.74,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T08:00",
+          "temperature_c": 18.11,
+          "feels_like_c": 18.17,
+          "humidity_pct": 84,
+          "precipitation_3h_mm": 1.3,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T11:00",
+          "temperature_c": 20.19,
+          "feels_like_c": 20.43,
+          "humidity_pct": 83,
+          "precipitation_3h_mm": 0.52,
+          "precipitation_probability_pct": 89.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T14:00",
+          "temperature_c": 19.8,
+          "feels_like_c": 19.98,
+          "humidity_pct": 82,
+          "precipitation_3h_mm": 0.61,
+          "precipitation_probability_pct": 92.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T17:00",
+          "temperature_c": 18.13,
+          "feels_like_c": 18.14,
+          "humidity_pct": 82,
+          "precipitation_3h_mm": 0.54,
+          "precipitation_probability_pct": 93.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T20:00",
+          "temperature_c": 17.91,
+          "feels_like_c": 17.9,
+          "humidity_pct": 82,
+          "precipitation_3h_mm": 0.45,
+          "precipitation_probability_pct": 91.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T23:00",
+          "temperature_c": 17.51,
+          "feels_like_c": 17.46,
+          "humidity_pct": 82,
+          "precipitation_3h_mm": 0.38,
+          "precipitation_probability_pct": 86.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T02:00",
+          "temperature_c": 16.77,
+          "feels_like_c": 16.64,
+          "humidity_pct": 82,
+          "precipitation_3h_mm": 0.29,
+          "precipitation_probability_pct": 71.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T05:00",
+          "temperature_c": 15.5,
+          "feels_like_c": 15.22,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": 0.26,
+          "precipitation_probability_pct": 31.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T08:00",
+          "temperature_c": 16.52,
+          "feels_like_c": 16.29,
+          "humidity_pct": 79,
+          "precipitation_3h_mm": 0.13,
+          "precipitation_probability_pct": 29.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T11:00",
+          "temperature_c": 21.04,
+          "feels_like_c": 21.11,
+          "humidity_pct": 73,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T14:00",
+          "temperature_c": 17.18,
+          "feels_like_c": 16.83,
+          "humidity_pct": 72,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T17:00",
+          "temperature_c": 16.84,
+          "feels_like_c": 16.62,
+          "humidity_pct": 78,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T20:00",
+          "temperature_c": 16.87,
+          "feels_like_c": 16.7,
+          "humidity_pct": 80,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T23:00",
+          "temperature_c": 16.96,
+          "feels_like_c": 16.83,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T02:00",
+          "temperature_c": 16.76,
+          "feels_like_c": 16.68,
+          "humidity_pct": 84,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T05:00",
+          "temperature_c": 17.03,
+          "feels_like_c": 17.01,
+          "humidity_pct": 85,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T08:00",
+          "temperature_c": 18.15,
+          "feels_like_c": 18.14,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T11:00",
+          "temperature_c": 20.56,
+          "feels_like_c": 20.47,
+          "humidity_pct": 69,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T14:00",
+          "temperature_c": 21.86,
+          "feels_like_c": 21.77,
+          "humidity_pct": 64,
+          "precipitation_3h_mm": 0.11,
+          "precipitation_probability_pct": 20.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-16T17:00",
+          "temperature_c": 19.81,
+          "feels_like_c": 19.83,
+          "humidity_pct": 76,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 16.0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T20:00",
+          "temperature_c": 18.64,
+          "feels_like_c": 18.78,
+          "humidity_pct": 85,
+          "precipitation_3h_mm": 0.27,
+          "precipitation_probability_pct": 38.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-16T23:00",
+          "temperature_c": 18.59,
+          "feels_like_c": 18.78,
+          "humidity_pct": 87,
+          "precipitation_3h_mm": 0.25,
+          "precipitation_probability_pct": 47.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T02:00",
+          "temperature_c": 18.35,
+          "feels_like_c": 18.56,
+          "humidity_pct": 89,
+          "precipitation_3h_mm": 0.28,
+          "precipitation_probability_pct": 50.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T05:00",
+          "temperature_c": 18.54,
+          "feels_like_c": 18.77,
+          "humidity_pct": 89,
+          "precipitation_3h_mm": 0.29,
+          "precipitation_probability_pct": 58.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T08:00",
+          "temperature_c": 18.4,
+          "feels_like_c": 18.65,
+          "humidity_pct": 90,
+          "precipitation_3h_mm": 0.65,
+          "precipitation_probability_pct": 85.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T11:00",
+          "temperature_c": 18.71,
+          "feels_like_c": 18.99,
+          "humidity_pct": 90,
+          "precipitation_3h_mm": 0.65,
+          "precipitation_probability_pct": 73.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T14:00",
+          "temperature_c": 20.29,
+          "feels_like_c": 20.57,
+          "humidity_pct": 84,
+          "precipitation_3h_mm": 0.12,
+          "precipitation_probability_pct": 65.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T17:00",
+          "temperature_c": 19.94,
+          "feels_like_c": 20.21,
+          "humidity_pct": 85,
+          "precipitation_3h_mm": 0.11,
+          "precipitation_probability_pct": 27.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T20:00",
+          "temperature_c": 19.52,
+          "feels_like_c": 19.85,
+          "humidity_pct": 89,
+          "precipitation_3h_mm": 0.13,
+          "precipitation_probability_pct": 24.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T23:00",
+          "temperature_c": 19.18,
+          "feels_like_c": 19.56,
+          "humidity_pct": 92,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 22.0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-18T02:00",
+          "temperature_c": 18.97,
+          "feels_like_c": 19.38,
+          "humidity_pct": 94,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 9.0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-18T05:00",
+          "temperature_c": 18.91,
+          "feels_like_c": 19.31,
+          "humidity_pct": 94,
+          "precipitation_3h_mm": 0.14,
+          "precipitation_probability_pct": 20.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T08:00",
+          "temperature_c": 19.61,
+          "feels_like_c": 19.98,
+          "humidity_pct": 90,
+          "precipitation_3h_mm": 0.12,
+          "precipitation_probability_pct": 20.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T11:00",
+          "temperature_c": 20.66,
+          "feels_like_c": 21.05,
+          "humidity_pct": 87,
+          "precipitation_3h_mm": 0.27,
+          "precipitation_probability_pct": 53.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T14:00",
+          "temperature_c": 19.3,
+          "feels_like_c": 19.66,
+          "humidity_pct": 91,
+          "precipitation_3h_mm": 0.54,
+          "precipitation_probability_pct": 72.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T17:00",
+          "temperature_c": 18.91,
+          "feels_like_c": 19.23,
+          "humidity_pct": 91,
+          "precipitation_3h_mm": 0.69,
+          "precipitation_probability_pct": 98.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T20:00",
+          "temperature_c": 18.91,
+          "feels_like_c": 19.28,
+          "humidity_pct": 93,
+          "precipitation_3h_mm": 0.42,
+          "precipitation_probability_pct": 84.0,
+          "condition": "light rain"
+        }
+      ]
+    },
+    "美麗華": {
+      "status": "success",
+      "city_name": "Dongbuzi",
+      "timezone_offset_seconds": 28800,
+      "returned_periods": 40,
+      "first_valid_time": "2026-12-13T23:00",
+      "last_valid_time": "2026-12-18T20:00",
+      "rows": [
+        {
+          "valid_time_local": "2026-12-13T23:00",
+          "temperature_c": 21.48,
+          "feels_like_c": 21.96,
+          "humidity_pct": 87,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-14T02:00",
+          "temperature_c": 21.31,
+          "feels_like_c": 21.82,
+          "humidity_pct": 89,
+          "precipitation_3h_mm": 0.1,
+          "precipitation_probability_pct": 32.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T05:00",
+          "temperature_c": 19.21,
+          "feels_like_c": 19.61,
+          "humidity_pct": 93,
+          "precipitation_3h_mm": 3.19,
+          "precipitation_probability_pct": 100,
+          "condition": "moderate rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T08:00",
+          "temperature_c": 19.28,
+          "feels_like_c": 19.46,
+          "humidity_pct": 84,
+          "precipitation_3h_mm": 1.29,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T11:00",
+          "temperature_c": 21.15,
+          "feels_like_c": 21.46,
+          "humidity_pct": 82,
+          "precipitation_3h_mm": 0.55,
+          "precipitation_probability_pct": 91.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T14:00",
+          "temperature_c": 20.81,
+          "feels_like_c": 21.09,
+          "humidity_pct": 82,
+          "precipitation_3h_mm": 0.61,
+          "precipitation_probability_pct": 94.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T17:00",
+          "temperature_c": 19.1,
+          "feels_like_c": 19.18,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": 0.49,
+          "precipitation_probability_pct": 92.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T20:00",
+          "temperature_c": 18.91,
+          "feels_like_c": 18.97,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": 0.44,
+          "precipitation_probability_pct": 90.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T23:00",
+          "temperature_c": 18.5,
+          "feels_like_c": 18.52,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": 0.4,
+          "precipitation_probability_pct": 87.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T02:00",
+          "temperature_c": 17.75,
+          "feels_like_c": 17.7,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": 0.28,
+          "precipitation_probability_pct": 72.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T05:00",
+          "temperature_c": 16.46,
+          "feels_like_c": 16.25,
+          "humidity_pct": 80,
+          "precipitation_3h_mm": 0.24,
+          "precipitation_probability_pct": 21.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T08:00",
+          "temperature_c": 17.49,
+          "feels_like_c": 17.33,
+          "humidity_pct": 78,
+          "precipitation_3h_mm": 0.12,
+          "precipitation_probability_pct": 22.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T11:00",
+          "temperature_c": 22.08,
+          "feels_like_c": 22.25,
+          "humidity_pct": 73,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T14:00",
+          "temperature_c": 18.14,
+          "feels_like_c": 17.89,
+          "humidity_pct": 72,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T17:00",
+          "temperature_c": 17.89,
+          "feels_like_c": 17.75,
+          "humidity_pct": 77,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T20:00",
+          "temperature_c": 17.92,
+          "feels_like_c": 17.83,
+          "humidity_pct": 79,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T23:00",
+          "temperature_c": 18.03,
+          "feels_like_c": 18,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T02:00",
+          "temperature_c": 17.87,
+          "feels_like_c": 17.91,
+          "humidity_pct": 84,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T05:00",
+          "temperature_c": 18.15,
+          "feels_like_c": 18.21,
+          "humidity_pct": 84,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T08:00",
+          "temperature_c": 19.18,
+          "feels_like_c": 19.27,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T11:00",
+          "temperature_c": 21.31,
+          "feels_like_c": 21.32,
+          "humidity_pct": 70,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T14:00",
+          "temperature_c": 22.35,
+          "feels_like_c": 22.36,
+          "humidity_pct": 66,
+          "precipitation_3h_mm": 0.1,
+          "precipitation_probability_pct": 20.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-16T17:00",
+          "temperature_c": 20.66,
+          "feels_like_c": 20.77,
+          "humidity_pct": 76,
+          "precipitation_3h_mm": 0.1,
+          "precipitation_probability_pct": 22.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-16T20:00",
+          "temperature_c": 19.59,
+          "feels_like_c": 19.82,
+          "humidity_pct": 85,
+          "precipitation_3h_mm": 0.33,
+          "precipitation_probability_pct": 43.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-16T23:00",
+          "temperature_c": 19.52,
+          "feels_like_c": 19.8,
+          "humidity_pct": 87,
+          "precipitation_3h_mm": 0.3,
+          "precipitation_probability_pct": 50.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T02:00",
+          "temperature_c": 19.31,
+          "feels_like_c": 19.62,
+          "humidity_pct": 89,
+          "precipitation_3h_mm": 0.32,
+          "precipitation_probability_pct": 51.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T05:00",
+          "temperature_c": 19.5,
+          "feels_like_c": 19.83,
+          "humidity_pct": 89,
+          "precipitation_3h_mm": 0.29,
+          "precipitation_probability_pct": 54.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T08:00",
+          "temperature_c": 19.28,
+          "feels_like_c": 19.61,
+          "humidity_pct": 90,
+          "precipitation_3h_mm": 0.79,
+          "precipitation_probability_pct": 89.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T11:00",
+          "temperature_c": 19.47,
+          "feels_like_c": 19.85,
+          "humidity_pct": 91,
+          "precipitation_3h_mm": 0.98,
+          "precipitation_probability_pct": 80.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T14:00",
+          "temperature_c": 21.07,
+          "feels_like_c": 21.43,
+          "humidity_pct": 84,
+          "precipitation_3h_mm": 0.18,
+          "precipitation_probability_pct": 72.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T17:00",
+          "temperature_c": 20.89,
+          "feels_like_c": 21.25,
+          "humidity_pct": 85,
+          "precipitation_3h_mm": 0.15,
+          "precipitation_probability_pct": 27.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T20:00",
+          "temperature_c": 20.54,
+          "feels_like_c": 20.97,
+          "humidity_pct": 89,
+          "precipitation_3h_mm": 0.14,
+          "precipitation_probability_pct": 28.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T23:00",
+          "temperature_c": 20.25,
+          "feels_like_c": 20.73,
+          "humidity_pct": 92,
+          "precipitation_3h_mm": 0.11,
+          "precipitation_probability_pct": 29.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T02:00",
+          "temperature_c": 20.1,
+          "feels_like_c": 20.62,
+          "humidity_pct": 94,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 17.0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-18T05:00",
+          "temperature_c": 20.02,
+          "feels_like_c": 20.53,
+          "humidity_pct": 94,
+          "precipitation_3h_mm": 0.17,
+          "precipitation_probability_pct": 21.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T08:00",
+          "temperature_c": 20.47,
+          "feels_like_c": 20.97,
+          "humidity_pct": 92,
+          "precipitation_3h_mm": 0.16,
+          "precipitation_probability_pct": 20.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T11:00",
+          "temperature_c": 21.11,
+          "feels_like_c": 21.6,
+          "humidity_pct": 89,
+          "precipitation_3h_mm": 0.33,
+          "precipitation_probability_pct": 64.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T14:00",
+          "temperature_c": 20.03,
+          "feels_like_c": 20.46,
+          "humidity_pct": 91,
+          "precipitation_3h_mm": 0.63,
+          "precipitation_probability_pct": 81.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T17:00",
+          "temperature_c": 19.77,
+          "feels_like_c": 20.18,
+          "humidity_pct": 91,
+          "precipitation_3h_mm": 0.81,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T20:00",
+          "temperature_c": 19.8,
+          "feels_like_c": 20.24,
+          "humidity_pct": 92,
+          "precipitation_3h_mm": 0.6,
+          "precipitation_probability_pct": 90.0,
+          "condition": "light rain"
+        }
+      ]
+    },
+    "林口": {
+      "status": "success",
+      "city_name": "Dongbuzi",
+      "timezone_offset_seconds": 28800,
+      "returned_periods": 40,
+      "first_valid_time": "2026-12-13T23:00",
+      "last_valid_time": "2026-12-18T20:00",
+      "rows": [
+        {
+          "valid_time_local": "2026-12-13T23:00",
+          "temperature_c": 20.89,
+          "feels_like_c": 21.31,
+          "humidity_pct": 87,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-14T02:00",
+          "temperature_c": 20.55,
+          "feels_like_c": 20.98,
+          "humidity_pct": 89,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 8.0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-14T05:00",
+          "temperature_c": 18.44,
+          "feels_like_c": 18.77,
+          "humidity_pct": 93,
+          "precipitation_3h_mm": 3.07,
+          "precipitation_probability_pct": 100,
+          "condition": "moderate rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T08:00",
+          "temperature_c": 18.2,
+          "feels_like_c": 18.27,
+          "humidity_pct": 84,
+          "precipitation_3h_mm": 1.35,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T11:00",
+          "temperature_c": 20.23,
+          "feels_like_c": 20.45,
+          "humidity_pct": 82,
+          "precipitation_3h_mm": 0.59,
+          "precipitation_probability_pct": 94.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T14:00",
+          "temperature_c": 19.89,
+          "feels_like_c": 20.08,
+          "humidity_pct": 82,
+          "precipitation_3h_mm": 0.64,
+          "precipitation_probability_pct": 96.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T17:00",
+          "temperature_c": 18.2,
+          "feels_like_c": 18.19,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": 0.55,
+          "precipitation_probability_pct": 96.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T20:00",
+          "temperature_c": 17.98,
+          "feels_like_c": 17.95,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": 0.46,
+          "precipitation_probability_pct": 94.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T23:00",
+          "temperature_c": 17.59,
+          "feels_like_c": 17.52,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": 0.43,
+          "precipitation_probability_pct": 91.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T02:00",
+          "temperature_c": 16.85,
+          "feels_like_c": 16.71,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": 0.31,
+          "precipitation_probability_pct": 77.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T05:00",
+          "temperature_c": 15.58,
+          "feels_like_c": 15.28,
+          "humidity_pct": 80,
+          "precipitation_3h_mm": 0.26,
+          "precipitation_probability_pct": 31.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T08:00",
+          "temperature_c": 16.59,
+          "feels_like_c": 16.37,
+          "humidity_pct": 79,
+          "precipitation_3h_mm": 0.13,
+          "precipitation_probability_pct": 28.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T11:00",
+          "temperature_c": 21.11,
+          "feels_like_c": 21.21,
+          "humidity_pct": 74,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T14:00",
+          "temperature_c": 17.18,
+          "feels_like_c": 16.83,
+          "humidity_pct": 72,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T17:00",
+          "temperature_c": 16.94,
+          "feels_like_c": 16.73,
+          "humidity_pct": 78,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T20:00",
+          "temperature_c": 16.98,
+          "feels_like_c": 16.82,
+          "humidity_pct": 80,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T23:00",
+          "temperature_c": 17.1,
+          "feels_like_c": 16.98,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T02:00",
+          "temperature_c": 16.95,
+          "feels_like_c": 16.89,
+          "humidity_pct": 84,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T05:00",
+          "temperature_c": 17.24,
+          "feels_like_c": 17.21,
+          "humidity_pct": 84,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T08:00",
+          "temperature_c": 18.26,
+          "feels_like_c": 18.26,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T11:00",
+          "temperature_c": 20.35,
+          "feels_like_c": 20.29,
+          "humidity_pct": 71,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T14:00",
+          "temperature_c": 21.51,
+          "feels_like_c": 21.44,
+          "humidity_pct": 66,
+          "precipitation_3h_mm": 0.12,
+          "precipitation_probability_pct": 20.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-16T17:00",
+          "temperature_c": 19.75,
+          "feels_like_c": 19.79,
+          "humidity_pct": 77,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 26.0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T20:00",
+          "temperature_c": 18.68,
+          "feels_like_c": 18.82,
+          "humidity_pct": 85,
+          "precipitation_3h_mm": 0.41,
+          "precipitation_probability_pct": 48.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-16T23:00",
+          "temperature_c": 18.63,
+          "feels_like_c": 18.82,
+          "humidity_pct": 87,
+          "precipitation_3h_mm": 0.35,
+          "precipitation_probability_pct": 57.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T02:00",
+          "temperature_c": 18.4,
+          "feels_like_c": 18.62,
+          "humidity_pct": 89,
+          "precipitation_3h_mm": 0.4,
+          "precipitation_probability_pct": 60.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T05:00",
+          "temperature_c": 18.6,
+          "feels_like_c": 18.84,
+          "humidity_pct": 89,
+          "precipitation_3h_mm": 0.35,
+          "precipitation_probability_pct": 64.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T08:00",
+          "temperature_c": 18.38,
+          "feels_like_c": 18.62,
+          "humidity_pct": 90,
+          "precipitation_3h_mm": 0.84,
+          "precipitation_probability_pct": 91.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T11:00",
+          "temperature_c": 18.61,
+          "feels_like_c": 18.9,
+          "humidity_pct": 91,
+          "precipitation_3h_mm": 1.02,
+          "precipitation_probability_pct": 82.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T14:00",
+          "temperature_c": 20.04,
+          "feels_like_c": 20.32,
+          "humidity_pct": 85,
+          "precipitation_3h_mm": 0.29,
+          "precipitation_probability_pct": 75.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T17:00",
+          "temperature_c": 19.92,
+          "feels_like_c": 20.21,
+          "humidity_pct": 86,
+          "precipitation_3h_mm": 0.22,
+          "precipitation_probability_pct": 34.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T20:00",
+          "temperature_c": 19.61,
+          "feels_like_c": 19.95,
+          "humidity_pct": 89,
+          "precipitation_3h_mm": 0.16,
+          "precipitation_probability_pct": 33.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T23:00",
+          "temperature_c": 19.33,
+          "feels_like_c": 19.72,
+          "humidity_pct": 92,
+          "precipitation_3h_mm": 0.13,
+          "precipitation_probability_pct": 32.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T02:00",
+          "temperature_c": 19.13,
+          "feels_like_c": 19.55,
+          "humidity_pct": 94,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 19.0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-18T05:00",
+          "temperature_c": 19.04,
+          "feels_like_c": 19.48,
+          "humidity_pct": 95,
+          "precipitation_3h_mm": 0.16,
+          "precipitation_probability_pct": 20.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T08:00",
+          "temperature_c": 19.61,
+          "feels_like_c": 20,
+          "humidity_pct": 91,
+          "precipitation_3h_mm": 0.15,
+          "precipitation_probability_pct": 20.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T11:00",
+          "temperature_c": 20.4,
+          "feels_like_c": 20.79,
+          "humidity_pct": 88,
+          "precipitation_3h_mm": 0.33,
+          "precipitation_probability_pct": 63.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T14:00",
+          "temperature_c": 19.17,
+          "feels_like_c": 19.52,
+          "humidity_pct": 91,
+          "precipitation_3h_mm": 0.69,
+          "precipitation_probability_pct": 82.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T17:00",
+          "temperature_c": 18.89,
+          "feels_like_c": 19.21,
+          "humidity_pct": 91,
+          "precipitation_3h_mm": 0.84,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T20:00",
+          "temperature_c": 18.91,
+          "feels_like_c": 19.28,
+          "humidity_pct": 93,
+          "precipitation_3h_mm": 0.63,
+          "precipitation_probability_pct": 91.0,
+          "condition": "light rain"
+        }
+      ]
+    },
+    "大溪": {
+      "status": "success",
+      "city_name": "Daxi",
+      "timezone_offset_seconds": 28800,
+      "returned_periods": 40,
+      "first_valid_time": "2026-12-13T23:00",
+      "last_valid_time": "2026-12-18T20:00",
+      "rows": [
+        {
+          "valid_time_local": "2026-12-13T23:00",
+          "temperature_c": 21.23,
+          "feels_like_c": 21.78,
+          "humidity_pct": 91,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-14T02:00",
+          "temperature_c": 20.88,
+          "feels_like_c": 21.45,
+          "humidity_pct": 93,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-14T05:00",
+          "temperature_c": 18.72,
+          "feels_like_c": 19.13,
+          "humidity_pct": 95,
+          "precipitation_3h_mm": 1.43,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T08:00",
+          "temperature_c": 18.58,
+          "feels_like_c": 18.95,
+          "humidity_pct": 94,
+          "precipitation_3h_mm": 0.74,
+          "precipitation_probability_pct": 100,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T11:00",
+          "temperature_c": 20.54,
+          "feels_like_c": 20.95,
+          "humidity_pct": 88,
+          "precipitation_3h_mm": 0.16,
+          "precipitation_probability_pct": 39.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T14:00",
+          "temperature_c": 19.79,
+          "feels_like_c": 20.07,
+          "humidity_pct": 86,
+          "precipitation_3h_mm": 0.21,
+          "precipitation_probability_pct": 28.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T17:00",
+          "temperature_c": 18.34,
+          "feels_like_c": 18.45,
+          "humidity_pct": 85,
+          "precipitation_3h_mm": 0.18,
+          "precipitation_probability_pct": 38.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T20:00",
+          "temperature_c": 18.05,
+          "feels_like_c": 18.13,
+          "humidity_pct": 85,
+          "precipitation_3h_mm": 0.17,
+          "precipitation_probability_pct": 34.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-14T23:00",
+          "temperature_c": 17.68,
+          "feels_like_c": 17.72,
+          "humidity_pct": 85,
+          "precipitation_3h_mm": 0.13,
+          "precipitation_probability_pct": 26.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-15T02:00",
+          "temperature_c": 16.99,
+          "feels_like_c": 16.94,
+          "humidity_pct": 84,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 11.0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T05:00",
+          "temperature_c": 15.76,
+          "feels_like_c": 15.64,
+          "humidity_pct": 86,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 3.0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T08:00",
+          "temperature_c": 16.79,
+          "feels_like_c": 16.64,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T11:00",
+          "temperature_c": 21.26,
+          "feels_like_c": 21.32,
+          "humidity_pct": 72,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T14:00",
+          "temperature_c": 18.98,
+          "feels_like_c": 18.76,
+          "humidity_pct": 70,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T17:00",
+          "temperature_c": 17.09,
+          "feels_like_c": 16.97,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T20:00",
+          "temperature_c": 16.83,
+          "feels_like_c": 16.81,
+          "humidity_pct": 86,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-15T23:00",
+          "temperature_c": 16.77,
+          "feels_like_c": 16.8,
+          "humidity_pct": 88,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T02:00",
+          "temperature_c": 16.44,
+          "feels_like_c": 16.39,
+          "humidity_pct": 86,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T05:00",
+          "temperature_c": 16.38,
+          "feels_like_c": 16.29,
+          "humidity_pct": 85,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T08:00",
+          "temperature_c": 18.55,
+          "feels_like_c": 18.47,
+          "humidity_pct": 77,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T11:00",
+          "temperature_c": 23.02,
+          "feels_like_c": 23,
+          "humidity_pct": 62,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "few clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T14:00",
+          "temperature_c": 23.76,
+          "feels_like_c": 23.78,
+          "humidity_pct": 61,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T17:00",
+          "temperature_c": 20.28,
+          "feels_like_c": 20.4,
+          "humidity_pct": 78,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T20:00",
+          "temperature_c": 18.66,
+          "feels_like_c": 18.85,
+          "humidity_pct": 87,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "few clouds"
+        },
+        {
+          "valid_time_local": "2026-12-16T23:00",
+          "temperature_c": 18.47,
+          "feels_like_c": 18.7,
+          "humidity_pct": 89,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "few clouds"
+        },
+        {
+          "valid_time_local": "2026-12-17T02:00",
+          "temperature_c": 18.23,
+          "feels_like_c": 18.43,
+          "humidity_pct": 89,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-17T05:00",
+          "temperature_c": 18.52,
+          "feels_like_c": 18.73,
+          "humidity_pct": 88,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 10.0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-17T08:00",
+          "temperature_c": 19.65,
+          "feels_like_c": 19.92,
+          "humidity_pct": 86,
+          "precipitation_3h_mm": 0.13,
+          "precipitation_probability_pct": 22.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-17T11:00",
+          "temperature_c": 22.29,
+          "feels_like_c": 22.56,
+          "humidity_pct": 76,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 10.0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-17T14:00",
+          "temperature_c": 24.48,
+          "feels_like_c": 24.68,
+          "humidity_pct": 65,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 1.0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-17T17:00",
+          "temperature_c": 21.28,
+          "feels_like_c": 21.6,
+          "humidity_pct": 82,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-17T20:00",
+          "temperature_c": 19.95,
+          "feels_like_c": 20.27,
+          "humidity_pct": 87,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-17T23:00",
+          "temperature_c": 19.55,
+          "feels_like_c": 19.86,
+          "humidity_pct": 88,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "few clouds"
+        },
+        {
+          "valid_time_local": "2026-12-18T02:00",
+          "temperature_c": 19.24,
+          "feels_like_c": 19.41,
+          "humidity_pct": 84,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "scattered clouds"
+        },
+        {
+          "valid_time_local": "2026-12-18T05:00",
+          "temperature_c": 19.05,
+          "feels_like_c": 19.23,
+          "humidity_pct": 85,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "broken clouds"
+        },
+        {
+          "valid_time_local": "2026-12-18T08:00",
+          "temperature_c": 20.53,
+          "feels_like_c": 20.75,
+          "humidity_pct": 81,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-18T11:00",
+          "temperature_c": 23.22,
+          "feels_like_c": 23.61,
+          "humidity_pct": 77,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-18T14:00",
+          "temperature_c": 21.7,
+          "feels_like_c": 22.22,
+          "humidity_pct": 88,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 9.0,
+          "condition": "overcast clouds"
+        },
+        {
+          "valid_time_local": "2026-12-18T17:00",
+          "temperature_c": 20.08,
+          "feels_like_c": 20.6,
+          "humidity_pct": 94,
+          "precipitation_3h_mm": 0.24,
+          "precipitation_probability_pct": 52.0,
+          "condition": "light rain"
+        },
+        {
+          "valid_time_local": "2026-12-18T20:00",
+          "temperature_c": 19.93,
+          "feels_like_c": 20.46,
+          "humidity_pct": 95,
+          "precipitation_3h_mm": null,
+          "precipitation_probability_pct": 22.0,
+          "condition": "overcast clouds"
+        }
+      ]
+    }
+  }
+}
