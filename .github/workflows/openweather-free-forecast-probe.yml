@@ -1,6 +1,9 @@
 name: OpenWeather free 5-day 3-hour probe (Taiwan five courses)
 
 on:
+  push:
+    branches:
+      - openweather-free-forecast-probe
   workflow_dispatch:
 
 permissions:
