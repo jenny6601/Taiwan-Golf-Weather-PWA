@@ -46,7 +46,7 @@ jobs:
           if [ -n "$INPUT_DATE" ]; then
             TARGET="$INPUT_DATE"
           elif [ "$EVENT_NAME" = "push" ]; then
-            TARGET="$(TZ=Asia/Taipei date -d 'tomorrow' +%F)"
+            TARGET="$(TZ=Asia/Taipei date +%F)"
           else
             TARGET="$(TZ=Asia/Taipei date +%F)"
           fi
@@ -68,15 +68,16 @@ jobs:
           import json
           from pathlib import Path
           p=json.loads(Path("/tmp/provider-hourly-snapshot.json").read_text(encoding="utf-8"))
-          assert p["scope"] == "five-pilot-courses"
-          assert len(p["expected_hours"]) == 13
+          assert p["scope"] == "jiaoxi-single-course-live-verification"
+          expected = len(p["expected_hours"])
+          assert 0 < expected <= 13, p["expected_hours"]
           assert set(p["sources"]) == {"Xweather", "WorldWeatherOnline"}
           for source, payload in p["sources"].items():
-              assert len(payload["courses"]) == 5, (source, len(payload["courses"]))
-              for course, item in payload["courses"].items():
-                  assert item["hourly_count"] == 13, (source, course, item["hourly_count"])
-                  assert len(item["hourly"]) == 13
-          print("PASS: 2 providers × 5 courses × 13 hourly forecast periods")
+              assert set(payload["courses"]) == {"礁溪"}, (source, list(payload["courses"]))
+              item = payload["courses"]["礁溪"]
+              assert item["hourly_count"] == expected, (source, item["hourly_count"], expected)
+              assert len(item["hourly"]) == expected
+          print(f"PASS: Xweather + WWO × Jiaoxi × {expected} remaining hourly forecast periods")
           PY
 
       - name: Upload snapshot artifact
