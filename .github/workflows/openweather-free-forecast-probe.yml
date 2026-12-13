@@ -1,0 +1,38 @@
+name: OpenWeather free 5-day 3-hour probe (Taiwan five courses)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: openweather-free-forecast-probe-taiwan
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout isolated probe branch
+        uses: actions/checkout@v4
+        with:
+          ref: openweather-free-forecast-probe
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Query OpenWeather free 5-day / 3-hour API
+        env:
+          OPENWEATHER_API: ${{ secrets.OPENWEATHER_API }}
+        run: python scripts/probe_openweather_free_forecast.py
+      - name: Save snapshot only to isolated probe branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add validation-data/openweather-free-probe/
+          if ! git diff --cached --quiet; then
+            git commit -m "Save OpenWeather free forecast probe snapshot"
+            git push origin HEAD:openweather-free-forecast-probe
+          fi
