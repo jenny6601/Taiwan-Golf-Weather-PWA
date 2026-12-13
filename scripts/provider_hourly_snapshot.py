@@ -20,12 +20,9 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Asia/Taipei")
+# First live verification is intentionally restricted to Jiaoxi only.
 COURSES = {
     "礁溪": "9f35112bceaa34e7",
-    "東方": "07d249bc77494442",
-    "美麗華": "54a4a424eb9351c2",
-    "林口": "9194898a8728899b",
-    "大溪": "08fb9cffedd9df7d",
 }
 CACHE_BASE = "https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather-PWA/course-cache/courses/"
 XW_BASE = "https://data.api.xweather.com/forecasts/"
@@ -142,7 +139,7 @@ def xweather_course(name: str, course: dict, target: date, fetched_at: datetime)
         "interval": doc.get("interval"),
         "provider_timezone": (doc.get("profile") or {}).get("tz"),
         "hourly_count": len(rows),
-        "expected_hourly_count": 13,
+        "expected_hourly_count": len(expected_hours),
         "hourly": rows,
     }
 
@@ -202,7 +199,7 @@ def wwo_course(name: str, course: dict, target: date, fetched_at: datetime):
         "interval": "1hr" if len(rows) > 1 else "unknown",
         "provider_timezone": "Asia/Taipei",
         "hourly_count": len(rows),
-        "expected_hourly_count": 13,
+        "expected_hourly_count": len(expected_hours),
         "hourly": rows,
     }
 
@@ -249,6 +246,10 @@ def main():
 
     fetched_at = datetime.now(TZ)
     courses = load_courses()
+    first_hour = 6
+    if target == fetched_at.date():
+        first_hour = max(6, fetched_at.hour + (1 if fetched_at.minute or fetched_at.second else 0))
+    expected_hours = [f"{hour:02d}:00" for hour in range(first_hour, 19)]
     report = {
         "schema_version": 1,
         "kind": "provider_hourly_forecast_snapshot",
@@ -257,7 +258,7 @@ def main():
         "timezone": "Asia/Taipei",
         "scope": "five-pilot-courses",
         "expected_courses": list(COURSES),
-        "expected_hours": [f"{hour:02d}:00" for hour in range(6, 19)],
+        "expected_hours": expected_hours,
         "sources": {},
     }
     report["sources"]["Xweather"] = run_provider(
