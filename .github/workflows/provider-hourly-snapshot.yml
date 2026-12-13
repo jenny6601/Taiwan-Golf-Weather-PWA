@@ -1,6 +1,9 @@
-name: Xweather and WWO hourly forecast snapshot (5 pilot courses)
+name: Xweather and WWO hourly forecast snapshot (Jiaoxi pilot)
 
 on:
+  schedule:
+    # 05:45 Asia/Taipei; archive the same-day forecast before the 06:00 tee-time window.
+    - cron: "45 21 * * *"
   push:
     branches: [weather-validation-data]
     paths:
@@ -45,8 +48,6 @@ jobs:
         run: |
           if [ -n "$INPUT_DATE" ]; then
             TARGET="$INPUT_DATE"
-          elif [ "$EVENT_NAME" = "push" ]; then
-            TARGET="$(TZ=Asia/Taipei date +%F)"
           else
             TARGET="$(TZ=Asia/Taipei date +%F)"
           fi
@@ -101,7 +102,7 @@ jobs:
           DATE=$(python -c 'import json; print(json.load(open("/tmp/provider-hourly-snapshot.json", encoding="utf-8"))["target_date"])')
           mkdir -p "history/provider-snapshots"
           cat /tmp/provider-hourly-snapshot.json >> "history/provider-snapshots/${DATE}.jsonl"
-          printf '\n' >> "history/provider-snapshots/${DATE}.jsonl"
+          printf '\\n' >> "history/provider-snapshots/${DATE}.jsonl"
           git -C history config user.name "github-actions[bot]"
           git -C history config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C history add "provider-snapshots/${DATE}.jsonl"
