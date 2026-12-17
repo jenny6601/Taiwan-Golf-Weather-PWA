@@ -31,6 +31,19 @@ KEYS = {
 def now_taipei():
     return datetime.now(TZ).replace(microsecond=0)
 
+def schedule_timing_metadata(fetched, event_name):
+    """Describe whether a run plausibly belongs to the minute-10 hourly schedule."""
+    minute=fetched.minute
+    delay=max(0,minute-10)
+    is_schedule=event_name=="schedule"
+    status=("scheduled_near_target" if is_schedule and 0 <= delay <= 25
+            else "scheduled_late_or_unverified" if is_schedule
+            else "manual_or_unknown")
+    return {"trigger_event":event_name or "unknown",
+            "execution_minute":minute,
+            "schedule_delay_estimate_minutes":delay,
+            "schedule_timing_status":status}
+
 def number(v):
     if isinstance(v, bool) or v is None: return None
     try:
@@ -282,12 +295,9 @@ def main():
         cwa_status="error"; cwa_error=str(e); cwa={}
     payload={"schema_version":1,"kind":"five_course_hourly_validation",
         "fetched_at":fetched.isoformat(),"timezone":"Asia/Taipei",
-        "trigger_event":os.getenv("GITHUB_EVENT_NAME","unknown"),
         "target_hour":fetched.strftime("%Y-%m-%dT%H:00"),
         "target_hour_basis":"execution-hour estimate; scheduled workflow runs at minute 10; late runs must be flagged, not treated as proof of on-time collection",
-        "execution_minute":fetched.minute,
-        "schedule_delay_estimate_minutes":max(0,fetched.minute-10),
-        "schedule_timing_status":("scheduled_near_target" if os.getenv("GITHUB_EVENT_NAME")=="schedule" and 0 <= fetched.minute-10 <= 25 else "scheduled_late_or_unverified" if os.getenv("GITHUB_EVENT_NAME")=="schedule" else "manual_or_unknown"),
+        **schedule_timing_metadata(fetched,os.getenv("GITHUB_EVENT_NAME","unknown")),
         "course_count_expected":5,"cwa_status":cwa_status,"cwa_dataset_status":cwa_dataset_status,
         "cwa_error":cwa_error,
         "cwa_courses":cwa,"courses":{},"provider_key_status":{}}
