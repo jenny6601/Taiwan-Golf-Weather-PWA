@@ -14,7 +14,7 @@ COURSES = {
     "礁溪": {"id":"9f35112bceaa34e7", "lat":24.8389, "lon":121.7389, "cwa_station_id":"C0UB00"},
     "東方": {"id":"07d249bc77494442", "lat":25.0381, "lon":121.3614, "cwa_station_id":"C0C680"},
     "美麗華": {"id":"54a4a424eb9351c2", "lat":25.0758, "lon":121.3411, "cwa_station_id":"C0C690"},
-    "林口": {"id":"9194898a8728899b", "lat":25.0714, "lon":25.0714, "cwa_station_id":"C0AH50"},
+    "林口": {"id":"9194898a8728899b", "lat":25.0714, "lon":121.3719, "cwa_station_id":"C0AH50"},
     "大溪": {"id":"08fb9cffedd9df7d", "lat":24.8472, "lon":121.2811, "cwa_station_id":"C0C630"},
 }
 RAW = "https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather-PWA/course-cache/courses/"
