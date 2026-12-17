@@ -1,0 +1,36 @@
+name: Five-course hourly rain audit (isolated dev)
+
+on:
+  push:
+    branches:
+      - dev/five-course-hourly-rain-audit
+    paths:
+      - "scripts/rain_hourly_audit.py"
+      - ".github/workflows/five-course-hourly-rain-audit.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: five-course-hourly-rain-audit-dev
+  cancel-in-progress: false
+
+jobs:
+  inspect-and-export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout isolated development branch
+        uses: actions/checkout@v4
+        with:
+          ref: dev/five-course-hourly-rain-audit
+      - name: Inspect existing compressed observation and forecast archives
+        run: |
+          python scripts/rain_hourly_audit.py --date 2026-12-17 --output-dir audit-output
+      - name: Upload read-only audit artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: five-course-hourly-rain-audit-${{ github.run_number }}
+          path: audit-output/
+          if-no-files-found: error
+          retention-days: 14
