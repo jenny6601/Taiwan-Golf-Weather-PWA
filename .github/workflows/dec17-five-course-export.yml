@@ -1,0 +1,33 @@
+name: Dec 17 five-course CWA archive export (read only)
+
+on:
+  push:
+    branches:
+      - dev/dec17-five-course-export
+    paths:
+      - ".github/workflows/dec17-five-course-export.yml"
+      - "scripts/rain_hourly_audit.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dec17-five-course-cwa-export
+  cancel-in-progress: false
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev/dec17-five-course-export
+      - name: Extract December 17 archives
+        run: python scripts/rain_hourly_audit.py --date 2026-12-17 --output-dir audit-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dec17-five-course-cwa-extract-${{ github.run_number }}
+          path: audit-output/
+          if-no-files-found: error
+          retention-days: 14
