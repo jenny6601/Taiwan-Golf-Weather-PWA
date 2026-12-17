@@ -28,6 +28,7 @@ jobs:
         id: collect
         continue-on-error: true
         env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
           CWA_API_KEY: ${{ secrets.CWA_API_KEY }}
           FORECA_API_KEY: ${{ secrets.FORECA_API_KEY }}
           VISUAL_CROSSING_API_KEY: ${{ secrets.VISUAL_CROSSING_API_KEY }}
