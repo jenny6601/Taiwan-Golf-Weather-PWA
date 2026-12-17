@@ -11,11 +11,11 @@ from zoneinfo import ZoneInfo
 
 TZ = ZoneInfo("Asia/Taipei")
 COURSES = {
-    "礁溪": {"id":"9f35112bceaa34e7", "lat":24.8389, "lon":121.7389},
-    "東方": {"id":"07d249bc77494442", "lat":25.0381, "lon":121.3614},
-    "美麗華": {"id":"54a4a424eb9351c2", "lat":25.0758, "lon":121.3411},
-    "林口": {"id":"9194898a8728899b", "lat":25.0714, "lon":121.3719},
-    "大溪": {"id":"08fb9cffedd9df7d", "lat":24.8472, "lon":121.2811},
+    "礁溪": {"id":"9f35112bceaa34e7", "lat":24.8389, "lon":121.7389, "cwa_station_id":"C0UB00"},
+    "東方": {"id":"07d249bc77494442", "lat":25.0381, "lon":121.3614, "cwa_station_id":"C0C680"},
+    "美麗華": {"id":"54a4a424eb9351c2", "lat":25.0758, "lon":121.3411, "cwa_station_id":"C0C690"},
+    "林口": {"id":"9194898a8728899b", "lat":25.0714, "lon":25.0714, "cwa_station_id":"C0AH50"},
+    "大溪": {"id":"08fb9cffedd9df7d", "lat":24.8472, "lon":121.2811, "cwa_station_id":"C0C630"},
 }
 RAW = "https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather-PWA/course-cache/courses/"
 CWA_BASE = "https://opendata.cwa.gov.tw/api/v1/rest/datastore/"
@@ -81,6 +81,20 @@ def distance_km(lat1,lon1,lat2,lon2):
     a=math.sin(dp/2)**2+math.cos(p1)*math.cos(p2)*math.sin(dl/2)**2
     return 2*r*math.asin(math.sqrt(a))
 
+def exact_station(stations, course):
+    """Select the explicitly configured CWA station; never silently substitute another station."""
+    station_id=course.get("cwa_station_id")
+    for s in stations:
+        if isinstance(s,dict) and str(s.get("StationId","")).strip()==station_id:
+            lat,lon=station_coordinates(s)
+            if lat is None:
+                return {"station_id":station_id,"station_name":s.get("StationName"),
+                        "distance_km":None,"latitude":None,"longitude":None,"record":s}
+            return {"station_id":station_id,"station_name":s.get("StationName"),
+                    "distance_km":round(distance_km(course["lat"],course["lon"],lat,lon),2),
+                    "latitude":lat,"longitude":lon,"record":s}
+    return None
+
 def nearest_station(stations, course):
     ranked=[]
     for s in stations:
@@ -124,7 +138,7 @@ def cwa_snapshot():
     ten_min_stations=datasets["O-A0003-001"]["stations"]
     result={}
     for name,c in COURSES.items():
-        w=nearest_station(weather_stations,c)
+        w=exact_station(weather_stations,c)
         h=nearest_station(hourly_rain_stations,c)
         m=nearest_station(ten_min_stations,c)
         weather=None
@@ -266,7 +280,12 @@ def main():
         cwa_status="error"; cwa_error=str(e); cwa={}
     payload={"schema_version":1,"kind":"five_course_hourly_validation",
         "fetched_at":fetched.isoformat(),"timezone":"Asia/Taipei",
+        "trigger_event":os.getenv("GITHUB_EVENT_NAME","unknown"),
         "target_hour":fetched.strftime("%Y-%m-%dT%H:00"),
+        "target_hour_basis":"execution-hour estimate; scheduled workflow runs at minute 10; late runs must be flagged, not treated as proof of on-time collection",
+        "execution_minute":fetched.minute,
+        "schedule_delay_estimate_minutes":max(0,fetched.minute-10),
+        "schedule_timing_status":("scheduled_near_target" if os.getenv("GITHUB_EVENT_NAME")=="schedule" and 0 <= fetched.minute-10 <= 25 else "scheduled_late_or_unverified" if os.getenv("GITHUB_EVENT_NAME")=="schedule" else "manual_or_unknown"),
         "course_count_expected":5,"cwa_status":cwa_status,"cwa_dataset_status":cwa_dataset_status,
         "cwa_error":cwa_error,
         "cwa_courses":cwa,"courses":{},"provider_key_status":{}}
