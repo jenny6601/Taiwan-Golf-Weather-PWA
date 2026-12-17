@@ -24,28 +24,64 @@ jobs:
         run: |
           python -m py_compile scripts/collect_five_course_validation.py
           python -m py_compile scripts/compare_five_course_hourly_validation.py
-      - name: Verify five-course scope and missing-value policy
+      - name: Run eight offline validation tests
         run: |
           python - <<'PY'
           import importlib.util
+          import unittest
+          from datetime import datetime
           spec = importlib.util.spec_from_file_location("collector", "scripts/collect_five_course_validation.py")
-          module = importlib.util.module_from_spec(spec)
-          spec.loader.exec_module(module)
-          expected = {"礁溪", "東方", "美麗華", "林口", "大溪"}
-          assert set(module.COURSES) == expected, module.COURSES
-          assert module.clean_value(-99) is None
-          assert module.clean_value(-999) is None
-          assert module.clean_value(0) == 0
-          assert module.clean_value(1.25) == 1.25
-          assert module.distance_km(24.0, 121.0, 24.0, 121.0) == 0
-          print("Five-course scope and null/zero handling: PASS")
+          collector = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(collector)
           spec = importlib.util.spec_from_file_location("comparer", "scripts/compare_five_course_hourly_validation.py")
           comparer = importlib.util.module_from_spec(spec)
           spec.loader.exec_module(comparer)
-          assert comparer.within_minutes("2026-12-12T05:50:00+08:00", "2026-12-12T06:00", 10)
-          assert not comparer.within_minutes("2026-12-12T05:49:00+08:00", "2026-12-12T06:00", 10)
-          score = comparer.probability_metric([(1.0, 80.0), (0.0, 20.0)])
-          assert score["rain_probability_brier_score"] == 0.04, score
-          assert score["rain_event_hit_rate_pct"] == 100.0, score
-          print("Same-hour tolerance and rainfall probability scoring: PASS")
+
+          class ValidationTests(unittest.TestCase):
+              def test_1_five_course_scope_and_fixed_ids(self):
+                  self.assertEqual(set(collector.COURSES), {"礁溪", "東方", "美麗華", "林口", "大溪"})
+                  self.assertEqual({v["cwa_station_id"] for v in collector.COURSES.values()},
+                                   {"C0UB00", "C0C680", "C0C690", "C0AH50", "C0C630"})
+
+              def test_2_exact_station_is_selected(self):
+                  course = {"lat":24.8, "lon":121.7, "cwa_station_id":"C0UB00"}
+                  stations = [{"StationId":"OTHER","GeoInfo":{"Coordinates":[{"StationLatitude":24.8,"StationLongitude":121.7}]}},
+                              {"StationId":"C0UB00","GeoInfo":{"Coordinates":[{"StationLatitude":24.81,"StationLongitude":121.71}]}}]
+                  self.assertEqual(collector.exact_station(stations, course)["station_id"], "C0UB00")
+
+              def test_3_missing_fixed_station_never_falls_back(self):
+                  course = {"lat":24.8, "lon":121.7, "cwa_station_id":"C0UB00"}
+                  stations = [{"StationId":"OTHER","GeoInfo":{"Coordinates":[{"StationLatitude":24.8,"StationLongitude":121.7}]}}]
+                  self.assertIsNone(collector.exact_station(stations, course))
+
+              def test_4_missing_values_and_real_zero(self):
+                  self.assertIsNone(collector.clean_value(-99))
+                  self.assertIsNone(collector.clean_value(-999))
+                  self.assertEqual(collector.clean_value(0), 0)
+                  self.assertEqual(collector.clean_value(1.25), 1.25)
+
+              def test_5_distance_calculation(self):
+                  self.assertEqual(collector.distance_km(24.0,121.0,24.0,121.0), 0)
+
+              def test_6_schedule_timing_classification(self):
+                  on_time=collector.schedule_timing_metadata(datetime.fromisoformat("2026-12-17T06:10:00+08:00"),"schedule")
+                  late=collector.schedule_timing_metadata(datetime.fromisoformat("2026-12-17T06:50:00+08:00"),"schedule")
+                  manual=collector.schedule_timing_metadata(datetime.fromisoformat("2026-12-17T06:10:00+08:00"),"workflow_dispatch")
+                  self.assertEqual(on_time["schedule_timing_status"],"scheduled_near_target")
+                  self.assertEqual(late["schedule_timing_status"],"scheduled_late_or_unverified")
+                  self.assertEqual(manual["schedule_timing_status"],"manual_or_unknown")
+
+              def test_7_same_hour_tolerance(self):
+                  self.assertTrue(comparer.within_minutes("2026-12-12T05:50:00+08:00","2026-12-12T06:00",10))
+                  self.assertFalse(comparer.within_minutes("2026-12-12T05:49:00+08:00","2026-12-12T06:00",10))
+
+              def test_8_rain_probability_metrics(self):
+                  score=comparer.probability_metric([(1.0,80.0),(0.0,20.0)])
+                  self.assertAlmostEqual(score["rain_probability_brier_score"],0.04)
+                  self.assertEqual(score["rain_event_hit_rate_pct"],100.0)
+
+          suite=unittest.defaultTestLoader.loadTestsFromTestCase(ValidationTests)
+          result=unittest.TextTestRunner(verbosity=2).run(suite)
+          if not result.wasSuccessful():
+              raise SystemExit(1)
           PY
