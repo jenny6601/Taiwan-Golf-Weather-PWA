@@ -183,6 +183,8 @@ def cwa_snapshot():
         else:
             rain_evidence={"source":"none","amount_mm":None,"interval_minutes":None,"is_hourly_amount":False}
         result[name]={"status":"ok" if course_ok else "partial",
+                      "configured_weather_station_id":c.get("cwa_station_id"),
+                      "weather_station_match":bool(weather and weather.get("station_id")==c.get("cwa_station_id")),
                       "weather_observation":weather,"hourly_rain_observation":hourly,
                       "ten_minute_rain_observation":tenmin,"rainfall_evidence":rain_evidence,
                       "rainfall_rule":"Past1hr is the only hourly amount; 10-minute data is fallback evidence only and is never summed or interpolated."}
