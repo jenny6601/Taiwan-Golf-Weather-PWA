@@ -18,7 +18,7 @@ class FusionTests(unittest.TestCase):
     def test_openweather_pop_is_percent(self):
         row=normalize_row({"time":"0900","pop":0.75,"rain":{"3h":1.2},"main":{"temp":20}},"OpenWeather")
         self.assertEqual(row["rain"],75)
-        self.assertEqual(row["mm"],None)
+        self.assertEqual(row["mm"],1.2)  # OpenWeather rain.3h is a 3-hour accumulation, not hourly
 
     def test_vc_aliases(self):
         row=normalize_row({"time":"2026-12-20T09:00","precipitation_probability":80,
