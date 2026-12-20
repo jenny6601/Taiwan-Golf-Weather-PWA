@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 import json, os, urllib.parse, urllib.request, urllib.error
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 TZ=ZoneInfo("Asia/Taipei")
 COURSES={"礁溪":(24.8389,121.7389),"東方":(25.0381,121.3614),"美麗華":(25.0758,121.3411),"林口":(25.0714,121.3719),"大溪":(24.8472,121.2811)}
-DAY=datetime.now(TZ).date().isoformat()
+DAY=(datetime.now(TZ).date()+timedelta(days=1)).isoformat()
 HOURS={f"{h:02d}:00" for h in range(9,16)}
 def get_json(url):
  req=urllib.request.Request(url,headers={"User-Agent":"Taiwan-Golf-Weather-recovery-probe/1.0","Accept":"application/json"})
@@ -65,12 +65,9 @@ def cache(branch,provider):
    if not rel:raise RuntimeError("course absent")
    doc=get_json(base+branch+"/"+rel)
    entry=doc.get("courses",{}).get(name,{})
-   if provider=="Visual Crossing":
-    rows=(entry.get(DAY) or {}).get("hourly") or []
-   else:
-    block=((entry.get(DAY) or {}).get("providers") or {}).get(provider,{})
-    if block.get("status") not in ("ok","success"):raise RuntimeError("cache status not ok")
-    rows=block.get("hourly") or []
+   block=((entry.get(DAY) or {}).get("providers") or {}).get(provider,{})
+   if block.get("status") not in ("ok","success"):raise RuntimeError("cache status not ok for target date")
+   rows=block.get("hourly") or []
    matched=[r for r in rows if str(r.get("time",""))[11:16] in HOURS]
    if age>36:raise RuntimeError(f"stale cache {age:.1f}h")
    if not matched:raise RuntimeError("no 09:00-15:00 rows today")
@@ -78,7 +75,7 @@ def cache(branch,provider):
   except Exception as e:out[name]={"status":"failed","reason":str(e)}
  return {"generated_at":idx["generated_at"],"courses":out}
 def main():
- report={"checked_at":datetime.now(TZ).isoformat(),"target_date":DAY,"window":"09:00-15:00 Asia/Taipei","sources":{}}
+ report={"checked_at":datetime.now(TZ).isoformat(),"target_date":DAY,"window":"09:00-15:00 Asia/Taipei (next day)","sources":{}}
  for name,branch,provider in [("Visual Crossing","visual-crossing-cache","Visual Crossing"),("Foreca","foreca-cache","Foreca")]:
   try:report["sources"][name]=cache(branch,provider)
   except Exception as e:report["sources"][name]={"error":str(e),"courses":{}}
