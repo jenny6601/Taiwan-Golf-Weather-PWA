@@ -40,6 +40,8 @@ def normalize_row(row: dict, source: str) -> dict:
     out = {"time": str(row.get("time") or row.get("datetime") or row.get("dateTimeISO") or "")[11:16]}
     for field, keys in aliases.items():
         value = next((row.get(k) for k in keys if row.get(k) is not None), None)
+        if field == "rain" and source == "OpenWeather" and row.get("pop") is not None:
+            value = row.get("pop")
         if field == "temp" and value is None:
             value = (row.get("main") or {}).get("temp")
         if field == "feel" and value is None:
