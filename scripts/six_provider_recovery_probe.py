@@ -3,7 +3,16 @@ import json, os, urllib.parse, urllib.request, urllib.error
 from datetime import datetime, timezone, timedelta
 from zoneinfo import ZoneInfo
 TZ=ZoneInfo("Asia/Taipei")
-COURSES={"礁溪":(24.8389,121.7389),"東方":(25.0381,121.3614),"美麗華":(25.0758,121.3411),"林口":(25.0714,121.3719),"大溪":(24.8472,121.2811)}
+COURSES={}
+def load_courses():
+ url="https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather/main/data/forecast_cache.json"
+ d=get_json(url)
+ courses={}
+ for name,item in d.get("courses",{}).items():
+  lat=item.get("lat");lon=item.get("lon")
+  if lat is not None and lon is not None:courses[name]=(float(lat),float(lon))
+ if len(courses)!=57:raise RuntimeError(f"expected 57 course coordinates, found {len(courses)}")
+ return courses
 DAY=(datetime.now(TZ).date()+timedelta(days=1)).isoformat()
 HOURS={f"{h:02d}:00" for h in range(9,16)}
 def get_json(url):
@@ -75,6 +84,8 @@ def cache(branch,provider):
   except Exception as e:out[name]={"status":"failed","reason":str(e)}
  return {"generated_at":idx["generated_at"],"courses":out}
 def main():
+ global COURSES
+ COURSES=load_courses()
  report={"checked_at":datetime.now(TZ).isoformat(),"target_date":DAY,"window":"09:00-15:00 Asia/Taipei (next day)","sources":{}}
  for name,branch,provider in [("Visual Crossing","visual-crossing-cache","Visual Crossing"),("Foreca","foreca-cache","Foreca")]:
   try:report["sources"][name]=cache(branch,provider)
@@ -84,7 +95,7 @@ def main():
  report["sources"]["Xweather"]={"courses":live(xweather,[os.getenv("XWEATHER_ID","") or os.getenv("XWEATHER_CLIENT_ID",""),os.getenv("XWEATHER_SECRET","") or os.getenv("XWEATHER_CLIENT_SECRET","")])}
  report["sources"]["World Weather Online"]={"courses":live(wwo,[os.getenv("WORLD_WEATHER_ONLINE_SECRET_KEY","") or os.getenv("WORLD_WEATHER_ONLINE_API_KEY","") or os.getenv("WWO_API_KEY","")])}
  for s,b in report["sources"].items():
-  c=b.get("courses",{});b["success_courses"]=sum(x.get("status")=="ok" for x in c.values());b["failed_courses"]=5-b["success_courses"]
+  c=b.get("courses",{});b["success_courses"]=sum(x.get("status")=="ok" for x in c.values());b["failed_courses"]=len(COURSES)-b["success_courses"]
  with open("six-provider-recovery-report.json","w",encoding="utf-8") as f:json.dump(report,f,ensure_ascii=False,indent=2)
  for s,b in report["sources"].items():
   print(f"{s}: {b.get('success_courses',0)}/5")
