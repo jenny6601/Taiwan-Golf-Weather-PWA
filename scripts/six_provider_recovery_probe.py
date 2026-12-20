@@ -33,7 +33,7 @@ def weatherapi(lat,lon,key):
  d=get_json("https://api.weatherapi.com/v1/forecast.json?"+q)
  rows=[r for day in d.get("forecast",{}).get("forecastday",[]) if day.get("date")==DAY for r in day.get("hour",[]) if r.get("time","")[11:16] in HOURS]
  if not rows:raise RuntimeError("no target-date daytime rows")
- return {"rows":len(rows),"rain_probability_rows":sum(r.get("chance_of_rain") is not None for r in rows),"precipitation_rows":sum(r.get("precip_mm") is not None for r in rows)}
+ return {"rows":rows,"row_count":len(rows),"rain_probability_rows":sum(r.get("chance_of_rain") is not None for r in rows),"precipitation_rows":sum(r.get("precip_mm") is not None for r in rows)}
 def openweather(lat,lon,key):
  if not key:raise RuntimeError("OPENWEATHER_API secret missing")
  q=urllib.parse.urlencode({"lat":lat,"lon":lon,"units":"metric","appid":key})
@@ -43,7 +43,7 @@ def openweather(lat,lon,key):
   dt=datetime.fromtimestamp(r["dt"],timezone.utc).astimezone(TZ)
   if dt.date().isoformat()==DAY and dt.strftime("%H:%M") in HOURS:rows.append(r)
  if not rows:raise RuntimeError("no target-date rows (free endpoint is 3-hourly)")
- return {"rows":len(rows),"interval":"3-hour","rain_probability_rows":sum(r.get("pop") is not None for r in rows),"precipitation_rows":sum((r.get("rain") or {}).get("3h") is not None for r in rows)}
+ return {"rows":rows,"row_count":len(rows),"interval":"3-hour","rain_probability_rows":sum(r.get("pop") is not None for r in rows),"precipitation_rows":sum((r.get("rain") or {}).get("3h") is not None for r in rows)}
 def xweather(lat,lon,cid,secret):
  if not cid or not secret:raise RuntimeError("XWEATHER_ID/XWEATHER_SECRET missing")
  q=urllib.parse.urlencode({"client_id":cid,"client_secret":secret,"filter":"1hr"})
@@ -52,7 +52,7 @@ def xweather(lat,lon,cid,secret):
  periods=(d.get("response") or [{}])[0].get("periods") or []
  rows=[r for r in periods if str(r.get("dateTimeISO",""))[:10]==DAY and str(r.get("dateTimeISO",""))[11:16] in HOURS]
  if not rows:raise RuntimeError("no target-date daytime hourly rows")
- return {"rows":len(rows),"rain_probability_rows":sum(r.get("pop") is not None for r in rows),"precipitation_rows":sum(r.get("precipMM") is not None for r in rows)}
+ return {"rows":rows,"row_count":len(rows),"rain_probability_rows":sum(r.get("pop") is not None for r in rows),"precipitation_rows":sum(r.get("precipMM") is not None for r in rows)}
 def wwo(lat,lon,key):
  if not key:raise RuntimeError("WORLD_WEATHER_ONLINE_SECRET_KEY missing")
  q=urllib.parse.urlencode({"key":key,"q":f"{lat},{lon}","format":"json","num_of_days":3,"tp":1,"aqi":"no","alerts":"no"})
@@ -61,7 +61,7 @@ def wwo(lat,lon,key):
  days=(d.get("data") or {}).get("weather") or []
  rows=[r for day in days if day.get("date")==DAY for r in day.get("hourly",[]) if str(r.get("time","")).zfill(4)[:2]+":00" in HOURS]
  if not rows:raise RuntimeError("no target-date daytime rows")
- return {"rows":len(rows),"rain_probability_rows":sum(r.get("chanceofrain") is not None for r in rows),"precipitation_rows":sum(r.get("precipMM") is not None for r in rows)}
+ return {"rows":rows,"row_count":len(rows),"rain_probability_rows":sum(r.get("chanceofrain") is not None for r in rows),"precipitation_rows":sum(r.get("precipMM") is not None for r in rows)}
 def cache(branch,provider):
  base="https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather-PWA/"
  idx=get_json(base+branch+"/index.json")
@@ -80,7 +80,7 @@ def cache(branch,provider):
    matched=[r for r in rows if str(r.get("time",""))[11:16] in HOURS]
    if age>36:raise RuntimeError(f"stale cache {age:.1f}h")
    if not matched:raise RuntimeError("no 09:00-15:00 rows today")
-   out[name]={"status":"ok","rows":len(matched),"age_hours":round(age,1)}
+   out[name]={"status":"ok","rows":matched,"row_count":len(matched),"age_hours":round(age,1)}
   except Exception as e:out[name]={"status":"failed","reason":str(e)}
  return {"generated_at":idx["generated_at"],"courses":out}
 def main():
@@ -98,7 +98,7 @@ def main():
   c=b.get("courses",{});b["success_courses"]=sum(x.get("status")=="ok" for x in c.values());b["failed_courses"]=len(COURSES)-b["success_courses"]
  with open("six-provider-recovery-report.json","w",encoding="utf-8") as f:json.dump(report,f,ensure_ascii=False,indent=2)
  for s,b in report["sources"].items():
-  print(f"{s}: {b.get('success_courses',0)}/5")
+  print(f"{s}: {b.get('success_courses',0)}/{len(COURSES)}")
   for c,v in b.get("courses",{}).items():
    if v.get("status")!="ok":print(f"  {c}: {v.get('reason','failed')}")
 if __name__=="__main__":main()
