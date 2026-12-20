@@ -31,7 +31,10 @@ jobs:
           OPENWEATHER_API: ${{ secrets.OPENWEATHER_API }}
           XWEATHER_ID: ${{ secrets.XWEATHER_ID }}
           XWEATHER_SECRET: ${{ secrets.XWEATHER_SECRET }}
+          XWEATHER_CLIENT_ID: ${{ secrets.XWEATHER_CLIENT_ID }}
+          XWEATHER_CLIENT_SECRET: ${{ secrets.XWEATHER_CLIENT_SECRET }}
           WORLD_WEATHER_ONLINE_SECRET_KEY: ${{ secrets.WORLD_WEATHER_ONLINE_SECRET_KEY }}
+          WORLD_WEATHER_ONLINE_API_KEY: ${{ secrets.WORLD_WEATHER_ONLINE_API_KEY }}
         run: python scripts/six_provider_recovery_probe.py
       - name: Publish report summary
         if: always()
