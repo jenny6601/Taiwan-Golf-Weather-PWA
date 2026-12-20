@@ -50,7 +50,7 @@ jobs:
           print("| Source | Passed | Failed |")
           print("|---|---:|---:|")
           for n,s in d["sources"].items():
-              print(f"| {n} | {s.get('success_courses',0)}/5 | {s.get('failed_courses',5)} |")
+              print(f"| {n} | {s.get('success_courses',0)}/{len(s.get('courses',{}))} | {s.get('failed_courses',5)} |")
               for c,v in s.get("courses",{}).items():
                   if v.get("status")!="ok": print(f"- {n} / {c}: {v.get('reason')}")
           PY
