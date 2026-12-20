@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>V32.3｜12來源融合預覽</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;color:#17212b;background:#f3f6f5}*{box-sizing:border-box}body{margin:0;padding:16px;max-width:900px;margin:auto}.head{background:#123f35;color:#fff;border-radius:16px;padding:20px}.head h1{font-size:23px;margin:0 0 6px}.muted{color:#667085;font-size:13px}.head .muted{color:#d4e5df}.card{background:#fff;border:1px solid #dce5e1;border-radius:14px;padding:15px;margin-top:13px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.metric{background:#f5f8f6;border-radius:10px;padding:12px}.metric b{font-size:24px;display:block;margin:5px 0}.metric small{color:#667085}.pill{display:inline-block;border-radius:99px;background:#e8f3ed;color:#176347;padding:4px 9px;font-size:12px;font-weight:700}.warn{background:#fff4df;color:#8a5200}.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:9px 7px;border-bottom:1px solid #e7ece9;text-align:left;white-space:nowrap}th{color:#53645d}.bar{height:8px;background:#e8eeeb;border-radius:8px;overflow:hidden}.bar i{display:block;height:100%;background:#25845f}.actions{display:flex;gap:8px;flex-wrap:wrap}button{border:0;border-radius:9px;padding:10px 14px;background:#176347;color:white;font-weight:700}button.secondary{background:#e9efec;color:#234438}.notice{line-height:1.55;font-size:13px;color:#52615b}.status{font-weight:700}@media(max-width:560px){body{padding:10px}.grid{grid-template-columns:1fr 1fr}.metric b{font-size:21px}}
+</style></head><body>
+<header class="head"><h1>12 來源融合預報引擎</h1><div class="muted">V32.3 開發預覽｜獨立測試頁，不修改正式版</div><p><span class="pill">缺值容錯</span> <span class="pill">氣溫／降雨分開融合</span> <span class="pill">動態權重</span></p></header>
+<section class="card"><b>融合結果</b><p class="muted" id="status">正在讀取現有公開預報快取…</p><div class="grid">
+<div class="metric"><small>融合氣溫</small><b id="temp">—</b><small id="tempMeta">等待資料</small></div>
+<div class="metric"><small>融合逐時雨量</small><b id="rain">—</b><small id="rainMeta">等待資料</small></div>
+<div class="metric"><small>融合降雨機率</small><b id="prob">—</b><small id="probMeta">等待資料</small></div></div></section>
+<section class="card"><b>來源參與狀態</b><p class="notice">每個來源、每個氣象欄位獨立判斷。某來源缺氣溫，只退出氣溫融合；若仍有雨量，仍可參與降雨融合。缺值不會當成 0。</p><div class="tablewrap"><table><thead><tr><th>來源</th><th>氣溫</th><th>雨量</th><th>機率</th><th>狀態</th></tr></thead><tbody id="sources"></tbody></table></div></section>
+<section class="card"><b>融合規則</b><ul class="notice"><li>有效值才納入該欄位；缺值、NaN、無效值直接略過。</li><li>依資料新鮮度、品質分數及來源權重計算加權平均。</li><li>明顯離群值以 MAD 檢查，避免單一來源拉偏結果。</li><li>來源數不足時仍輸出可用結果，但降低信賴等級並顯示有效來源數。</li><li>本預覽頁目前先讀取既有公開快取；尚未公開的外部來源資料會標示未接入，不會用模擬值冒充實測來源。</li></ul></section>
+<section class="card"><div class="actions"><button onclick="loadData()">重新讀取快取</button><button class="secondary" onclick="location.reload()">重整頁面</button></div><p class="notice" id="detail">目前頁面只驗證融合核心與既有快取可用性；十二來源全量接線需將各外部來源的實際快取格式接入同一標準介面，不能把不存在的資料宣稱為已融合。</p></section>
+<script src="./fusion/12-source-fusion.js"></script>
+<script>
+const SOURCES=["ECMWF IFS","NOAA GFS","DWD ICON","JMA GSM","Canada GEM","ECMWF AIFS","Visual Crossing","Foreca","AccuWeather","WeatherAPI","OpenWeather","Xweather / WWO"];
+function findArrays(o,out=[],depth=0){if(!o||typeof o!=="object"||depth>5)return out;if(Array.isArray(o)){if(o.length&&typeof o[0]==="object")out.push(o);for(const x of o.slice(0,3))findArrays(x,out,depth+1)}else for(const v of Object.values(o))findArrays(v,out,depth+1);return out}
+function firstNum(o,keys){for(const k of keys){const v=o?.[k];if(v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v)))return Number(v)}return null}
+function adapt(raw){
+ const arrays=findArrays(raw);let arr=arrays.sort((a,b)=>b.length-a.length)[0]||[];
+ return arr.map((x,i)=>({id:x.model||x.source||x.provider||("cache-"+i),name:x.model||x.source||x.provider||("快取資料 "+(i+1)),temperatureC:firstNum(x,["temperature_2m","temp","temperature","temp_c","temperatureC"]),rainMm:firstNum(x,["precipitation","precip","rain","rain_mm","precipitation_mm"]),rainProbability:firstNum(x,["precipitation_probability","precipprob","rain_probability","precipitationProbability"]),weight:1,qualityScore:1}));
+}
+function render(rows){
+ const r=TwelveSourceFusion.fuse(rows);const fmt=(v,u)=>v.value===null?"—":v.value+u;
+ document.getElementById("temp").textContent=fmt(r.temperature,"°C");document.getElementById("rain").textContent=fmt(r.rainAmount," mm");document.getElementById("prob").textContent=fmt(r.rainProbability,"%");
+ for(const [id,v,u] of [["tempMeta",r.temperature,"個有效來源"],["rainMeta",r.rainAmount,"個有效來源"],["probMeta",r.rainProbability,"個有效來源"]])document.getElementById(id).textContent=v.count+" "+u+"｜信賴度："+v.confidence;
+ const used=new Set(rows.map(x=>x.name));document.getElementById("sources").innerHTML=SOURCES.map(n=>{const x=rows.find(y=>y.name===n||y.id===n);return "<tr><td>"+n+"</td><td>"+(x?.temperatureC??"—")+"</td><td>"+(x?.rainMm??"—")+"</td><td>"+(x?.rainProbability??"—")+"</td><td>"+(x?"已讀取":"尚未接入")+"</td></tr>"}).join("");
+ document.getElementById("status").textContent="快取解析完成；實際辨識 "+rows.length+" 筆資料列。欄位來源數：氣溫 "+r.temperature.count+"、雨量 "+r.rainAmount.count+"、降雨機率 "+r.rainProbability.count+"。";
+}
+async function loadData(){
+ const status=document.getElementById("status");status.textContent="讀取中…";
+ try{const res=await fetch("https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather/main/data/forecast_cache.json?ts="+Date.now(),{cache:"no-store"});if(!res.ok)throw Error("HTTP "+res.status);const raw=await res.json();const rows=adapt(raw);render(rows);document.getElementById("detail").textContent="讀取來源：原始 Taiwan-Golf-Weather 公開 forecast_cache.json。此快取目前主要承載 Open-Meteo 模型資料；外部 API 尚未公開的資料不會被虛構。";}
+ catch(e){status.textContent="快取讀取失敗："+e.message;document.getElementById("detail").textContent="網路或 CORS 讀取失敗；請稍後重試。";}
+}
+loadData();
+</script></body></html>
