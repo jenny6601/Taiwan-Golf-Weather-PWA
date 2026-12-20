@@ -41,7 +41,7 @@ jobs:
           WORLD_WEATHER_ONLINE_SECRET_KEY: ${{ secrets.WORLD_WEATHER_ONLINE_SECRET_KEY }}
           WORLD_WEATHER_ONLINE_API_KEY: ${{ secrets.WORLD_WEATHER_ONLINE_API_KEY }}
         run: python scripts/six_provider_recovery_probe.py
-      - name: Publish report summary
+      - name: Download six-model cache and build twelve-source fusion\n        if: success()\n        run: |\n          curl -fsSL https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather/main/data/forecast_cache.json -o forecast_cache.json\n          python -m py_compile scripts/build_twelve_source_fusion.py\n          python scripts/build_twelve_source_fusion.py --models forecast_cache.json --providers six-provider-recovery-report.json --output twelve-source-fusion-cache.json\n      - name: Publish report summary
         if: always()
         run: |
           if [ -f six-provider-recovery-report.json ]; then
@@ -64,6 +64,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: six-provider-recovery-report-${{ github.run_id }}
-          path: six-provider-recovery-report.json
+          path: |\n            six-provider-recovery-report.json\n            twelve-source-fusion-cache.json
           if-no-files-found: warn
           retention-days: 30
