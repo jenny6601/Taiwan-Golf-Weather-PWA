@@ -81,8 +81,8 @@ def main():
   except Exception as e:report["sources"][name]={"error":str(e),"courses":{}}
  report["sources"]["WeatherAPI"]={"courses":live(weatherapi,[os.getenv("WEATHERAPI_KEY","")])}
  report["sources"]["OpenWeather"]={"courses":live(openweather,[os.getenv("OPENWEATHER_API","")])}
- report["sources"]["Xweather"]={"courses":live(xweather,[os.getenv("XWEATHER_ID",""),os.getenv("XWEATHER_SECRET","")])}
- report["sources"]["World Weather Online"]={"courses":live(wwo,[os.getenv("WORLD_WEATHER_ONLINE_SECRET_KEY","")])}
+ report["sources"]["Xweather"]={"courses":live(xweather,[os.getenv("XWEATHER_ID","") or os.getenv("XWEATHER_CLIENT_ID",""),os.getenv("XWEATHER_SECRET","") or os.getenv("XWEATHER_CLIENT_SECRET","")])}
+ report["sources"]["World Weather Online"]={"courses":live(wwo,[os.getenv("WORLD_WEATHER_ONLINE_SECRET_KEY","") or os.getenv("WORLD_WEATHER_ONLINE_API_KEY","") or os.getenv("WWO_API_KEY","")])}
  for s,b in report["sources"].items():
   c=b.get("courses",{});b["success_courses"]=sum(x.get("status")=="ok" for x in c.values());b["failed_courses"]=5-b["success_courses"]
  with open("six-provider-recovery-report.json","w",encoding="utf-8") as f:json.dump(report,f,ensure_ascii=False,indent=2)
