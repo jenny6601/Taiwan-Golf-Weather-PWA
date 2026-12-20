@@ -24,7 +24,8 @@ jobs:
         with:
           python-version: "3.12"
       - name: Syntax check
-        run: python -m py_compile scripts/six_provider_recovery_probe.py
+        run: python -m py_compile scripts/six_provider_recovery_probe.py scripts/twelve_source_fusion.py tests/test_twelve_source_fusion.py
+          python -m unittest tests.test_twelve_source_fusion -v
       - name: Probe six providers for five representative courses
         env:
           WEATHERAPI_KEY: ${{ secrets.WEATHERAPI_KEY }}
