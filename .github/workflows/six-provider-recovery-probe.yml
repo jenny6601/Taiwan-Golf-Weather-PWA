@@ -5,6 +5,8 @@ on:
       - dev/six-provider-recovery-20261220
     paths:
       - "scripts/six_provider_recovery_probe.py"
+      - "scripts/twelve_source_fusion.py"
+      - "tests/test_twelve_source_fusion.py"
       - ".github/workflows/six-provider-recovery-probe.yml"
   workflow_dispatch:
 permissions:
