@@ -1,0 +1,61 @@
+name: Six-provider recovery probe (development only)
+on:
+  push:
+    branches:
+      - dev/six-provider-recovery-20261220
+    paths:
+      - "scripts/six_provider_recovery_probe.py"
+      - ".github/workflows/six-provider-recovery-probe.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: six-provider-recovery-dev
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev/six-provider-recovery-20261220
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Syntax check
+        run: python -m py_compile scripts/six_provider_recovery_probe.py
+      - name: Probe six providers for five representative courses
+        env:
+          WEATHERAPI_KEY: ${{ secrets.WEATHERAPI_KEY }}
+          OPENWEATHER_API: ${{ secrets.OPENWEATHER_API }}
+          XWEATHER_ID: ${{ secrets.XWEATHER_ID }}
+          XWEATHER_SECRET: ${{ secrets.XWEATHER_SECRET }}
+          WORLD_WEATHER_ONLINE_SECRET_KEY: ${{ secrets.WORLD_WEATHER_ONLINE_SECRET_KEY }}
+        run: python scripts/six_provider_recovery_probe.py
+      - name: Publish report summary
+        if: always()
+        run: |
+          if [ -f six-provider-recovery-report.json ]; then
+            python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          d=json.load(open("six-provider-recovery-report.json",encoding="utf-8"))
+          print("# Six-provider recovery probe")
+          print(f"- Checked: {d['checked_at']}")
+          print(f"- Target date: {d['target_date']}")
+          print("| Source | Passed | Failed |")
+          print("|---|---:|---:|")
+          for n,s in d["sources"].items():
+              print(f"| {n} | {s.get('success_courses',0)}/5 | {s.get('failed_courses',5)} |")
+              for c,v in s.get("courses",{}).items():
+                  if v.get("status")!="ok": print(f"- {n} / {c}: {v.get('reason')}")
+          PY
+          fi
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: six-provider-recovery-report-${{ github.run_id }}
+          path: six-provider-recovery-report.json
+          if-no-files-found: warn
+          retention-days: 30
