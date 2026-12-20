@@ -29,6 +29,7 @@ jobs:
         env:
           WEATHERAPI_KEY: ${{ secrets.WEATHERAPI_KEY }}
           OPENWEATHER_API: ${{ secrets.OPENWEATHER_API }}
+          XWEATHER_API_KEY: ${{ secrets.XWEATHER_API_KEY }}
           XWEATHER_ID: ${{ secrets.XWEATHER_ID }}
           XWEATHER_SECRET: ${{ secrets.XWEATHER_SECRET }}
           XWEATHER_CLIENT_ID: ${{ secrets.XWEATHER_CLIENT_ID }}
