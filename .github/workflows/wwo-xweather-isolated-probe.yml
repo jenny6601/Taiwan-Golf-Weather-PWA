@@ -33,12 +33,18 @@ jobs:
         with:
           python-version: "3.12"
 
+      - name: Run offline syntax and parser tests
+        working-directory: source
+        run: |
+          python -m py_compile scripts/provider_probe_wwo_xweather.py
+          python -m unittest tests/test_provider_probe_wwo_xweather.py
+
       - name: Run one-request-per-provider probe
         working-directory: source
         env:
-          WORLD_WEATHER_ONLINE_API_KEY: \${{ secrets.WORLD_WEATHER_ONLINE_API_KEY }}
-          XWEATHER_CLIENT_ID: \${{ secrets.XWEATHER_CLIENT_ID }}
-          XWEATHER_CLIENT_SECRET: \${{ secrets.XWEATHER_CLIENT_SECRET }}
+          WORLD_WEATHER_ONLINE_API_KEY: ${{ secrets.WORLD_WEATHER_ONLINE_API_KEY }}
+          XWEATHER_CLIENT_ID: ${{ secrets.XWEATHER_CLIENT_ID }}
+          XWEATHER_CLIENT_SECRET: ${{ secrets.XWEATHER_CLIENT_SECRET }}
         run: |
           python scripts/provider_probe_wwo_xweather.py \
             --index ../course-cache-data/index.json \
@@ -49,7 +55,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wwo-xweather-probe-\${{ github.run_id }}
-          path: \${{ runner.temp }}/wwo-xweather-probe.json
+          name: wwo-xweather-probe-${{ github.run_id }}
+          path: ${{ runner.temp }}/wwo-xweather-probe.json
           if-no-files-found: warn
           retention-days: 90
