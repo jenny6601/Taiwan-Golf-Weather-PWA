@@ -1,0 +1,55 @@
+name: WWO and Xweather isolated API probe
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wwo-xweather-isolated-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout isolated development branch
+        uses: actions/checkout@v4
+        with:
+          ref: dev/wwo-xweather-integration
+          path: source
+
+      - name: Checkout read-only course cache
+        uses: actions/checkout@v4
+        with:
+          ref: course-cache
+          path: course-cache-data
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run one-request-per-provider probe
+        working-directory: source
+        env:
+          WORLD_WEATHER_ONLINE_API_KEY: \${{ secrets.WORLD_WEATHER_ONLINE_API_KEY }}
+          XWEATHER_CLIENT_ID: \${{ secrets.XWEATHER_CLIENT_ID }}
+          XWEATHER_CLIENT_SECRET: \${{ secrets.XWEATHER_CLIENT_SECRET }}
+        run: |
+          python scripts/provider_probe_wwo_xweather.py \
+            --index ../course-cache-data/index.json \
+            --course "礁溪" \
+            --output "$RUNNER_TEMP/wwo-xweather-probe.json"
+
+      - name: Upload sanitized probe report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wwo-xweather-probe-\${{ github.run_id }}
+          path: \${{ runner.temp }}/wwo-xweather-probe.json
+          if-no-files-found: warn
+          retention-days: 90
