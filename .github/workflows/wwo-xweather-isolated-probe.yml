@@ -52,6 +52,7 @@ jobs:
           python scripts/provider_probe_wwo_xweather.py \
             --index ../course-cache-data/index.json \
             --course "礁溪" \
+            --target-date "2027-01-03" \
             --output "$RUNNER_TEMP/wwo-xweather-probe.json"
 
       - name: Upload sanitized probe report
