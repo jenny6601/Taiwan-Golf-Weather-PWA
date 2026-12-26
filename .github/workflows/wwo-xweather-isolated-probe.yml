@@ -55,11 +55,21 @@ jobs:
             --target-date "2027-01-03" \
             --output "$RUNNER_TEMP/wwo-xweather-probe.json"
 
-      - name: Upload sanitized probe report
+      - name: Run WeatherAPI forecast probe
+        working-directory: source
+        env:
+          WEATHERAPI_API_KEY: ${{ secrets.WEATHERAPI_API_KEY }}
+        run: |
+          python -m py_compile scripts/provider_probe_weatherapi.py
+          python scripts/provider_probe_weatherapi.py
+
+      - name: Upload sanitized probe reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wwo-xweather-probe-${{ github.run_id }}
-          path: ${{ runner.temp }}/wwo-xweather-probe.json
+          name: wwo-xweather-weatherapi-probe-${{ github.run_id }}
+          path: |
+            ${{ runner.temp }}/wwo-xweather-probe.json
+            ${{ runner.temp }}/weatherapi-probe.json
           if-no-files-found: warn
           retention-days: 90
