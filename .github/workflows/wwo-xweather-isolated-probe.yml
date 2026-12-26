@@ -58,7 +58,7 @@ jobs:
       - name: Run WeatherAPI forecast probe
         working-directory: source
         env:
-          WEATHERAPI_API_KEY: ${{ secrets.WEATHERAPI_API_KEY }}
+          WEATHERAPI_API_KEY: ${{ secrets.WEATHERAPI_KEY }}
         run: |
           python -m py_compile scripts/provider_probe_weatherapi.py
           python scripts/provider_probe_weatherapi.py
