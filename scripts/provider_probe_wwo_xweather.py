@@ -123,7 +123,10 @@ def xweather_probe(client_id: str, client_secret: str, lat: float, lon: float, t
         "client_id": client_id,
         "client_secret": client_secret,
         "filter": "1hr",
-        "plimit": 240,
+        "from": f"{target.isoformat()}T06:00:00+08:00",
+        "to": f"{target.isoformat()}T18:00:00+08:00",
+        "plimit": 25,
+        "pskip": 0,
         "limit": 1,
     })
     location = urllib.parse.quote(f"{lat:.5f},{lon:.5f}", safe=",")
@@ -177,6 +180,11 @@ def xweather_probe(client_id: str, client_secret: str, lat: float, lon: float, t
             })
     result = summarize_provider("Xweather", http_status, rows, target.isoformat())
     result["period_count"] = len(periods)
+    result["response_count"] = len(response)
+    result["response_interval"] = response[0].get("interval")
+    result["response_timezone"] = (response[0].get("loc") or {}).get("timezone")
+    result["period_first_time"] = str(periods[0].get("dateTimeISO") or periods[0].get("validTime"))[:40] if periods else None
+    result["period_last_time"] = str(periods[-1].get("dateTimeISO") or periods[-1].get("validTime"))[:40] if periods else None
     result["period_time_samples"] = time_samples
     return result
 
@@ -233,7 +241,7 @@ def main() -> int:
         "checked_at_taipei": now_taipei().isoformat(),
         "course": args.course,
         "timezone": "Asia/Taipei",
-        "target_date_taipei": (now_taipei().date() + timedelta(days=1)).isoformat(),
+        "target_date_taipei": args.target_date.isoformat(),
         "providers": {},
         "security": {
             "credential_values_logged": False,
