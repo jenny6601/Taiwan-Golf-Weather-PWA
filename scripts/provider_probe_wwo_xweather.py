@@ -84,7 +84,7 @@ def wwo_probe(api_key: str, lat: float, lon: float, target: date) -> dict:
     params = urllib.parse.urlencode({
         "key": api_key,
         "q": f"{lat:.5f},{lon:.5f}",
-        "num_of_days": 2,
+        "num_of_days": max(1, min(14, (target - now_taipei().date()).days + 1)),
         "tp": 1,
         "fx": "yes",
         "cc": "no",
@@ -123,7 +123,7 @@ def xweather_probe(client_id: str, client_secret: str, lat: float, lon: float, t
         "client_id": client_id,
         "client_secret": client_secret,
         "filter": "1hr",
-        "plimit": 48,
+        "plimit": 240,
         "limit": 1,
     })
     location = urllib.parse.quote(f"{lat:.5f},{lon:.5f}", safe=",")
@@ -210,6 +210,7 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--index", required=True, type=Path)
     parser.add_argument("--course", default=TARGET_COURSE)
+    parser.add_argument("--target-date", type=date.fromisoformat, required=True, help="Forecast valid date in Asia/Taipei, YYYY-MM-DD")
     parser.add_argument("--output", default="wwo-xweather-probe.json", type=Path)
     args = parser.parse_args()
 
@@ -226,7 +227,13 @@ def main() -> int:
             "production_cache_written": False,
         },
     }
-    target = now_taipei().date() + timedelta(days=1)
+    target = args.target_date
+    days_ahead = (target - now_taipei().date()).days
+    if days_ahead < 0 or days_ahead > 13:
+        report["fatal_error"] = {"status": "failed", "error_type": "target_date_outside_supported_14_day_window"}
+        args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+        return 2
     try:
         lat, lon = course_coordinates(args.index, args.course)
         report["coordinates"] = {"lat": lat, "lon": lon}
