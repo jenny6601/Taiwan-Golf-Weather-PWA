@@ -125,9 +125,7 @@ def xweather_probe(client_id: str, client_secret: str, lat: float, lon: float, t
         "filter": "1hr",
         "from": f"{target.isoformat()}T06:00:00+08:00",
         "to": f"{target.isoformat()}T18:00:00+08:00",
-        "plimit": 25,
-        "pskip": 0,
-        "limit": 1,
+        "limit": 25,
     })
     location = urllib.parse.quote(f"{lat:.5f},{lon:.5f}", safe=",")
     url = f"https://data.api.xweather.com/forecasts/{location}?{params}"
