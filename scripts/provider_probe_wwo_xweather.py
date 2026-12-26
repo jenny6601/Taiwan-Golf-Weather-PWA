@@ -142,9 +142,20 @@ def xweather_probe(client_id: str, client_secret: str, lat: float, lon: float, t
     if not response:
         return {"status": "failed", "error_type": "empty_response", "http_status": http_status}
     periods = response[0].get("periods") or []
+    # Safe diagnostics: expose only timestamp field types/examples and period bounds,
+    # never the provider payload or credentials.
+    time_samples = []
+    for item in periods[:3] + periods[-3:]:
+        time_samples.append({
+            "dateTimeISO": str(item.get("dateTimeISO"))[:40] if item.get("dateTimeISO") is not None else None,
+            "dateTimeISO_type": type(item.get("dateTimeISO")).__name__ if item.get("dateTimeISO") is not None else None,
+            "validTime": str(item.get("validTime"))[:40] if item.get("validTime") is not None else None,
+            "validTime_type": type(item.get("validTime")).__name__ if item.get("validTime") is not None else None,
+            "timestamp_type": type(item.get("timestamp")).__name__ if item.get("timestamp") is not None else None,
+        })
     rows = []
     for item in periods:
-        raw_time = item.get("dateTimeISO") or item.get("validTime")
+        raw_time = item.get("dateTimeISO") or item.get("validTime") or item.get("timestamp")
         if not raw_time:
             continue
         try:
@@ -164,7 +175,10 @@ def xweather_probe(client_id: str, client_secret: str, lat: float, lon: float, t
                 "humidity_pct": number_or_none(item.get("humidity")),
                 "weather": item.get("weather") or item.get("weatherPrimary"),
             })
-    return summarize_provider("Xweather", http_status, rows, target.isoformat())
+    result = summarize_provider("Xweather", http_status, rows, target.isoformat())
+    result["period_count"] = len(periods)
+    result["period_time_samples"] = time_samples
+    return result
 
 
 def number_or_none(value):
