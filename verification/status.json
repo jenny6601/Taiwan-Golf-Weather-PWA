@@ -1,9 +1,9 @@
 {
-  "generated_at": "2026-12-26T15:11:02.141020+08:00",
-  "latest_observation_snapshot_at": "2026-12-26T07:10:44.833407+00:00",
+  "generated_at": "2026-12-26T22:11:04.958658+08:00",
+  "latest_observation_snapshot_at": "2026-12-26T14:10:49.665724+00:00",
   "observation_archive": {
     "status": "archived",
-    "snapshot_at": "2026-12-26T07:10:44.833407+00:00",
+    "snapshot_at": "2026-12-26T14:10:49.665724+00:00",
     "course_count": 57,
     "age_minutes": 0.3,
     "coverage": {
