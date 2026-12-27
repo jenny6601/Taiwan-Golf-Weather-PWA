@@ -702,7 +702,7 @@ footer{color:var(--muted);font-size:12px;padding:18px 0}
 </section>
 <section class="card provider-panel" id="commercialProviderPanel">
 <h3>八來源逐時預報整合狀態</h3>
-<p class="muted">Visual Crossing 與 Foreca 已接入正式逐時預報融合，與六個 Open-Meteo 數值模式共同計算使用者看到的氣溫、體感、降雨、風速及其他欄位。系統先檢查快取新鮮度與逐時資料完整度；通過檢查的來源才參與當次融合。尚未達歷史驗證門檻的欄位採可用來源中位數，不使用未經驗證的權重。</p>
+<p class="muted">V33 已將六個 Open-Meteo 數值模式、Visual Crossing、Foreca、WWO、Xweather、WeatherAPI 納入同一逐時融合模組（共11個資料流）。每個來源先檢查快取新鮮度與逐時欄位完整度；有效資料才參與融合。初始權重採保守配置，並由 CWA 實測逐步校正；單一來源缺資料不會中斷其他來源。</p>
 <div class="provider-grid">
 <div class="provider-card"><strong>Visual Crossing Timeline API</strong><span class="provider-pill">已整合｜57座球場15天逐時</span><div class="provider-status" id="visualCrossingProviderStatus">等待每日 GitHub Actions 更新全台預報快取。</div><div class="provider-links"><a href="https://www.visualcrossing.com/weather-api/" rel="noopener" target="_blank">API 文件</a><a href="https://www.visualcrossing.com/resources/documentation/weather-api/free-weather-api-no-key/" rel="noopener" target="_blank">免費方案說明</a></div></div>
 <div class="provider-card"><strong>Windy Point Forecast</strong><span class="provider-pill">免費測試資料不可上線</span><div class="provider-status" id="windyProviderStatus">尚未設定正式 API；Trial 僅供開發測試，回傳資料隨機擾動。</div><div class="provider-links"><a href="https://api.windy.com/point-forecast/pricing" rel="noopener" target="_blank">方案與價格</a><a href="https://api.windy.com/" rel="noopener" target="_blank">申請 API Key</a></div></div>
