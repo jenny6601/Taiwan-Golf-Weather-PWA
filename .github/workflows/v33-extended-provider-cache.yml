@@ -2,6 +2,8 @@ name: V33 publish WWO Xweather WeatherAPI quick-five cache
 
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "30 18 * * *"
   push:
     branches: [preview/v33-11stream-fusion-quick5-20261227]
     paths:
@@ -23,7 +25,7 @@ jobs:
       - name: Checkout V33 development branch
         uses: actions/checkout@v4
         with:
-          ref: preview/v33-11stream-fusion-quick5-20261227
+          ref: ${{ github.ref }}
           path: source
       - name: Checkout read-only course index
         uses: actions/checkout@v4
