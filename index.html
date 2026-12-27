@@ -2713,7 +2713,7 @@ async function loadV2ProviderRows(provider,courseName,date){
   wind:x.wind_speed_10m??null,gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,
   rh:x.relative_humidity_2m??null,cloud:x.cloud_cover??null,uv:x.uv_index??null,
   code:toCode(x.conditions||x.icon||x.symbol),
-  available:hasNumericValue(x.temperature_2m)&&(hasNumericValue(x.precipitation)||hasNumericValue(x.precipitation_probability)||hasNumericValue(x.wind_speed_10m))
+  available:hasNumericValue(x.temperature_2m)||hasNumericValue(x.precipitation)||hasNumericValue(x.precipitation_probability)||hasNumericValue(x.wind_speed_10m)
  })).filter(x=>/^\d{2}:\d{2}$/.test(x.time));
  return {rows,generatedAt:loaded.index.generated_at,horizon:loaded.index.hourly_horizon||loaded.index.forecast_horizon||""};
 }
