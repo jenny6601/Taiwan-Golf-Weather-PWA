@@ -102,7 +102,7 @@ def main():
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
     start=now().date()
-    creds={"WWO":os.getenv("WORLD_WEATHER_ONLINE_API_KEY","").strip(),"Xweather":(os.getenv("XWEATHER_CLIENT_ID","").strip(),os.getenv("XWEATHER_CLIENT_SECRET","").strip()),"WeatherAPI":os.getenv("WEATHERAPI_API_KEY","").strip()}
+    creds={"WWO":os.getenv("WORLD_WEATHER_ONLINE_API_KEY","").strip(),"Xweather":(os.getenv("XWEATHER_CLIENT_ID","").strip(),os.getenv("XWEATHER_CLIENT_SECRET","").strip()),"WeatherAPI":next((os.getenv(k,"").strip() for k in ("WEATHERAPI_API_KEY","WEATHERAPI_KEY","WEATHER_API_KEY","WEATHERAPI_TOKEN") if os.getenv(k,"").strip()),"") }
     out={"schema_version":1,"provider":"WWO + Xweather + WeatherAPI","generated_at":now().isoformat(),"timezone":"Asia/Taipei","forecast_horizon":"up to 14 days","scope":"homepage-quick-five","course_count":5,"courses":{}}
     stats={p:{"success_courses":0,"hourly_rows":0,"dates":0} for p in PROVIDERS}
     for name in COURSES:
