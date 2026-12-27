@@ -11,7 +11,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 TZ=ZoneInfo("Asia/Taipei")
-COURSES=("東方","礁溪","美麗華","林口","大溪")
+
 PROVIDERS=("WWO","Xweather","WeatherAPI")
 TIMEOUT=30
 
@@ -31,8 +31,8 @@ def safe_error(exc):
     if isinstance(exc,urllib.error.URLError): return {"status":"failed","error_type":"network_or_timeout"}
     if isinstance(exc,json.JSONDecodeError): return {"status":"failed","error_type":"invalid_json"}
     return {"status":"failed","error_type":type(exc).__name__}
-def get_coords(index_path,name):
-    index=json.loads(index_path.read_text(encoding="utf-8"))
+def get_coords(index_path,name,index=None):
+    index=index or json.loads(index_path.read_text(encoding="utf-8"))
     rel=index.get("courses",{}).get(name)
     if not rel: raise ValueError("course_not_found")
     doc=json.loads((index_path.parent/rel).read_text(encoding="utf-8"))
@@ -102,11 +102,15 @@ def main():
     p.add_argument("--output",type=Path,required=True)
     a=p.parse_args()
     start=now().date()
+    course_index=json.loads(a.index.read_text(encoding="utf-8"))
+    course_names=sorted(course_index.get("courses",{}))
+    if len(course_names)!=57: raise SystemExit(f"Expected 57 courses, found {len(course_names)}")
     creds={"WWO":os.getenv("WORLD_WEATHER_ONLINE_API_KEY","").strip(),"Xweather":(os.getenv("XWEATHER_CLIENT_ID","").strip(),os.getenv("XWEATHER_CLIENT_SECRET","").strip()),"WeatherAPI":next((os.getenv(k,"").strip() for k in ("WEATHERAPI_API_KEY","WEATHERAPI_KEY","WEATHER_API_KEY","WEATHERAPI_TOKEN") if os.getenv(k,"").strip()),"") }
-    out={"schema_version":1,"provider":"WWO + Xweather + WeatherAPI","generated_at":now().isoformat(),"timezone":"Asia/Taipei","forecast_horizon":"up to 14 days","scope":"homepage-quick-five","course_count":5,"courses":{}}
+    out={"schema_version":1,"provider":"WWO + Xweather + WeatherAPI","generated_at":now().isoformat(),"timezone":"Asia/Taipei","forecast_horizon":"up to 14 days","scope":"all-57-courses","course_count":57,"courses":{}}
     stats={p:{"success_courses":0,"hourly_rows":0,"dates":0} for p in PROVIDERS}
-    for name in COURSES:
-        lat,lon=get_coords(a.index,name)
+    for position,name in enumerate(course_names,1):
+        lat,lon=get_coords(a.index,name,course_index)
+        print(f"Processing course {position}/57",flush=True)
         course_dates={}
         for provider in PROVIDERS:
             credential=creds[provider]
@@ -133,5 +137,5 @@ def main():
     out["provider_summary"]=stats
     a.output.mkdir(parents=True,exist_ok=True)
     (a.output/"index.json").write_text(json.dumps(out,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
-    print(json.dumps({"generated_at":out["generated_at"],"course_count":5,"provider_summary":stats,"credentials_logged":False,"raw_payloads_saved":False},ensure_ascii=False))
+    print(json.dumps({"generated_at":out["generated_at"],"course_count":57,"provider_summary":stats,"credentials_logged":False,"raw_payloads_saved":False},ensure_ascii=False))
 if __name__=="__main__": main()
