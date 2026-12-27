@@ -54,3 +54,5 @@ jobs:
           while IFS= read -r file; do node --check "$file"; done < /tmp/v33-inline-list
       - name: 11-stream fusion regression tests
         run: node tests/consensus-fusion.test.js
+      - name: Existing forecast regression tests
+        run: python -m unittest discover -s tests -v
