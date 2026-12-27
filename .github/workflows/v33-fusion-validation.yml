@@ -8,7 +8,7 @@ on:
       - 'index.html'
       - 'scripts/provider_probe_three.py'
       - 'scripts/build_extended_provider_cache.py'
-      - 'tests/consensus-fusion.test.js'
+      - 'tests/**'
       - '.github/workflows/v33-fusion-validation.yml'
 
 permissions:
