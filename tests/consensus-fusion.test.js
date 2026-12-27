@@ -41,7 +41,7 @@ const external = {
 const fused = consensusRows(core, null, null, external, {})[0];
 assert.equal(fused.sourceCount, 8);
 assert.equal(fused.modelCount, 8);
-assert.ok(Math.abs(fused.temp - 22.836666666666662) < 1e-8);
+assert.ok(Math.abs(fused.temp - 22.836666666666662) < 1e-8, `actual fused temp=${fused.temp}`);
 assert.equal(fused.rain, 0);
 assert.equal(fused.mm, 0);
 assert.ok(Math.abs(fused.wind - 3.3) < 1e-8);
