@@ -46,8 +46,8 @@ jobs:
           from pathlib import Path
           idx=json.loads(Path("../course-cache-data/index.json").read_text(encoding="utf-8"))
           assert idx.get("course_count")==57
-          assert all(n in idx.get("courses",{}) for n in ("東方","礁溪","美麗華","林口","大溪"))
-          print("57-course index and homepage quick-five verified.")
+          assert len(idx.get("courses",{}))==57
+          print("57-course index verified.")
           PY
       - name: Fetch three providers once per homepage course
         working-directory: source
@@ -70,14 +70,14 @@ jobs:
           from pathlib import Path
           root=Path(os.environ["CACHE_OUT"])
           idx=json.loads((root/"index.json").read_text(encoding="utf-8"))
-          assert idx.get("course_count")==5
-          assert set(idx.get("courses",{}))=={"東方","礁溪","美麗華","林口","大溪"}
+          assert idx.get("course_count")==57
+          assert len(idx.get("courses",{}))==57
           rows=0
           for name,rel in idx["courses"].items():
               doc=json.loads((root/rel).read_text(encoding="utf-8"))
               course=doc["courses"][name]
               rows += sum(len(v.get("hourly",[])) for day in course.values() for v in day.get("providers",{}).values())
-          print(f"Validated five homepage quick courses; {rows} provider-hour rows.")
+          print(f"Validated all 57 courses; {rows} provider-hour rows.")
           PY
       - name: Publish isolated cache branch
         working-directory: source
@@ -96,5 +96,5 @@ jobs:
           git clean -fdx
           cp -R "$CACHE_OUT/." .
           git add -A
-          git commit -m "Publish WWO Xweather WeatherAPI quick-five cache"
+          git commit -m "Publish WWO Xweather WeatherAPI all-57 cache"
           git push origin extended-provider-cache
