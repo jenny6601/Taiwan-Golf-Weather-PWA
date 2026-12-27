@@ -2586,7 +2586,7 @@ function robustTemperatureValue(pairs,weights=null,biasCorrections={}){
  const sample=valid.length>=5&&kept.length>=3?kept:valid;
  const usableWeights=weights?sample.filter(x=>Number(weights[x.name])>0):[];
  let value=null;
- if(usableWeights.length>=3){
+ if(usableWeights.length>=1){
   const total=usableWeights.reduce((z,x)=>z+Number(weights[x.name]),0);
   if(total>0)value=usableWeights.reduce((z,x)=>z+x.value*Number(weights[x.name]),0)/total;
  }
@@ -2599,7 +2599,7 @@ function robustTemperatureValue(pairs,weights=null,biasCorrections={}){
 }
 function spread(values){const a=values.filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);return a.length>=2?Math.max(...a)-Math.min(...a):null;}
 function circularMean(values){const a=values.filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);if(!a.length)return null;let x=0,y=0;a.forEach(v=>{x+=Math.cos(v*Math.PI/180);y+=Math.sin(v*Math.PI/180)});return (Math.atan2(y,x)*180/Math.PI+360)%360;}
-function weightedRainValue(pairs,weights,key,minSources=3){
+function weightedRainValue(pairs,weights,key,minSources=1){
  if(!weights)return null;
  const usable=pairs.filter(x=>x.row&&x.row[key]!==null&&x.row[key]!==undefined&&Number.isFinite(Number(x.row[key]))&&Number(weights[x.name])>0);
  if(usable.length<minSources)return null;
@@ -3164,7 +3164,7 @@ async function loadForecast(p,date,forceRefresh=false){
  }
 
  // V2：讀取 Visual Crossing 與 Foreca 獨立逐時快取；通過各自新鮮度檢查後，納入八來源逐欄位融合。
- // 歷史權重只套用於已達樣本門檻的變數；即時有效來源不足三個時，一律回退可用來源中位數。
+ // 每個小時、每個欄位獨立使用有效來源；缺值來源不進入分母，剩餘權重自動正規化。
  const providerNames=["Visual Crossing","Foreca","WWO","Xweather","WeatherAPI"];
  const providerResults=await Promise.allSettled(providerNames.map(label=>loadV2ProviderRows(label,p.name,date)));
  active.v2ProviderStatus={};
@@ -3172,8 +3172,8 @@ async function loadForecast(p,date,forceRefresh=false){
   const r=providerResults[i];
   if(r.status==="fulfilled"){
    const rows=(r.value.rows||[]).filter(row=>row.available!==false);
-   if(rows.length>=9)active.externalProviderRows[label]=rows;
-   active.v2ProviderStatus[label]={available:rows.length>0,usable:rows.length>=9,complete:rows.length>=13,count:rows.length,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
+   if(rows.length)active.externalProviderRows[label]=rows;
+   active.v2ProviderStatus[label]={available:rows.length>0,usable:rows.length>0,complete:rows.length>=13,count:rows.length,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
   }else active.v2ProviderStatus[label]={available:false,complete:false,count:0,error:r.reason?.message||String(r.reason)};
  });
  const openMeteoCount=Object.keys(active.modelRows).filter(name=>modelDefs.some(m=>m[0]===name)).length;
