@@ -1,0 +1,100 @@
+name: V33 publish WWO Xweather WeatherAPI quick-five cache
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 18 * * *"
+  push:
+    branches: [preview/v33-11stream-fusion-quick5-20261227]
+    paths:
+      - 'scripts/build_extended_provider_cache.py'
+      - '.github/workflows/v33-extended-provider-cache.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: v33-extended-provider-cache
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout V33 development branch
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+          path: source
+      - name: Checkout read-only course index
+        uses: actions/checkout@v4
+        with:
+          ref: course-cache
+          path: course-cache-data
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate script and source course index
+        working-directory: source
+        run: |
+          python -m py_compile scripts/build_extended_provider_cache.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          idx=json.loads(Path("../course-cache-data/index.json").read_text(encoding="utf-8"))
+          assert idx.get("course_count")==57
+          assert len(idx.get("courses",{}))==57
+          print("57-course index verified.")
+          PY
+      - name: Fetch three providers once per homepage course
+        working-directory: source
+        env:
+          WORLD_WEATHER_ONLINE_API_KEY: ${{ secrets.WORLD_WEATHER_ONLINE_API_KEY }}
+          XWEATHER_CLIENT_ID: ${{ secrets.XWEATHER_CLIENT_ID }}
+          XWEATHER_CLIENT_SECRET: ${{ secrets.XWEATHER_CLIENT_SECRET }}
+          WEATHERAPI_API_KEY: ${{ secrets.WEATHERAPI_KEY }}
+          WEATHERAPI_KEY: ${{ secrets.WEATHERAPI_KEY }}
+          WEATHER_API_KEY: ${{ secrets.WEATHER_API_KEY }}
+          WEATHERAPI_TOKEN: ${{ secrets.WEATHERAPI_TOKEN }}
+          CACHE_OUT: ${{ runner.temp }}/extended-provider-cache
+        run: python scripts/build_extended_provider_cache.py --index ../course-cache-data/index.json --output "$CACHE_OUT"
+      - name: Validate generated cache
+        env:
+          CACHE_OUT: ${{ runner.temp }}/extended-provider-cache
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root=Path(os.environ["CACHE_OUT"])
+          idx=json.loads((root/"index.json").read_text(encoding="utf-8"))
+          assert idx.get("course_count")==57
+          assert len(idx.get("courses",{}))==57
+          rows=0
+          for name,rel in idx["courses"].items():
+              doc=json.loads((root/rel).read_text(encoding="utf-8"))
+              course=doc["courses"][name]
+              rows += sum(len(v.get("hourly",[])) for day in course.values() for v in day.get("providers",{}).values())
+          print(f"Validated all 57 courses; {rows} provider-hour rows.")
+          PY
+      - name: Publish isolated cache branch
+        working-directory: source
+        env:
+          CACHE_OUT: ${{ runner.temp }}/extended-provider-cache
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin refs/heads/extended-provider-cache >/dev/null 2>&1; then
+            git fetch origin extended-provider-cache
+            git checkout -B extended-provider-cache origin/extended-provider-cache
+          else
+            git checkout --orphan extended-provider-cache
+          fi
+          git rm -rf . >/dev/null 2>&1 || true
+          git clean -fdx
+          cp -R "$CACHE_OUT/." .
+          git add -A
+          git commit -m "Publish WWO Xweather WeatherAPI all-57 cache"
+          git push origin extended-provider-cache

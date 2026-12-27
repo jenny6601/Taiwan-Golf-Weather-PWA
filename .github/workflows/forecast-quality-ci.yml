@@ -2,7 +2,7 @@ name: Forecast quality regression tests
 
 on:
   push:
-    branches: [fix/forecast-source-isolation-20261128]
+    branches: [fix/forecast-source-isolation-20261128, preview/v33-11stream-fusion-quick5-20261227]
   pull_request:
     branches: [main]
     paths:
@@ -11,7 +11,7 @@ on:
       - 'scripts/audit_live_sources.py'
       - 'scripts/audit_16_day_source_coverage.py'
       - 'scripts/split_forecast_cache.py'
-      - 'scripts/push_cache_snapshot.py'
+      - 'scripts/push_cache_snapshot.py scripts/provider_probe_three.py scripts/build_extended_provider_cache.py'
       - '.github/workflows/publish-course-cache.yml'
       - '.github/workflows/controlled-course-cache-validation.yml'
       - 'tests/**'
