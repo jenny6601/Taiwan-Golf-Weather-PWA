@@ -1,0 +1,115 @@
+name: WWO Xweather homepage quick-five pilot
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev/wwo-xweather-integration
+    paths:
+      - '.github/workflows/wwo-xweather-homepage-five-pilot.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wwo-xweather-homepage-five-pilot
+  cancel-in-progress: false
+
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout isolated development branch
+        uses: actions/checkout@v4
+        with:
+          ref: dev/wwo-xweather-integration
+          path: source
+          persist-credentials: false
+
+      - name: Checkout read-only course cache
+        uses: actions/checkout@v4
+        with:
+          ref: course-cache
+          path: course-cache-data
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate probe code and original homepage quick-five courses
+        working-directory: source
+        run: |
+          python -m py_compile scripts/provider_probe_wwo_xweather.py
+          python -m unittest discover -s tests -p "test_provider_probe_wwo_xweather.py"
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("../course-cache-data")
+          index = json.loads((root / "index.json").read_text(encoding="utf-8"))
+          courses = ["東方", "礁溪", "美麗華", "林口", "大溪"]
+          assert index.get("course_count") == 57
+          for name in courses:
+              rel = index["courses"].get(name)
+              assert rel, f"Homepage quick course not found: {name}"
+              item = json.loads((root / rel).read_text(encoding="utf-8"))
+              coords = item["courses"][name]
+              assert isinstance(coords.get("lat"), (int, float)) and isinstance(coords.get("lon"), (int, float)), name
+          print("Validated exact homepage quick-five: 東方、礁溪、美麗華、林口、大溪; cache contains 57 courses.")
+          PY
+
+      - name: Run one WWO and one Xweather request for each homepage quick course
+        working-directory: source
+        env:
+          WORLD_WEATHER_ONLINE_API_KEY: ${{ secrets.WORLD_WEATHER_ONLINE_API_KEY }}
+          XWEATHER_CLIENT_ID: ${{ secrets.XWEATHER_CLIENT_ID }}
+          XWEATHER_CLIENT_SECRET: ${{ secrets.XWEATHER_CLIENT_SECRET }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/provider-pilot"
+          while IFS='|' read -r code course; do
+            [ -n "$code" ] || continue
+            python scripts/provider_probe_wwo_xweather.py \
+              --index ../course-cache-data/index.json \
+              --course "$course" \
+              --target-date "2027-01-03" \
+              --output "$RUNNER_TEMP/provider-pilot/$code.json" || true
+          done <<'COURSES'
+          east|東方
+          jiaoxi|礁溪
+          miramar|美麗華
+          linkou|林口
+          dashi|大溪
+          COURSES
+
+      - name: Build sanitized quick-five summary
+        env:
+          PILOT_DIR: ${{ runner.temp }}/provider-pilot
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ["PILOT_DIR"])
+          summary = {"target_date":"2027-01-03","timezone":"Asia/Taipei","expected_courses":["東方","礁溪","美麗華","林口","大溪"],"course_count":0,"providers":{"WWO":{"success_courses":0,"complete_13_hour_courses":0},"Xweather":{"success_courses":0,"complete_13_hour_courses":0}},"courses":{},"security":{"credentials_logged":False,"raw_provider_payloads_saved":False,"production_cache_written":False}}
+          for path in sorted(root.glob("*.json")):
+              report = json.loads(path.read_text(encoding="utf-8"))
+              summary["courses"][path.stem] = {"course":report.get("course"),"providers":{}}
+              summary["course_count"] += 1
+              for provider in ("WWO","Xweather"):
+                  item = report.get("providers",{}).get(provider,{})
+                  summary["courses"][path.stem]["providers"][provider] = {k:item.get(k) for k in ("status","error_type","http_status","daylight_hours_returned","complete_13_hours","field_non_null_counts")}
+                  if item.get("status") == "success": summary["providers"][provider]["success_courses"] += 1
+                  if item.get("complete_13_hours"): summary["providers"][provider]["complete_13_hour_courses"] += 1
+          (root / "homepage-quick-five-summary.json").write_text(json.dumps(summary,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps(summary,ensure_ascii=False,indent=2))
+          PY
+
+      - name: Upload sanitized quick-five reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wwo-xweather-homepage-quick-five-${{ github.run_id }}
+          path: ${{ runner.temp }}/provider-pilot/*.json
+          if-no-files-found: warn
+          retention-days: 90
