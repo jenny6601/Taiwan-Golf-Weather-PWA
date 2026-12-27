@@ -10,9 +10,9 @@ The hourly temperature pool now uses a robust consensus:
 1. Align all source rows by the same Taiwan-local hour.
 2. Ignore null, non-numeric and unavailable rows.
 3. Calculate the median and median absolute deviation (MAD).
-4. Exclude extreme rows only when they exceed max(2.0 C, 2.5 × 1.4826 × MAD).
+4. Exclude extreme rows only when they exceed min(3.0 C, max(2.0 C, 1.5 × 1.4826 × MAD)).
 5. If at least three eligible historical weights exist, use the weighted mean of retained sources; otherwise use a trimmed mean (drop one low and one high value when at least five sources remain).
-6. Preserve source count, fusion method and retained-source temperature spread in each hourly row.
+6. Preserve raw source count, retained source count, fusion method, raw spread and retained-source temperature spread in each hourly row. External providers with fewer than 9 valid daylight hours are excluded from the fusion so the displayed usable-source count matches actual participation.
 
 This is a stability / disagreement-control improvement, not proof of accuracy. It does not fabricate missing sources or use AccuWeather as ground truth.
 
