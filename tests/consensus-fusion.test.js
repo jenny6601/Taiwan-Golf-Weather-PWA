@@ -58,7 +58,7 @@ const oneSource = consensusRows(
 )[0];
 assert.equal(oneSource.temp,18);
 assert.equal(oneSource.rain,12);
-assert.equal(oneSource.mm,0.4);
+assert.ok(Math.abs(oneSource.mm-0.4)<1e-10);
 assert.equal(oneSource.probabilityWeightingApplied,true);
 assert.equal(oneSource.weightingApplied,true);
 
