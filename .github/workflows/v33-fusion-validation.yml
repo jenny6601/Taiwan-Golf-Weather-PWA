@@ -1,0 +1,56 @@
+name: V33 11-stream fusion validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [preview/v33-11stream-fusion-quick5-20261227]
+    paths:
+      - 'index.html'
+      - 'scripts/provider_probe_three.py'
+      - 'scripts/build_extended_provider_cache.py'
+      - 'tests/consensus-fusion.test.js'
+      - '.github/workflows/v33-fusion-validation.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: preview/v33-11stream-fusion-quick5-20261227
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Python syntax
+        run: python -m py_compile scripts/provider_probe_three.py scripts/build_extended_provider_cache.py
+      - name: Inline JavaScript syntax
+        run: |
+          python - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+          class Parser(HTMLParser):
+              def __init__(self):
+                  super().__init__(); self.capture=False; self.parts=[]; self.files=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag.lower()=="script":
+                      a=dict(attrs); self.capture=not a.get("src") and a.get("type","").lower() not in ("application/json","application/ld+json"); self.parts=[]
+              def handle_data(self,data):
+                  if self.capture:self.parts.append(data)
+              def handle_endtag(self,tag):
+                  if tag.lower()=="script" and self.capture:
+                      p=Path(f"/tmp/v33-inline-{len(self.files)}.js");p.write_text("".join(self.parts),encoding="utf-8");self.files.append(p);self.capture=False
+          p=Parser();p.feed(Path("index.html").read_text(encoding="utf-8"))
+          if not p.files:raise SystemExit("No inline scripts found")
+          Path("/tmp/v33-inline-list").write_text("\n".join(map(str,p.files)),encoding="utf-8")
+          print(f"Extracted {len(p.files)} inline scripts.")
+          PY
+          while IFS= read -r file; do node --check "$file"; done < /tmp/v33-inline-list
+      - name: 11-stream fusion regression tests
+        run: node tests/consensus-fusion.test.js
