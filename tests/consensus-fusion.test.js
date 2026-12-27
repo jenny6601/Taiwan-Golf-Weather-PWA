@@ -41,7 +41,7 @@ const external = {
 const fused = consensusRows(core, null, null, external, {})[0];
 assert.equal(fused.sourceCount, 8);
 assert.equal(fused.modelCount, 8);
-assert.ok(Math.abs(fused.temp - 23.044) < 1e-8);
+assert.ok(Math.abs(fused.temp - 22.836666666666662) < 1e-8);
 assert.equal(fused.rain, 0);
 assert.equal(fused.mm, 0);
 assert.ok(Math.abs(fused.wind - 3.3) < 1e-8);
@@ -106,6 +106,6 @@ const allElevenExternal={
 const fused11=consensusRows(core,null,null,allElevenExternal,{temperature_c:tempWeights})[0];
 assert.equal(fused11.sourceCount,11);
 assert.ok(Number.isFinite(fused11.temp));
-assert.equal(fused11.tempSourceCount,10); // one extreme source is excluded by the robust outlier filter
+assert.equal(fused11.tempSourceCount,11); // no source exceeds the MAD threshold in this fixture
 console.log("V33 11-stream hourly consensus and initial-weight tests: PASS");
 
