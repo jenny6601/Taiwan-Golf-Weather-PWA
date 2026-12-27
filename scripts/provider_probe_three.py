@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Read-only three-provider pilot for the original homepage quick-five courses.
 
+Version: 2026-12-27 pilot revision 2.
+
 Fetches one forecast request per provider/course. Credentials are read only from
 environment variables and are never printed or written to artifacts.
 """
