@@ -3231,11 +3231,12 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},temperatureBia
    }
   }catch(e){}
  }
- // V33 11-stream weighting: retain CWA-derived relative skill for legacy sources
- // and reserve conservative baseline shares for the three newly integrated providers.
- variableWeights.temperature_c=mergeV33ProviderWeights(variableWeights.temperature_c,V33_DEFAULT_TEMPERATURE_WEIGHTS);
- amountWeights=mergeV33ProviderWeights(amountWeights,V33_DEFAULT_RAIN_WEIGHTS);
- probabilityWeights=mergeV33ProviderWeights(probabilityWeights,V33_DEFAULT_RAIN_WEIGHTS);
+ // V33 initial fixed allocation exactly follows the approved 11-stream plan.
+ // Missing provider fields are renormalized over the valid sources for that hour;
+ // no unavailable source is treated as zero.
+ variableWeights.temperature_c=V33_DEFAULT_TEMPERATURE_WEIGHTS;
+ amountWeights=V33_DEFAULT_RAIN_WEIGHTS;
+ probabilityWeights=V33_DEFAULT_RAIN_WEIGHTS;
  let externalRainRows={...(active.externalProviderRows||{})};
  if(!externalRainRows["Visual Crossing"]&&(Number(amountWeights?.["Visual Crossing"]||0)>0||Number(probabilityWeights?.["Visual Crossing"]||0)>0)){
   try{
