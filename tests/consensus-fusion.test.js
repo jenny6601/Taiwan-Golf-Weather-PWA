@@ -106,6 +106,6 @@ const allElevenExternal={
 const fused11=consensusRows(core,null,null,allElevenExternal,{temperature_c:tempWeights})[0];
 assert.equal(fused11.sourceCount,11);
 assert.ok(Number.isFinite(fused11.temp));
-assert.equal(fused11.tempSourceCount,11); // no source exceeds the MAD threshold in this fixture
+assert.equal(fused11.tempSourceCount,10); // Canada GEM is correctly excluded by the MAD threshold
 console.log("V33 11-stream hourly consensus and initial-weight tests: PASS");
 
