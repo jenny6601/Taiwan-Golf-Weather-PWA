@@ -58,7 +58,7 @@ jobs:
           WORLD_WEATHER_ONLINE_API_KEY: ${{ secrets.WORLD_WEATHER_ONLINE_API_KEY }}
           XWEATHER_CLIENT_ID: ${{ secrets.XWEATHER_CLIENT_ID }}
           XWEATHER_CLIENT_SECRET: ${{ secrets.XWEATHER_CLIENT_SECRET }}
-          WEATHERAPI_API_KEY: ${{ secrets.WEATHERAPI_API_KEY }}
+          WEATHERAPI_API_KEY: ${{ secrets.WEATHERAPI_KEY }}
         run: |
           python scripts/provider_probe_three.py --index ../course-cache-data/index.json --target-date 2027-01-03 --output "$RUNNER_TEMP/quick-five-three-provider.json"
       - name: Upload sanitized provider pilot
