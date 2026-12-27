@@ -2623,7 +2623,8 @@ function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,exte
   const amounts=rs.map(x=>x.mm).filter(v=>hasNumericValue(v)).map(Number);
   const weightedAmount=weightedRainValue(pairs,amountWeights,"mm");
   const weightedProbability=weightedRainValue(pairs,probabilityWeights,"rain");
-  const robustTemp=robustTemperatureValue(pairs,variableWeights.temperature_c);\n   const weightedTemp=robustTemp.value;
+  const robustTemp=robustTemperatureValue(pairs,variableWeights.temperature_c);
+   const weightedTemp=robustTemp.value;
   const weightedWind=weightedRainValue(pairs,variableWeights.wind_speed_kmh,"wind");
   const weightedGust=weightedRainValue(pairs,variableWeights.wind_gust_kmh,"gust");
   const weightedHumidity=weightedRainValue(pairs,variableWeights.relative_humidity_pct,"rh");
@@ -2639,7 +2640,8 @@ function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,exte
    dir:circularMean(rs.map(x=>x.dir)),
    rh:weightedHumidity===null?get("rh"):weightedHumidity,
    cloud:get("cloud"),uv:get("uv"),modelCount:rs.length,sourceCount:rs.length,
-   tempSourceCount:robustTemp.count,tempFusionMethod:robustTemp.method,\n    spreads:{rain:null,mmMin:amounts.length?Math.min(...amounts):undefined,mmMax:amounts.length?Math.max(...amounts):undefined,temp:robustTemp.spread,gust:spread(rs.map(x=>x.gust))}
+   tempSourceCount:robustTemp.count,tempFusionMethod:robustTemp.method,
+    spreads:{rain:null,mmMin:amounts.length?Math.min(...amounts):undefined,mmMax:amounts.length?Math.max(...amounts):undefined,temp:robustTemp.spread,gust:spread(rs.map(x=>x.gust))}
   };
  });
 }
