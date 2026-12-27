@@ -2576,8 +2576,8 @@ async function getRainProbability(lat,lon,date){
 }
 function amountRangeHTML(row){const n=row.mm;if(n===null||n===undefined)return rainAmountHTML(null);const lo=row.spreads?.mmMin,hi=row.spreads?.mmMax;const base=rainAmountHTML(n);return lo===undefined||hi===undefined?base:`<span title="融合來源雨量${Number(lo).toFixed(1)}–${Number(hi).toFixed(1)} mm">${base}<small style="display:block;color:#64748b;font-size:10px">${Number(lo).toFixed(1)}–${Number(hi).toFixed(1)}</small></span>`;}
 function median(values){const a=values.filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number).sort((x,y)=>x-y);if(!a.length)return null;const m=Math.floor(a.length/2);return a.length%2?a[m]:(a[m-1]+a[m])/2;}
-function robustTemperatureValue(pairs,weights=null){
- const valid=pairs.filter(x=>x.row&&x.row.temp!==null&&x.row.temp!==undefined&&Number.isFinite(Number(x.row.temp))).map(x=>({name:x.name,value:Number(x.row.temp)}));
+function robustTemperatureValue(pairs,weights=null,biasCorrections={}){
+ const valid=pairs.filter(x=>x.row&&x.row.temp!==null&&x.row.temp!==undefined&&Number.isFinite(Number(x.row.temp))).map(x=>({name:x.name,value:Number(x.row.temp)-Number(biasCorrections[x.name]||0)}));
  if(!valid.length)return {value:null,count:0,rawCount:0,spread:null,rawSpread:null,method:"no-data"};
  const center=median(valid.map(x=>x.value));
  const mad=median(valid.map(x=>Math.abs(x.value-center)))||0;
@@ -2607,7 +2607,7 @@ function weightedRainValue(pairs,weights,key,minSources=3){
  if(total<=0)return null;
  return usable.reduce((z,x)=>z+Number(x.row[key])*Number(weights[x.name]),0)/total;
 }
-function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,externalRainRows={},variableWeights={}){
+function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,externalRainRows={},variableWeights={},temperatureBiasCorrections={}){
  // All eight sources enter the same hourly field pool after independent freshness checks.
  // Historical weights override the equal-source median only when the evidence gate passes.
  const sourceRows={...modelRows,...externalRainRows};
@@ -2623,7 +2623,7 @@ function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,exte
   const amounts=rs.map(x=>x.mm).filter(v=>hasNumericValue(v)).map(Number);
   const weightedAmount=weightedRainValue(pairs,amountWeights,"mm");
   const weightedProbability=weightedRainValue(pairs,probabilityWeights,"rain");
-  const robustTemp=robustTemperatureValue(pairs,variableWeights.temperature_c);
+  const robustTemp=robustTemperatureValue(pairs,variableWeights.temperature_c,temperatureBiasCorrections);
    const weightedTemp=robustTemp.value;
   const weightedWind=weightedRainValue(pairs,variableWeights.wind_speed_kmh,"wind");
   const weightedGust=weightedRainValue(pairs,variableWeights.wind_gust_kmh,"gust");
@@ -2726,6 +2726,26 @@ async function loadVerificationMetrics(){
   verificationMetricsPromise=fetchJsonBounded(url,6000,"no-store").catch(()=>null);
  }
  return verificationMetricsPromise;
+}
+function deriveTemperatureBiasCorrections(metrics,courseName,leadDays){
+ const block=metrics?.variables?.temperature_c;
+ const lead=String(leadDays);
+ const globalRows=block?.lead_days?.[lead]||{};
+ const localRows=block?.by_course?.[courseName]?.[lead]||{};
+ const corrections={};
+ for(const [source,score] of Object.entries(globalRows)){
+  const n=Number(score?.sample_count||0),v=Number(score?.distinct_vintage_count||0),bias=Number(score?.Bias);
+  if(!Number.isFinite(bias)||n<300||v<8)continue;
+  const local=localRows[source];
+  const localN=Number(local?.sample_count||0),localV=Number(local?.distinct_vintage_count||0);
+  const chosen=local&&Number.isFinite(Number(local.Bias))&&localN>=100&&localV>=8?local:score;
+  const count=Number(chosen.sample_count||0),vintages=Number(chosen.distinct_vintage_count||0);
+  const rawBias=Number(chosen.Bias);
+  if(!Number.isFinite(rawBias)||count<100||vintages<8)continue;
+  const shrink=Math.min(0.65,count/(count+600))*Math.min(1,vintages/12);
+  corrections[source]=Math.max(-0.75,Math.min(0.75,rawBias*shrink));
+ }
+ return corrections;
 }
 let verificationStatusPromise=null;
 async function loadVerificationStatus(){
@@ -3158,12 +3178,12 @@ async function loadForecast(p,date,forceRefresh=false){
  $("status").textContent="預報完成｜"+active.v2SourceLabel+(cacheAgeMinutes!==null?"｜快取 "+Math.floor(cacheAgeMinutes/60)+" 小時":"");$("status").style.display="none";
  const diagLines=["球場："+p.name,"座標："+p.lat+", "+p.lon,"日期："+date,"主要資料來源："+forecastSource,"快取更新時間："+(cacheGeneratedAt||"非快取資料"),"快取年齡："+(cacheAgeMinutes===null?"—":Math.floor(cacheAgeMinutes/60)+"小時"+Math.floor(cacheAgeMinutes%60)+"分"),"快取狀態："+(cacheNotice||"正常（3小時內）"),"成功模型："+names.join("、"),"快取／API備註："+(modelErrors.length?modelErrors.join("\n"):"無")];
  const diagBox=$("apiDiagnosticsText");if(diagBox)diagBox.textContent=diagLines.join("\n");
-let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel="等權中位數（歷史資料累積中）";
+let amountWeights=null,probabilityWeights=null,variableWeights={},temperatureBiasCorrections={},weightingLabel="等權中位數（歷史資料累積中）";
  const localToday=new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Taipei"});
  const leadDays=Math.round((new Date(date+"T00:00:00+08:00")-new Date(localToday+"T00:00:00+08:00"))/86400000);
  if(leadDays>=1&&leadDays<=16){
   try{
-   const weightDoc=await loadVerificationWeights(),lead=weightDoc?.lead_days?.[String(leadDays)];
+   const weightDoc=await loadVerificationWeights(),lead=weightDoc?.lead_days?.[String(leadDays)];\n   const temperatureMetrics=await loadVerificationMetrics();\n   temperatureBiasCorrections=deriveTemperatureBiasCorrections(temperatureMetrics,p.name,leadDays);
    const courseWeights=weightDoc?.by_course?.[p.name]?.[String(leadDays)];
    const globalAmountWeights=lead?.amount_weights||{};
    const hasRainSources=weights=>weights&&Object.keys(weights).filter(k=>active.modelRows[k]||active.externalProviderRows?.[k]).length>=3;
@@ -3196,7 +3216,7 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},weightingLabel
    else weightingLabel+="（Visual Crossing該日有效逐時資料不足）";
   }catch(e){weightingLabel+="（Visual Crossing暫缺，使用可用模式權重）";}
  }
- let base=consensusRows(active.modelRows,amountWeights,probabilityWeights,externalRainRows,variableWeights);
+ let base=consensusRows(active.modelRows,amountWeights,probabilityWeights,externalRainRows,variableWeights,temperatureBiasCorrections);
  if(probabilityWeights&&!base.some(x=>x.probabilityWeightingApplied))weightingLabel+="（本次機率採系集資料，尚未套用來源機率權重）";
  if(!base.length)throw Error("所選日期沒有06:00–18:00逐時資料。");
  let rainProbInfo;const cachedRain=base.some(x=>x.rain!==null&&x.rain!==undefined);if(cachedRain){rainProbInfo={source:'既有模式快取',detail:'降雨機率採有提供欄位的模型資料；有歷史 Brier 權重時採加權融合，否則使用既有系集／模式機率；AIFS 不提供原生降雨機率'};}else if(staleCacheInUse){rainProbInfo={source:'背景更新中',detail:'舊快取未包含降雨機率；目前先顯示其他預報欄位，降雨機率待即時更新完成後補入'};base=base.map(x=>({...x,rain:null}));}else{try{rainProbInfo=await getRainProbability(p.lat,p.lon,date);base=base.map(x=>({...x,rain:rainProbInfo.rows[x.time]?.prob??null,rainMembers:rainProbInfo.rows[x.time]?.members??null}));}catch(e){rainProbInfo={source:'不可用',detail:'降雨機率服務未回傳資料：'+e.message};base=base.map(x=>({...x,rain:null}));}}
