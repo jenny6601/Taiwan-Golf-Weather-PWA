@@ -56,6 +56,9 @@ jobs:
           XWEATHER_CLIENT_ID: ${{ secrets.XWEATHER_CLIENT_ID }}
           XWEATHER_CLIENT_SECRET: ${{ secrets.XWEATHER_CLIENT_SECRET }}
           WEATHERAPI_API_KEY: ${{ secrets.WEATHERAPI_KEY }}
+          WEATHERAPI_KEY: ${{ secrets.WEATHERAPI_KEY }}
+          WEATHER_API_KEY: ${{ secrets.WEATHER_API_KEY }}
+          WEATHERAPI_TOKEN: ${{ secrets.WEATHERAPI_TOKEN }}
           CACHE_OUT: ${{ runner.temp }}/extended-provider-cache
         run: python scripts/build_extended_provider_cache.py --index ../course-cache-data/index.json --output "$CACHE_OUT"
       - name: Validate generated cache
