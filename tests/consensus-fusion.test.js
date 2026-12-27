@@ -66,7 +66,7 @@ assert.equal(oneSource.weightingApplied,true);
 const twoSource = consensusRows({
   "ECMWF IFS":[row({temp:18,rain:10,mm:0.2})],
   "NOAA GFS":[row({temp:22,rain:30,mm:0.6})],
-}, null, {"ECMWF IFS":0.08,"NOAA GFS":0.12}, {}, {
+}, {"ECMWF IFS":0.08,"NOAA GFS":0.12}, {"ECMWF IFS":0.08,"NOAA GFS":0.12}, {}, {
   temperature_c:{"ECMWF IFS":0.10,"NOAA GFS":0.30}
 })[0];
 assert.ok(Math.abs(twoSource.temp - 21) < 1e-8);
