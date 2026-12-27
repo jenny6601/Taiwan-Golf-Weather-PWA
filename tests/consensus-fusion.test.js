@@ -50,18 +50,41 @@ assert.equal(fused.rh, 55);
 assert.ok(Math.abs(fused.dir - 329.6947757344966) < 1e-8);
 assert.equal(fused.probabilityWeightingApplied, false);
 
-// A single historically weighted source must not override a three-source
-// current median; the production minimum is three currently available sources.
-const weightedInput = {
-  "ECMWF IFS": [row({rain:10})],
-  "NOAA GFS": [row({rain:30})],
-  "DWD ICON": [row({rain:50})],
-};
-const fallback = consensusRows(
-  weightedInput, null, {"ECMWF IFS":1}, {}, {}
+// Missing-source renormalization: a single available source still uses its weight.
+const oneSource = consensusRows(
+  {"ECMWF IFS":[row({temp:18,rain:12,mm:0.4})]},
+  {"ECMWF IFS":0.083333}, {"ECMWF IFS":0.083333}, {}, 
+  {temperature_c:{"ECMWF IFS":0.10}}
 )[0];
-assert.equal(fallback.rain, 30);
-assert.equal(fallback.probabilityWeightingApplied, false);
+assert.equal(oneSource.temp,18);
+assert.equal(oneSource.rain,12);
+assert.equal(oneSource.mm,0.4);
+assert.equal(oneSource.probabilityWeightingApplied,true);
+assert.equal(oneSource.weightingApplied,true);
+
+// Two available sources are normalized by their surviving original weights.
+const twoSource = consensusRows({
+  "ECMWF IFS":[row({temp:18,rain:10,mm:0.2})],
+  "NOAA GFS":[row({temp:22,rain:30,mm:0.6})],
+}, null, {"ECMWF IFS":0.08,"NOAA GFS":0.12}, {}, {
+  temperature_c:{"ECMWF IFS":0.10,"NOAA GFS":0.30}
+})[0];
+assert.ok(Math.abs(twoSource.temp - 21) < 1e-8);
+assert.ok(Math.abs(twoSource.rain - 22) < 1e-8);
+assert.ok(Math.abs(twoSource.mm - 0.44) < 1e-8);
+assert.equal(twoSource.probabilityWeightingApplied,true);
+
+// Missing values are field-specific: a source with no rain still contributes temperature.
+const fieldMissing = consensusRows({
+  "ECMWF IFS":[row({temp:18,rain:null,mm:null})],
+  "NOAA GFS":[row({temp:22,rain:40,mm:0.8})],
+}, null, {"ECMWF IFS":0.08,"NOAA GFS":0.12}, {}, {
+  temperature_c:{"ECMWF IFS":0.10,"NOAA GFS":0.30}
+})[0];
+assert.ok(Math.abs(fieldMissing.temp - 21) < 1e-8);
+assert.equal(fieldMissing.rain,40);
+assert.equal(fieldMissing.mm,0.8);
+assert.equal(fieldMissing.probabilityWeightingApplied,true);
 
 
 const tempWeights=mergeV33ProviderWeights(null,V33_DEFAULT_TEMPERATURE_WEIGHTS);
