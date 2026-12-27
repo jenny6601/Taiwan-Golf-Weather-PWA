@@ -3131,7 +3131,7 @@ async function loadForecast(p,date,forceRefresh=false){
   const r=providerResults[i];
   if(r.status==="fulfilled"){
    const rows=(r.value.rows||[]).filter(row=>row.available!==false);
-   if(rows.length)active.externalProviderRows[label]=rows;
+   if(rows.length>=9)active.externalProviderRows[label]=rows;
    active.v2ProviderStatus[label]={available:rows.length>0,usable:rows.length>=9,complete:rows.length>=13,count:rows.length,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
   }else active.v2ProviderStatus[label]={available:false,complete:false,count:0,error:r.reason?.message||String(r.reason)};
  });
