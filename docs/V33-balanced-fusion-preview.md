@@ -36,3 +36,11 @@ No numeric accuracy claim is allowed until CWA observations are available and pa
 - WWO/Xweather are not counted as active PWA sources until verified as participating in the exact hour and variable.
 - Do not learn weights from the same holdout rows used to score them.
 - If source disagreement remains high, show the spread and lower confidence rather than forcing agreement.
+
+## CWA temperature bias correction (preview)
+- The preview reads the existing CWA verification metrics endpoint and applies a conservative source-level temperature bias correction before robust fusion.
+- Forecast minus observed bias is subtracted from each source temperature. Global lead-time bias is used by default; course-specific bias is used only when it has at least 100 paired samples and 8 distinct forecast vintages.
+- Global eligibility requires at least 300 paired samples and 8 distinct forecast vintages. The correction is shrunk by sample count and vintage count, then capped to ±0.75 C.
+- This is a provisional bias correction, separate from the formal inverse-MAE source weights. Formal temperature weights remain governed by the existing 200-pair / 20-vintage gate.
+- At the current 2026-12-27 verification snapshot, the 7-day lead has 9 vintages for six eligible sources. The resulting provisional corrections are small and bounded: IFS +0.245 C, GFS +0.345 C, JMA -0.301 C, GEM +0.339 C, AIFS +0.071 C and Visual Crossing +0.177 C. Positive values indicate a warm bias and are subtracted from the forecast. DWD ICON and Foreca do not pass the current sample gate.
+- These corrections are not yet an accuracy claim. Continue collecting independent CWA forecast/observation pairs and re-evaluate MAE, RMSE and bias on later vintages.
