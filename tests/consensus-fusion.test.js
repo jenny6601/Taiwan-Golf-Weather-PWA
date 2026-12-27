@@ -12,10 +12,11 @@ const helpers = html.slice(helperStart, consensusStart);
 const consensusSource = html.slice(consensusStart, nextFunction);
 const hasNumericValue = value =>
   value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value));
-const consensusRows = new Function(
+const fusion = new Function(
   "hasNumericValue",
-  helpers + "\n" + consensusSource + "\nreturn consensusRows;"
+  helpers + "\n" + consensusSource + "\nreturn {consensusRows,mergeV33ProviderWeights,V33_DEFAULT_TEMPERATURE_WEIGHTS,V33_DEFAULT_RAIN_WEIGHTS};"
 )(hasNumericValue);
+const {consensusRows,mergeV33ProviderWeights,V33_DEFAULT_TEMPERATURE_WEIGHTS,V33_DEFAULT_RAIN_WEIGHTS}=fusion;
 
 const row = (values) => ({
   time: "10:00", available: true,
@@ -62,4 +63,26 @@ const fallback = consensusRows(
 assert.equal(fallback.rain, 30);
 assert.equal(fallback.probabilityWeightingApplied, false);
 
-console.log("Eight-source hourly consensus tests: PASS");
+
+const tempWeights=mergeV33ProviderWeights(null,V33_DEFAULT_TEMPERATURE_WEIGHTS);
+const rainWeights=mergeV33ProviderWeights(null,V33_DEFAULT_RAIN_WEIGHTS);
+assert.ok(Math.abs(Object.values(tempWeights).reduce((a,b)=>a+b,0)-1)<1e-8);
+assert.ok(Math.abs(Object.values(rainWeights).reduce((a,b)=>a+b,0)-1)<1e-4);
+assert.equal(tempWeights["WWO"],0.06);
+assert.equal(tempWeights["WeatherAPI"],0.06);
+assert.equal(tempWeights["Xweather"],0.03);
+assert.equal(rainWeights["WWO"],0.10);
+assert.equal(rainWeights["WeatherAPI"],0.10);
+assert.equal(rainWeights["Xweather"],0.08);
+const allElevenExternal={
+ ...external,
+ "WWO":[row({temp:21.4,feel:21.4,rain:20,mm:0.2})],
+ "WeatherAPI":[row({temp:22.2,feel:22.2,rain:25,mm:0.1})],
+ "Xweather":[row({temp:20.8,feel:20.8,rain:0,mm:0})],
+};
+const fused11=consensusRows(core,null,null,allElevenExternal,{temperature_c:tempWeights})[0];
+assert.equal(fused11.sourceCount,11);
+assert.ok(Number.isFinite(fused11.temp));
+assert.equal(fused11.tempSourceCount,11);
+console.log("V33 11-stream hourly consensus and initial-weight tests: PASS");
+
