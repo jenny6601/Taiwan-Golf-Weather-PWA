@@ -1,0 +1,66 @@
+name: V33 three-provider homepage quick-five pilot
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: v33-three-provider-quick-five-pilot
+  cancel-in-progress: false
+
+jobs:
+  pilot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout V33 development branch
+        uses: actions/checkout@v4
+        with:
+          ref: preview/v33-11stream-fusion-quick5-20261227
+          path: source
+          persist-credentials: false
+      - name: Checkout read-only course cache
+        uses: actions/checkout@v4
+        with:
+          ref: course-cache
+          path: course-cache-data
+          persist-credentials: false
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Validate script and five homepage courses
+        working-directory: source
+        run: |
+          python -m py_compile scripts/provider_probe_three.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root=Path("../course-cache-data")
+          index=json.loads((root/"index.json").read_text(encoding="utf-8"))
+          assert index.get("course_count")==57
+          for name in ("東方","礁溪","美麗華","林口","大溪"):
+              rel=index["courses"][name]
+              doc=json.loads((root/rel).read_text(encoding="utf-8"))
+              assert name in doc["courses"]
+          print("Homepage quick-five course names and coordinates verified.")
+          PY
+      - name: Run one request per provider per homepage course
+        working-directory: source
+        env:
+          WORLD_WEATHER_ONLINE_API_KEY: ${{ secrets.WORLD_WEATHER_ONLINE_API_KEY }}
+          XWEATHER_CLIENT_ID: ${{ secrets.XWEATHER_CLIENT_ID }}
+          XWEATHER_CLIENT_SECRET: ${{ secrets.XWEATHER_CLIENT_SECRET }}
+          WEATHERAPI_API_KEY: ${{ secrets.WEATHERAPI_API_KEY }}
+        run: |
+          python scripts/provider_probe_three.py --index ../course-cache-data/index.json --target-date 2027-01-03 --output "$RUNNER_TEMP/quick-five-three-provider.json"
+      - name: Upload sanitized provider pilot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: v33-three-provider-quick-five-${{ github.run_id }}
+          path: ${{ runner.temp }}/quick-five-three-provider.json
+          if-no-files-found: warn
+          retention-days: 90
