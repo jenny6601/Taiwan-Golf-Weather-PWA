@@ -182,7 +182,7 @@ class ForecastVerificationGateTests(unittest.TestCase):
         self.assertIn('temp:weightedTemp===null?get("temp"):weightedTemp', source)
         self.assertIn('wind:weightedWind===null?get("wind"):weightedWind', source)
         self.assertIn('gust:weightedGust===null?get("gust"):weightedGust', source)
-        self.assertIn("const weightedTemp=weightedRainValue(pairs,variableWeights.temperature_c", source)
+        self.assertIn("const weightedTemp=robustTemperatureValue(pairs,variableWeights.temperature_c", source)
         self.assertIn("const weightedWind=weightedRainValue(pairs,variableWeights.wind_speed_kmh", source)
         self.assertIn("const weightedHumidity=weightedRainValue(pairs,variableWeights.relative_humidity_pct", source)
         self.assertIn("const hasWeatherSources=weights=>", source)
