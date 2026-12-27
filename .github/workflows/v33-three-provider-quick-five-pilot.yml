@@ -2,6 +2,11 @@ name: V33 three-provider homepage quick-five pilot
 
 on:
   workflow_dispatch:
+  push:
+    branches: [preview/v33-11stream-fusion-quick5-20261227]
+    paths:
+      - '.github/workflows/v33-three-provider-quick-five-pilot.yml'
+      - 'scripts/provider_probe_three.py'
 
 permissions:
   contents: read
