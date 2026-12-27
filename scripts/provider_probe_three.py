@@ -128,7 +128,7 @@ def main():
         config={
             "WWO":(os.getenv("WORLD_WEATHER_ONLINE_API_KEY","").strip(),lambda key:probe_wwo(key,lat,lon,target)),
             "Xweather":((os.getenv("XWEATHER_CLIENT_ID","").strip(),os.getenv("XWEATHER_CLIENT_SECRET","").strip()),lambda keys:probe_xweather(keys[0],keys[1],lat,lon,target)),
-            "WeatherAPI":(os.getenv("WEATHERAPI_API_KEY","").strip(),lambda key:probe_weatherapi(key,lat,lon,target)),
+            "WeatherAPI":(next((os.getenv(k,"").strip() for k in ("WEATHERAPI_API_KEY","WEATHERAPI_KEY","WEATHER_API_KEY","WEATHERAPI_TOKEN") if os.getenv(k,"").strip()),""),lambda key:probe_weatherapi(key,lat,lon,target)),
         }
         for provider,(credential,fn) in config.items():
             missing=not all(credential) if isinstance(credential,tuple) else not credential
