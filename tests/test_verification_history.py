@@ -92,11 +92,11 @@ class ForecastVerificationGateTests(unittest.TestCase):
         self.assertIn("if len(available) < 5:", source)
         self.assertIn("validate_core_model_coverage(courses, model_names, forecast_date)", source)
 
-    def test_hourly_probability_weights_require_three_current_sources(self):
+    def test_hourly_probability_weights_renormalize_with_any_valid_source(self):
         source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
-        self.assertIn("function weightedRainValue(pairs,weights,key,minSources=3)", source)
+        self.assertIn("function weightedRainValue(pairs,weights,key,minSources=1)", source)
         self.assertIn('weightedRainValue(pairs,probabilityWeights,"rain")', source)
-        self.assertNotIn('weightedRainValue(pairs,probabilityWeights,"rain",1)', source)
+        self.assertNotIn("minSources=3", source)
 
     def test_live_audit_rejects_stale_forecast_index(self):
         now = datetime(2026, 11, 29, 12, 0, tzinfo=vh.TZ)
@@ -158,9 +158,10 @@ class ForecastVerificationGateTests(unittest.TestCase):
 
     def test_external_provider_sources_require_valid_hourly_rows(self):
         source = (Path(__file__).resolve().parents[1] / "index.html").read_text(encoding="utf-8")
-        self.assertIn("available:hasNumericValue(x.temperature_2m)&&(hasNumericValue(x.precipitation)||hasNumericValue(x.precipitation_probability)||hasNumericValue(x.wind_speed_10m))", source)
+        self.assertIn("available:hasNumericValue(x.temperature_2m)||hasNumericValue(x.precipitation)||hasNumericValue(x.precipitation_probability)||hasNumericValue(x.wind_speed_10m)", source)
         self.assertIn("rows.filter(row=>row.available!==false)", source)
-        self.assertIn("usable:rows.length>=9", source)
+        self.assertIn("usable:rows.length>0", source)
+        self.assertIn("if(rows.length)active.externalProviderRows[label]=rows", source)
         self.assertIn("filter(name=>active.v2ProviderStatus[name]?.usable)", source)
         self.assertIn("vcRows=(await loadVisualCrossingRainRows(p.name,date)).filter(row=>row.available!==false)", source)
         self.assertIn("if(vcRows.length>=9)", source)

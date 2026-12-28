@@ -2586,7 +2586,7 @@ function robustTemperatureValue(pairs,weights=null,biasCorrections={}){
  const sample=valid.length>=5&&kept.length>=3?kept:valid;
  const usableWeights=weights?sample.filter(x=>Number(weights[x.name])>0):[];
  let value=null;
- if(usableWeights.length>=3){
+ if(usableWeights.length>=1){
   const total=usableWeights.reduce((z,x)=>z+Number(weights[x.name]),0);
   if(total>0)value=usableWeights.reduce((z,x)=>z+x.value*Number(weights[x.name]),0)/total;
  }
@@ -2599,7 +2599,7 @@ function robustTemperatureValue(pairs,weights=null,biasCorrections={}){
 }
 function spread(values){const a=values.filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);return a.length>=2?Math.max(...a)-Math.min(...a):null;}
 function circularMean(values){const a=values.filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v))).map(Number);if(!a.length)return null;let x=0,y=0;a.forEach(v=>{x+=Math.cos(v*Math.PI/180);y+=Math.sin(v*Math.PI/180)});return (Math.atan2(y,x)*180/Math.PI+360)%360;}
-function weightedRainValue(pairs,weights,key,minSources=3){
+function weightedRainValue(pairs,weights,key,minSources=1){
  if(!weights)return null;
  const usable=pairs.filter(x=>x.row&&x.row[key]!==null&&x.row[key]!==undefined&&Number.isFinite(Number(x.row[key]))&&Number(weights[x.name])>0);
  if(usable.length<minSources)return null;
@@ -2713,7 +2713,7 @@ async function loadV2ProviderRows(provider,courseName,date){
   wind:x.wind_speed_10m??null,gust:x.wind_gusts_10m??null,dir:x.wind_direction_10m??null,
   rh:x.relative_humidity_2m??null,cloud:x.cloud_cover??null,uv:x.uv_index??null,
   code:toCode(x.conditions||x.icon||x.symbol),
-  available:hasNumericValue(x.temperature_2m)&&(hasNumericValue(x.precipitation)||hasNumericValue(x.precipitation_probability)||hasNumericValue(x.wind_speed_10m))
+  available:hasNumericValue(x.temperature_2m)||hasNumericValue(x.precipitation)||hasNumericValue(x.precipitation_probability)||hasNumericValue(x.wind_speed_10m)
  })).filter(x=>/^\d{2}:\d{2}$/.test(x.time));
  return {rows,generatedAt:loaded.index.generated_at,horizon:loaded.index.hourly_horizon||loaded.index.forecast_horizon||""};
 }
@@ -3164,7 +3164,7 @@ async function loadForecast(p,date,forceRefresh=false){
  }
 
  // V2：讀取 Visual Crossing 與 Foreca 獨立逐時快取；通過各自新鮮度檢查後，納入八來源逐欄位融合。
- // 歷史權重只套用於已達樣本門檻的變數；即時有效來源不足三個時，一律回退可用來源中位數。
+ // 每個小時、每個欄位獨立使用有效來源；缺值來源不進入分母，剩餘權重自動正規化。
  const providerNames=["Visual Crossing","Foreca","WWO","Xweather","WeatherAPI"];
  const providerResults=await Promise.allSettled(providerNames.map(label=>loadV2ProviderRows(label,p.name,date)));
  active.v2ProviderStatus={};
@@ -3172,8 +3172,8 @@ async function loadForecast(p,date,forceRefresh=false){
   const r=providerResults[i];
   if(r.status==="fulfilled"){
    const rows=(r.value.rows||[]).filter(row=>row.available!==false);
-   if(rows.length>=9)active.externalProviderRows[label]=rows;
-   active.v2ProviderStatus[label]={available:rows.length>0,usable:rows.length>=9,complete:rows.length>=13,count:rows.length,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
+   if(rows.length)active.externalProviderRows[label]=rows;
+   active.v2ProviderStatus[label]={available:rows.length>0,usable:rows.length>0,complete:rows.length>=13,count:rows.length,generatedAt:r.value.generatedAt,horizon:r.value.horizon};
   }else active.v2ProviderStatus[label]={available:false,complete:false,count:0,error:r.reason?.message||String(r.reason)};
  });
  const openMeteoCount=Object.keys(active.modelRows).filter(name=>modelDefs.some(m=>m[0]===name)).length;
@@ -3199,7 +3199,7 @@ async function loadForecast(p,date,forceRefresh=false){
  $("status").textContent="預報完成｜"+active.v2SourceLabel+(cacheAgeMinutes!==null?"｜快取 "+Math.floor(cacheAgeMinutes/60)+" 小時":"");$("status").style.display="none";
  const diagLines=["球場："+p.name,"座標："+p.lat+", "+p.lon,"日期："+date,"主要資料來源："+forecastSource,"快取更新時間："+(cacheGeneratedAt||"非快取資料"),"快取年齡："+(cacheAgeMinutes===null?"—":Math.floor(cacheAgeMinutes/60)+"小時"+Math.floor(cacheAgeMinutes%60)+"分"),"快取狀態："+(cacheNotice||"正常（3小時內）"),"成功模型："+names.join("、"),"快取／API備註："+(modelErrors.length?modelErrors.join("\n"):"無")];
  const diagBox=$("apiDiagnosticsText");if(diagBox)diagBox.textContent=diagLines.join("\n");
-let amountWeights=null,probabilityWeights=null,variableWeights={},temperatureBiasCorrections={},weightingLabel="等權中位數（歷史資料累積中）";
+let amountWeights=null,probabilityWeights=null,variableWeights={},temperatureBiasCorrections={},weightingLabel="V33初始來源權重（逐時有效來源重新正規化）";
  const localToday=new Date().toLocaleDateString("sv-SE",{timeZone:"Asia/Taipei"});
  const leadDays=Math.round((new Date(date+"T00:00:00+08:00")-new Date(localToday+"T00:00:00+08:00"))/86400000);
  if(leadDays>=1&&leadDays<=16){
@@ -3256,7 +3256,7 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},temperatureBia
  $("metrics").innerHTML=[["最高降雨機率",fmt(mx("rain"),0)+"%"],["06–18時預報累積雨量",fmt(valid.reduce((z,x)=>z+(x.mm||0),0))+" mm"],["平均氣溫",fmt(avg("temp"))+" °C"],["平均體感溫度",fmt(avg("feel"))+" °C"],["平均風速",fmt(avg("wind"))+" km/h"],["最大陣風",fmt(mx("gust"))+" km/h"]].map(([a,b])=>`<div class="metric"><small>${a}</small><strong class="${a==='平均體感溫度'?'feel-temp':''}">${b}</strong></div>`).join("");
  const rainTotal=valid.reduce((z,x)=>z+(x.mm||0),0),wet=valid.filter(x=>(x.mm||0)>0.1).sort((a,b)=>(b.mm||0)-(a.mm||0))[0],four=valid.map((x,i)=>({start:x.time,total:valid.slice(i,i+4).reduce((z,y)=>z+(y.mm||0),0)})).filter(x=>valid.findIndex(y=>y.time===x.start)+3<valid.length).sort((a,b)=>b.total-a.total)[0];
  $("rainMetrics").innerHTML=[["06–18時最高降雨機率",fmt(mx("rain"),0)+"%"],["06–18時累積雨量",fmt(rainTotal)+" mm"],["雨量最大小時",wet?wet.time+"｜"+fmt(wet.mm)+" mm":"—"],["最大連續4小時雨量",four?four.start+"起｜"+fmt(four.total)+" mm":"—"],["機率資料來源",rainProbInfo.source]].map(([a,b])=>`<div class="metric"><small>${a}</small><strong style="font-size:18px">${b}</strong></div>`).join("");
- $("rainMethodStatus").textContent=rainProbInfo.detail+`。雨量與其他天氣欄位均納入有效的11來源資料；有足夠歷史驗證時採變數專屬權重，否則使用可用來源中位數；${weightingLabel}；每小時同時呈現來源範圍，累積雨量為06:00–18:00逐時合計。`;
+ $("rainMethodStatus").textContent=rainProbInfo.detail+`。雨量與其他天氣欄位均納入有效的11來源資料；歷史校正權重尚未達啟用門檻時，採V33核准初始權重並按每小時有效來源重新正規化；${weightingLabel}；每小時同時呈現來源範圍，累積雨量為06:00–18:00逐時合計。`;
  renderSelectedHourlySections(base);
  const chartTimes=base.map(x=>x.time);
  chart("windChart",[base.map(x=>x.wind),base.map(x=>x.gust)],Math.max(30,mx("gust")||30),["#1769aa","#d97706"],chartTimes," km/h");
