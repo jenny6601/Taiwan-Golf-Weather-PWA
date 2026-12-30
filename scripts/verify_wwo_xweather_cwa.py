@@ -78,6 +78,8 @@ def main():
         "temperature": defaultdict(verifier.ContinuousScore),
     }))
     vintage_dates = set()
+    available_vintages = set()
+    successful_courses = defaultdict(set)
     archived_courses = set()
     valid_dates_seen = set()
 
@@ -93,6 +95,8 @@ def main():
         except Exception:
             continue
         vintage_id = issue_date.isoformat()
+        if any((course.get("providers") or {}).get(p, {}).get("status") == "success" for course in (archive.get("courses") or {}).values() for p in ("WWO", "Xweather")):
+            available_vintages.add(vintage_id)
         for course_name, course in (archive.get("courses") or {}).items():
             course_key = verifier.name_key(course_name)
             archived_courses.add(course_key)
@@ -100,6 +104,7 @@ def main():
                 provider_doc = (course.get("providers") or {}).get(provider) or {}
                 if provider_doc.get("status") != "success":
                     continue
+                successful_courses[provider].add(course_key)
                 for valid_date, rows in (provider_doc.get("days") or {}).items():
                     try:
                         valid_day = date.fromisoformat(valid_date)
@@ -163,9 +168,11 @@ def main():
         "temperature_alignment": "point forecast paired to CWA observation in the same local hour",
         "variables": ["rain_amount_mm", "rain_probability_pct", "temperature_c"],
         "not_verifiable_from_CWA": ["feels_like_c"],
-        "archived_forecast_vintages": len(vintage_dates),
+        "archived_forecast_vintages": len(available_vintages),
+        "completed_forecast_vintages": len(vintage_dates),
         "archived_course_count": len(archived_courses),
-        "completed_valid_dates": sorted(valid_dates_seen),
+        "successful_course_count_by_provider": {p: len(successful_courses[p]) for p in ("WWO", "Xweather")},
+        "past_valid_dates": sorted(valid_dates_seen),
         "minimum_vintages_before_weighting": 20,
         "fusion_weights_changed": False,
         "providers": {},
@@ -195,7 +202,8 @@ def main():
         "generated_at": report["generated_at"],
         "status": report["status"],
         "archived_forecast_vintages": report["archived_forecast_vintages"],
-        "completed_valid_dates": report["completed_valid_dates"],
+        "completed_forecast_vintages": report["completed_forecast_vintages"],
+        "past_valid_dates": report["past_valid_dates"],
         "providers": {
             p: {
                 "rain_samples_lead1": report["providers"][p]["lead_days"]["1"]["rain_amount"]["sample_count"],
