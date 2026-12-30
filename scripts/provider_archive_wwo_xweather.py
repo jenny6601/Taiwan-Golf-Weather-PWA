@@ -155,6 +155,8 @@ def main():
     parser.add_argument("--workers",type=int,default=4)
     args=parser.parse_args()
     issue_date=datetime.now(TZ).date()
+    if args.output.exists():
+        raise SystemExit("Immutable provider forecast vintage already exists; refusing to overwrite it.")
     wwo_key=os.getenv("WORLD_WEATHER_ONLINE_API_KEY","").strip()
     x_id=os.getenv("XWEATHER_CLIENT_ID","").strip()
     x_secret=os.getenv("XWEATHER_CLIENT_SECRET","").strip()
