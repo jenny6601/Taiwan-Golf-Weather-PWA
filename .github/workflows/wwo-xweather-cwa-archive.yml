@@ -57,7 +57,7 @@ jobs:
       - name: Diagnose existing immutable archive or prepare a new collection
         working-directory: source
         run: |
-          ARCHIVE="../history/forecasts/$(TZ=Asia/Taipei date +%F)-retry1.json.gz"
+          ARCHIVE="../history/forecasts/$(TZ=Asia/Taipei date +%F).json.gz"
           if [ -f "$ARCHIVE" ]; then
             echo "EXISTING_ARCHIVE=1" >> "$GITHUB_ENV"
             python - "$ARCHIVE" <<'PY'
@@ -88,7 +88,7 @@ jobs:
         run: |
           python scripts/provider_archive_wwo_xweather.py \
             --course-index ../course-cache/index.json \
-            --output ../history/forecasts/$(TZ=Asia/Taipei date +%F)-retry1.json.gz \
+            --output ../history/forecasts/$(TZ=Asia/Taipei date +%F).json.gz \
             --workers 4
 
       - name: Commit forecast archive only
