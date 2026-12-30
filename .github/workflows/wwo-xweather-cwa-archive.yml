@@ -57,9 +57,9 @@ jobs:
       - name: Collect immutable WWO and Xweather forecasts
         working-directory: source
         env:
-          WORLD_WEATHER_ONLINE_API_KEY: \${{ secrets.WORLD_WEATHER_ONLINE_API_KEY }}
-          XWEATHER_CLIENT_ID: \${{ secrets.XWEATHER_CLIENT_ID }}
-          XWEATHER_CLIENT_SECRET: \${{ secrets.XWEATHER_CLIENT_SECRET }}
+          WORLD_WEATHER_ONLINE_API_KEY: ${{ secrets.WORLD_WEATHER_ONLINE_API_KEY }}
+          XWEATHER_CLIENT_ID: ${{ secrets.XWEATHER_CLIENT_ID }}
+          XWEATHER_CLIENT_SECRET: ${{ secrets.XWEATHER_CLIENT_SECRET }}
         run: |
           python scripts/provider_archive_wwo_xweather.py \
             --course-index ../course-cache/index.json \
@@ -83,7 +83,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wwo-xweather-57-course-\${{ github.run_id }}
+          name: wwo-xweather-57-course-${{ github.run_id }}
           path: history/forecasts/*.json.gz
           if-no-files-found: warn
           retention-days: 90
