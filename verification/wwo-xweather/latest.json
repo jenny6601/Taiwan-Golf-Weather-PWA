@@ -1,0 +1,1220 @@
+{
+  "generated_at": "2026-12-30T19:10:54.253260+08:00",
+  "status": "warming_up",
+  "scope": "57 Taiwan golf courses",
+  "cwa_observation_method": "verification_history.py quality-controlled hourly CWA pairing",
+  "rainfall_hour_alignment": {
+    "WWO": "timestamped-hour-period; precipMM paired to same hour",
+    "Xweather": "timestamped-hour-period; precipMM paired to same hour"
+  },
+  "temperature_alignment": "point forecast paired to CWA observation in the same local hour",
+  "variables": [
+    "rain_amount_mm",
+    "rain_probability_pct",
+    "temperature_c"
+  ],
+  "not_verifiable_from_CWA": [
+    "feels_like_c"
+  ],
+  "archived_forecast_vintages": 0,
+  "archived_course_count": 57,
+  "completed_valid_dates": [],
+  "minimum_vintages_before_weighting": 20,
+  "fusion_weights_changed": false,
+  "providers": {
+    "WWO": {
+      "lead_days": {
+        "1": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "2": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "3": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "4": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "5": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "6": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "7": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "8": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "9": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "10": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "11": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "12": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "13": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "14": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "15": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "16": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        }
+      },
+      "paired_course_count": 0
+    },
+    "Xweather": {
+      "lead_days": {
+        "1": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "2": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "3": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "4": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "5": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "6": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "7": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "8": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "9": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "10": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "11": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "12": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "13": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "14": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "15": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        },
+        "16": {
+          "rain_amount": {
+            "sample_count": 0,
+            "MAE_mm": null,
+            "RMSE_mm": null,
+            "Bias_mm": null,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "probability_wet_sample_count": 0,
+            "probability_vintage_count": 0,
+            "MAE_wet_mm": null,
+            "RMSE_wet_mm": null,
+            "Weight_error_mm": null,
+            "POD": null,
+            "FAR": null,
+            "CSI": null,
+            "hit": 0,
+            "miss": 0,
+            "false_alarm": 0,
+            "correct_negative": 0,
+            "probability_sample_count": 0,
+            "Brier_score": null
+          },
+          "rain_probability": {
+            "sample_count": 0,
+            "wet_sample_count": 0,
+            "distinct_vintage_count": 0,
+            "Brier_score": null
+          },
+          "temperature": {
+            "sample_count": 0,
+            "distinct_vintage_count": 0,
+            "MAE": null,
+            "RMSE": null,
+            "Bias": null
+          }
+        }
+      },
+      "paired_course_count": 0
+    }
+  }
+}
