@@ -1,0 +1,114 @@
+name: WWO and Xweather 57-course forecast archive
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 08:35 Asia/Taipei daily
+    - cron: "35 0 * * *"
+  push:
+    branches:
+      - dev/v33-wwo-xweather-cwa-20261230b
+    paths:
+      - "scripts/provider_archive_wwo_xweather.py"
+      - ".github/workflows/wwo-xweather-cwa-archive.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wwo-xweather-cwa-archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout development collector
+        uses: actions/checkout@v4
+        with:
+          ref: dev/v33-wwo-xweather-cwa-20261230b
+          path: source
+          persist-credentials: false
+
+      - name: Checkout read-only 57-course cache
+        uses: actions/checkout@v4
+        with:
+          ref: course-cache
+          path: course-cache
+          persist-credentials: false
+
+      - name: Checkout provider forecast history
+        uses: actions/checkout@v4
+        with:
+          ref: provider-forecast-history
+          path: history
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate syntax
+        working-directory: source
+        run: python -m py_compile scripts/provider_archive_wwo_xweather.py
+
+      - name: Diagnose existing immutable archive or prepare a new collection
+        working-directory: source
+        run: |
+          ARCHIVE="../history/forecasts/$(TZ=Asia/Taipei date +%F).json.gz"
+          if [ -f "$ARCHIVE" ]; then
+            echo "EXISTING_ARCHIVE=1" >> "$GITHUB_ENV"
+            python - "$ARCHIVE" <<'PY'
+          import collections, gzip, json, sys
+          doc=json.load(gzip.open(sys.argv[1],"rt",encoding="utf-8"))
+          for provider in ("WWO","Xweather"):
+              statuses=collections.Counter()
+              errors=collections.Counter()
+              row_count=0
+              for course in doc.get("courses",{}).values():
+                  item=course.get("providers",{}).get(provider,{})
+                  statuses[item.get("status","missing")]+=1
+                  if item.get("error_type"): errors[item["error_type"]]+=1
+                  row_count += sum(len(rows) for rows in item.get("days",{}).values())
+              print(json.dumps({"provider":provider,"statuses":dict(statuses),"errors":dict(errors),"hourly_rows":row_count},ensure_ascii=False))
+          PY
+          else
+            echo "EXISTING_ARCHIVE=0" >> "$GITHUB_ENV"
+          fi
+
+      - name: Collect immutable WWO and Xweather forecasts
+        if: env.EXISTING_ARCHIVE != '1'
+        working-directory: source
+        env:
+          WORLD_WEATHER_ONLINE_API_KEY: ${{ secrets.WORLD_WEATHER_ONLINE_API_KEY }}
+          XWEATHER_CLIENT_ID: ${{ secrets.XWEATHER_CLIENT_ID }}
+          XWEATHER_CLIENT_SECRET: ${{ secrets.XWEATHER_CLIENT_SECRET }}
+        run: |
+          python scripts/provider_archive_wwo_xweather.py \
+            --course-index ../course-cache/index.json \
+            --output ../history/forecasts/$(TZ=Asia/Taipei date +%F).json.gz \
+            --workers 4
+
+      - name: Commit forecast archive only
+        working-directory: history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add forecasts
+          if git diff --cached --quiet; then
+            echo "No new provider forecast archive."
+          else
+            git commit -m "Archive WWO and Xweather 57-course forecast vintage"
+            git push origin HEAD:provider-forecast-history
+          fi
+
+      - name: Upload sanitized archive summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wwo-xweather-57-course-${{ github.run_id }}
+          path: history/forecasts/*.json.gz
+          if-no-files-found: warn
+          retention-days: 90
