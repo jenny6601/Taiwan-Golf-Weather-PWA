@@ -1,0 +1,88 @@
+name: WWO and Xweather CWA verification
+
+on:
+  workflow_dispatch:
+  schedule:
+    # 19:35 Asia/Taipei daily
+    - cron: "35 11 * * *"
+  push:
+    branches:
+      - dev/v33-wwo-xweather-cwa-20261230b
+    paths:
+      - "scripts/verify_wwo_xweather_cwa.py"
+      - ".github/workflows/wwo-xweather-cwa-verify.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: wwo-xweather-cwa-verify
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout development verification code
+        uses: actions/checkout@v4
+        with:
+          ref: dev/v33-wwo-xweather-cwa-20261230b
+          path: source
+          persist-credentials: false
+
+      - name: Checkout CWA observation history
+        uses: actions/checkout@v4
+        with:
+          ref: verification-history
+          path: cwa-history
+          persist-credentials: false
+
+      - name: Checkout WWO and Xweather forecast history
+        uses: actions/checkout@v4
+        with:
+          ref: provider-forecast-history
+          path: provider-history
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate syntax
+        working-directory: source
+        run: |
+          python -m py_compile scripts/verify_wwo_xweather_cwa.py
+          python -m py_compile scripts/verification_history.py
+
+      - name: Compare completed forecast hours with CWA
+        working-directory: source
+        run: |
+          python scripts/verify_wwo_xweather_cwa.py \
+            --verifier scripts/verification_history.py \
+            --cwa-history ../cwa-history \
+            --provider-history ../provider-history \
+            --output ../provider-history/verification/wwo-xweather/latest.json
+
+      - name: Commit CWA comparison report
+        working-directory: provider-history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add verification
+          if git diff --cached --quiet; then
+            echo "No new CWA comparison results."
+          else
+            git commit -m "Update WWO and Xweather CWA verification"
+            git push origin HEAD:provider-forecast-history
+          fi
+
+      - name: Upload comparison report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wwo-xweather-cwa-verification-\${{ github.run_id }}
+          path: provider-history/verification/wwo-xweather/latest.json
+          if-no-files-found: warn
+          retention-days: 90
