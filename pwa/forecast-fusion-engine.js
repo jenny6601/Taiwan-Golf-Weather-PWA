@@ -71,7 +71,7 @@ function fuseVariable(forecasts, variable, calibration, spec) {
  * forecasts: { "ECMWF IFS": {temp_c, precip_mm, precip_probability_pct}, ... }
  * calibration: rolling CWA-derived per-source metrics; absent/immature metrics use equal prior.
  */
-export function fuseHourlyForecast(forecasts, calibration = null) {
+function fuseHourlyForecast(forecasts, calibration = null) {
   const variables = {};
   for (const [name, spec] of Object.entries(DEFAULT_VARIABLES)) {
     variables[name] = fuseVariable(forecasts, name, calibration, spec);
