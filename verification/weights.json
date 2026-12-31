@@ -1,6 +1,6 @@
 {
   "schema_version": 3,
-  "generated_at": "2026-12-30T09:21:29.582345+08:00",
+  "generated_at": "2026-12-31T10:25:42.814115+08:00",
   "status": "warming_up",
   "method": "Hourly and daily rainfall: balanced dry/wet inverse-error with wet-event and vintage gates. Hourly and daily core temperature/wind/gust/humidity: inverse-MAE weights with vintage gates. Equal-prior shrinkage and 0.35 maximum source weight.",
   "minimum_evaluated_vintages": 20,
@@ -33,14 +33,14 @@
     },
     "2": {
       "sample_count_by_source": {
-        "ECMWF IFS": 570,
-        "NOAA GFS": 570,
-        "DWD ICON": 570,
-        "JMA GSM": 570,
-        "Canada GEM": 570,
-        "ECMWF AIFS": 570,
-        "Visual Crossing": 570,
-        "Foreca": 570
+        "ECMWF IFS": 627,
+        "NOAA GFS": 627,
+        "DWD ICON": 627,
+        "JMA GSM": 627,
+        "Canada GEM": 627,
+        "ECMWF AIFS": 627,
+        "Visual Crossing": 627,
+        "Foreca": 627
       },
       "amount_weights": null,
       "probability_weights": null,
@@ -50,14 +50,14 @@
     },
     "3": {
       "sample_count_by_source": {
-        "ECMWF IFS": 684,
-        "NOAA GFS": 683,
-        "DWD ICON": 683,
-        "JMA GSM": 683,
-        "Canada GEM": 684,
-        "ECMWF AIFS": 684,
-        "Visual Crossing": 684,
-        "Foreca": 570
+        "ECMWF IFS": 741,
+        "NOAA GFS": 740,
+        "DWD ICON": 740,
+        "JMA GSM": 740,
+        "Canada GEM": 741,
+        "ECMWF AIFS": 741,
+        "Visual Crossing": 741,
+        "Foreca": 627
       },
       "amount_weights": null,
       "probability_weights": null,
@@ -84,14 +84,14 @@
     },
     "5": {
       "sample_count_by_source": {
-        "ECMWF IFS": 513,
-        "NOAA GFS": 511,
-        "DWD ICON": 511,
-        "JMA GSM": 511,
-        "Canada GEM": 513,
-        "ECMWF AIFS": 513,
-        "Visual Crossing": 513,
-        "Foreca": 456
+        "ECMWF IFS": 570,
+        "NOAA GFS": 568,
+        "DWD ICON": 568,
+        "JMA GSM": 568,
+        "Canada GEM": 570,
+        "ECMWF AIFS": 570,
+        "Visual Crossing": 570,
+        "Foreca": 513
       },
       "amount_weights": null,
       "probability_weights": null,
@@ -101,14 +101,14 @@
     },
     "6": {
       "sample_count_by_source": {
-        "ECMWF IFS": 513,
-        "NOAA GFS": 513,
-        "DWD ICON": 513,
-        "JMA GSM": 513,
-        "Canada GEM": 513,
-        "ECMWF AIFS": 513,
-        "Visual Crossing": 513,
-        "Foreca": 456
+        "ECMWF IFS": 570,
+        "NOAA GFS": 570,
+        "DWD ICON": 570,
+        "JMA GSM": 570,
+        "Canada GEM": 570,
+        "ECMWF AIFS": 570,
+        "Visual Crossing": 570,
+        "Foreca": 513
       },
       "amount_weights": null,
       "probability_weights": null,
@@ -118,12 +118,12 @@
     },
     "7": {
       "sample_count_by_source": {
-        "ECMWF IFS": 513,
-        "NOAA GFS": 513,
-        "JMA GSM": 513,
-        "Canada GEM": 513,
-        "ECMWF AIFS": 513,
-        "Visual Crossing": 513,
+        "ECMWF IFS": 570,
+        "NOAA GFS": 570,
+        "JMA GSM": 570,
+        "Canada GEM": 570,
+        "ECMWF AIFS": 570,
+        "Visual Crossing": 570,
         "DWD ICON": 114
       },
       "amount_weights": null,
@@ -134,12 +134,12 @@
     },
     "8": {
       "sample_count_by_source": {
-        "ECMWF IFS": 342,
-        "NOAA GFS": 342,
-        "JMA GSM": 342,
-        "Canada GEM": 342,
-        "ECMWF AIFS": 342,
-        "Visual Crossing": 342
+        "ECMWF IFS": 399,
+        "NOAA GFS": 399,
+        "JMA GSM": 399,
+        "Canada GEM": 399,
+        "ECMWF AIFS": 399,
+        "Visual Crossing": 399
       },
       "amount_weights": null,
       "probability_weights": null,
@@ -149,12 +149,12 @@
     },
     "9": {
       "sample_count_by_source": {
-        "ECMWF IFS": 342,
-        "NOAA GFS": 342,
-        "JMA GSM": 342,
-        "Canada GEM": 342,
-        "ECMWF AIFS": 342,
-        "Visual Crossing": 342
+        "ECMWF IFS": 399,
+        "NOAA GFS": 399,
+        "JMA GSM": 399,
+        "Canada GEM": 399,
+        "ECMWF AIFS": 399,
+        "Visual Crossing": 399
       },
       "amount_weights": null,
       "probability_weights": null,
@@ -164,11 +164,11 @@
     },
     "10": {
       "sample_count_by_source": {
-        "ECMWF IFS": 285,
-        "NOAA GFS": 285,
-        "JMA GSM": 285,
-        "ECMWF AIFS": 285,
-        "Visual Crossing": 285
+        "ECMWF IFS": 342,
+        "NOAA GFS": 342,
+        "JMA GSM": 342,
+        "ECMWF AIFS": 342,
+        "Visual Crossing": 342
       },
       "amount_weights": null,
       "probability_weights": null,
@@ -178,10 +178,10 @@
     },
     "11": {
       "sample_count_by_source": {
-        "ECMWF IFS": 285,
-        "NOAA GFS": 285,
-        "ECMWF AIFS": 285,
-        "Visual Crossing": 285
+        "ECMWF IFS": 342,
+        "NOAA GFS": 342,
+        "ECMWF AIFS": 342,
+        "Visual Crossing": 342
       },
       "amount_weights": null,
       "probability_weights": null,
@@ -191,10 +191,10 @@
     },
     "12": {
       "sample_count_by_source": {
-        "ECMWF IFS": 285,
-        "NOAA GFS": 285,
-        "ECMWF AIFS": 285,
-        "Visual Crossing": 285
+        "ECMWF IFS": 342,
+        "NOAA GFS": 342,
+        "ECMWF AIFS": 342,
+        "Visual Crossing": 342
       },
       "amount_weights": null,
       "probability_weights": null,
@@ -204,10 +204,10 @@
     },
     "13": {
       "sample_count_by_source": {
-        "ECMWF IFS": 342,
-        "NOAA GFS": 342,
-        "ECMWF AIFS": 342,
-        "Visual Crossing": 342
+        "ECMWF IFS": 399,
+        "NOAA GFS": 399,
+        "ECMWF AIFS": 399,
+        "Visual Crossing": 399
       },
       "amount_weights": null,
       "probability_weights": null,
