@@ -86,4 +86,4 @@ function fuseHourlyForecast(forecasts, calibration = null) {
   };
 }
 
-export { SOURCE_ORDER };
+export { fuseHourlyForecast, SOURCE_ORDER };
