@@ -3,7 +3,7 @@ name: Forecast history and CWA verification (57 courses)
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, dev/v33-10source-cwa-verification-20270103]
     paths:
       - 'scripts/verification_history.py'
       - 'index.html'
@@ -27,7 +27,7 @@ jobs:
       - name: Checkout PWA scripts
         uses: actions/checkout@v4
         with:
-          ref: main
+          ref: ${{ github.ref }}
           path: source
       - name: Checkout persistent verification history
         uses: actions/checkout@v4

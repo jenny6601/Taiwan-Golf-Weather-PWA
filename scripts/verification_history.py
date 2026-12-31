@@ -42,6 +42,7 @@ MIN_COURSE_VINTAGES = 10
 SOURCES = (
     "ECMWF IFS", "NOAA GFS", "DWD ICON", "JMA GSM",
     "Canada GEM", "ECMWF AIFS", "Visual Crossing", "Foreca",
+    "WWO", "Xweather", "WeatherAPI",
 )
 CORE_MODEL_SOURCES = (
     "ECMWF IFS", "NOAA GFS", "DWD ICON", "JMA GSM",
@@ -54,6 +55,9 @@ VC_INDEX_URL = "https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather-
 VC_BASE = "https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather-PWA/visual-crossing-cache/"
 FORECA_INDEX_URL = "https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather-PWA/foreca-cache/index.json"
 FORECA_BASE = "https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather-PWA/foreca-cache/"
+EXTENDED_PROVIDER_INDEX_URL = "https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather-PWA/extended-provider-cache/index.json"
+EXTENDED_PROVIDER_BASE = "https://raw.githubusercontent.com/jenny6601/Taiwan-Golf-Weather-PWA/extended-provider-cache/"
+EXTENDED_PROVIDER_MAX_AGE_HOURS = 36
 ROOT = Path(sys.argv[2] if len(sys.argv) > 2 else "history")
 
 def get_json(url: str, timeout: int = 45) -> dict:
@@ -234,6 +238,13 @@ def fetch_foreca_cache(name: str, rel: str):
         entry = next((v for k, v in payload.get("courses", {}).items() if name_key(k) == name_key(name)), None)
     return entry if isinstance(entry, dict) else {}
 
+def fetch_extended_provider_cache(name: str, rel: str):
+    payload = get_json(EXTENDED_PROVIDER_BASE + rel)
+    entry = payload.get("courses", {}).get(name)
+    if not isinstance(entry, dict):
+        entry = next((v for k, v in payload.get("courses", {}).items() if name_key(k) == name_key(name)), None)
+    return entry if isinstance(entry, dict) else {}
+
 def archive_forecast_vintage(now: datetime) -> dict:
     issue_date = now.astimezone(TZ).date()
     out_path = ROOT / "forecasts" / f"{issue_date.isoformat()}.json.gz"
@@ -293,6 +304,18 @@ def archive_forecast_vintage(now: datetime) -> dict:
         write_gzip_json(out_path, previous_vintage)
         return {"status": "awaiting_fresh_foreca_cache", "issue_date": issue_date.isoformat()}
 
+    extended_index = {}
+    extended_age_h = None
+    try:
+        extended_index = get_json(EXTENDED_PROVIDER_INDEX_URL)
+        extended_generated = parse_dt(extended_index.get("generated_at"))
+        if extended_generated:
+            extended_age_h = (now.astimezone(timezone.utc) - extended_generated).total_seconds() / 3600
+        if not extended_generated or extended_age_h < -1 or extended_age_h > EXTENDED_PROVIDER_MAX_AGE_HOURS:
+            extended_index = {}
+    except Exception as exc:
+        print(f"WWO/Xweather/WeatherAPI cache unavailable for this vintage: {exc}")
+
     live = get_json(LIVE_URL)
     course_id_by_name = {
         name_key(v.get("course_name") or v.get("name") or ""): str(k)
@@ -303,6 +326,8 @@ def archive_forecast_vintage(now: datetime) -> dict:
     vc_name_lookup = {name_key(k): (k, v) for k, v in vc_names.items()}
     foreca_names = foreca_index.get("courses", {}) if foreca_index else {}
     foreca_name_lookup = {name_key(k): (k, v) for k, v in foreca_names.items()}
+    extended_names = extended_index.get("courses", {}) if extended_index else {}
+    extended_name_lookup = {name_key(k): (k, v) for k, v in extended_names.items()}
     valid_dates = { (issue_date + timedelta(days=lead)).isoformat(): lead for lead in LEADS }
     archive = {
         "schema_version": 2,
@@ -311,6 +336,9 @@ def archive_forecast_vintage(now: datetime) -> dict:
             "Open-Meteo": "preceding-hour",
             "Visual Crossing": "timestamped-hour-period",
             "Foreca": "preceding-hour",
+            "WWO": "timestamped-hour-period",
+            "Xweather": "timestamped-hour-period",
+            "WeatherAPI": "timestamped-hour-period",
         },
         "issued_at": now.astimezone(TZ).isoformat(),
         "issue_date": issue_date.isoformat(),
@@ -323,7 +351,9 @@ def archive_forecast_vintage(now: datetime) -> dict:
         "visual_crossing_generated_at": vc_index.get("generated_at") if vc_index else None,
         "visual_crossing_age_hours": round(vc_age_h, 2) if vc_age_h is not None else None,
         "course_count": len(course_items),
-        "sources": list(model_names) + (["Visual Crossing"] if vc_index else []) + (["Foreca"] if foreca_index else []),
+        "sources": list(model_names) + (["Visual Crossing"] if vc_index else []) + (["Foreca"] if foreca_index else []) + ([p for p in ("WWO", "Xweather", "WeatherAPI") if extended_index]),
+        "extended_provider_generated_at": extended_index.get("generated_at") if extended_index else None,
+        "extended_provider_age_hours": round(extended_age_h, 2) if extended_age_h is not None else None,
         "courses": {},
         "errors": [],
     }
@@ -394,6 +424,12 @@ def archive_forecast_vintage(now: datetime) -> dict:
             except Exception as exc:
                 foreca_entry = {}
                 print(f"Foreca cache unavailable for {name}: {exc}")
+            extended_rel_item = extended_name_lookup.get(name_key(name))
+            try:
+                extended_entry = fetch_extended_provider_cache(name, extended_rel_item[1]) if extended_rel_item else {}
+            except Exception as exc:
+                extended_entry = {}
+                print(f"Extended provider cache unavailable for {name}: {exc}")
             foreca_day = foreca_entry.get(valid_date, {})
             foreca_provider = (foreca_day.get("providers") or {}).get("Foreca", {})
             foreca_rows = foreca_provider.get("hourly", []) if foreca_provider.get("status") == "ok" else []
@@ -416,6 +452,27 @@ def archive_forecast_vintage(now: datetime) -> dict:
                     if str(r.get("time", ""))[11:13].isdigit()
                     and 6 <= int(str(r.get("time", ""))[11:13]) <= 18
                 ]
+            extended_day = extended_entry.get(valid_date, {})
+            for provider in ("WWO", "Xweather", "WeatherAPI"):
+                provider_doc = (extended_day.get("providers") or {}).get(provider, {})
+                provider_rows = provider_doc.get("hourly", []) if provider_doc.get("status") == "ok" else []
+                normalized_rows = []
+                for r in provider_rows:
+                    stamp = str(r.get("time", ""))
+                    hour_text = stamp[11:13]
+                    if not hour_text.isdigit() or not 6 <= int(hour_text) <= 17:
+                        continue
+                    normalized_rows.append({
+                        "time": stamp[11:16], "weather_time": stamp[11:16],
+                        "precip_mm": r.get("precipitation"),
+                        "precip_probability_pct": r.get("precipitation_probability"),
+                        "temp_c": r.get("temperature_2m"), "feel_c": r.get("apparent_temperature"),
+                        "wind_kmh": r.get("wind_speed_10m"), "gust_kmh": r.get("wind_gusts_10m"),
+                        "humidity_pct": r.get("relative_humidity_2m"), "wind_dir_deg": r.get("wind_direction_10m"),
+                        "cloud_pct": r.get("cloud_cover"), "uv_index": r.get("uv_index"), "weather_code": None,
+                    })
+                if normalized_rows:
+                    model_rows[provider] = normalized_rows
             valid[valid_date] = {"lead_days": lead, "sources": model_rows}
         course_id = course_id_by_name.get(name_key(name))
         return name, {"course_id": course_id, "valid_dates": valid}
@@ -693,8 +750,8 @@ def build_daily_verification_pairs(source, hours, valid_date, course_key, actual
             forecast_hour = int(str(row.get("time", ""))[:2])
         except Exception:
             forecast_hour = -1
-        if source == "Visual Crossing":
-            rain_hour = forecast_hour if 5 <= forecast_hour <= 17 else None
+        if source in ("Visual Crossing", "WWO", "Xweather", "WeatherAPI"):
+            rain_hour = forecast_hour if 6 <= forecast_hour <= 17 else None
         else:
             rain_hour = forecast_hour - 1 if 6 <= forecast_hour <= 18 else None
         if rain_hour is not None:
@@ -960,11 +1017,10 @@ def verify_and_weight(now: datetime) -> dict:
                     for row in hours:
                         try:
                             forecast_hour = int(str(row.get("time", ""))[:2])
-                            if source == "Visual Crossing":
-                                if not 5 <= forecast_hour <= 17:
+                            if source in ("Visual Crossing", "WWO", "Xweather", "WeatherAPI"):
+                                if not 6 <= forecast_hour <= 17:
                                     continue
-                                # Visual Crossing precipitation is the amount for
-                                # the timestamped hourly period (05:00 = 05:00-06:00).
+                                # Provider precipitation is paired to its timestamped hourly period.
                                 hour = forecast_hour
                             else:
                                 if not 6 <= forecast_hour <= 18:
