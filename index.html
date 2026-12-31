@@ -1750,7 +1750,7 @@ function renderSelectedHourlySections(rows){
  const shown=selectedTeeTimeRows(rows||[]);
  renderTeeTimeWeatherSummary(rows||[]);
  const fmt=(v,d=1)=>v===null||v===undefined?"—":Number(v).toFixed(d);
- $("hourRows").innerHTML=shown.map(x=>`<tr><td><b>${x.time}</b></td><td><span class="wxcell"><span class="wxemoji">${wxIcon(x.code)}</span>${wx(x.code)}</span></td><td>${rainProbHTML(x.rain)}</td><td>${amountRangeHTML(x)}</td><td>${rainInterpretation(x.rain,x.mm,x.code)}</td><td>${thermometerHTML(x.temp)}</td><td>${apparentFeelHTML(x.feel)}</td><td>${fmt(x.wind)}</td><td>${fmt(x.gust)}</td><td>${x.dir===null||x.dir===undefined?"—":`${dir(x.dir)} ${Math.round(x.dir)}°`}</td><td>${x.rh??"—"}%</td><td>${x.cloud??"—"}%</td><td>${fmt(x.uv)}</td><td class="${cls(score(x.rain,x.wind,x.gust,x.feel))}">${score(x.rain,x.wind,x.gust,x.feel)}/100</td></tr>`).join("");
+ $("hourRows").innerHTML=shown.map(x=>`<tr><td><b title="氣溫 ${x.temperatureSourceCount??"—"}/11；體感 ${x.feelSourceCount??"—"}/11；降雨機率 ${x.rainProbabilitySourceCount??"—"}/11；雨量 ${x.rainAmountSourceCount??"—"}/11">${x.time}<small style="display:block;font-size:9px;line-height:1.25;color:#64748b;font-weight:600">溫${x.temperatureSourceCount??"—"} 雨機率${x.rainProbabilitySourceCount??"—"} 雨量${x.rainAmountSourceCount??"—"}/11</small></b></td><td><span class="wxcell"><span class="wxemoji">${wxIcon(x.code)}</span>${wx(x.code)}</span></td><td>${rainProbHTML(x.rain)}</td><td>${amountRangeHTML(x)}</td><td>${rainInterpretation(x.rain,x.mm,x.code)}</td><td>${thermometerHTML(x.temp)}</td><td>${apparentFeelHTML(x.feel)}</td><td>${fmt(x.wind)}</td><td>${fmt(x.gust)}</td><td>${x.dir===null||x.dir===undefined?"—":`${dir(x.dir)} ${Math.round(x.dir)}°`}</td><td>${x.rh??"—"}%</td><td>${x.cloud??"—"}%</td><td>${fmt(x.uv)}</td><td class="${cls(score(x.rain,x.wind,x.gust,x.feel))}">${score(x.rain,x.wind,x.gust,x.feel)}/100</td></tr>`).join("");
  const times=shown.map(x=>x.time);
  const maxOf=k=>{const a=shown.map(x=>x[k]).filter(v=>v!==null&&v!==undefined&&Number.isFinite(Number(v)));return a.length?Math.max(...a.map(Number)):null;};
  chart("rainChart",[shown.map(x=>x.rain)],100,["#15966a"],times,"%","rainProbability");
@@ -2632,6 +2632,10 @@ function consensusRows(modelRows,amountWeights=null,probabilityWeights=null,exte
   const weightedHumidity=weightedRainValue(pairs,variableWeights.relative_humidity_pct,"rh");
   return {
    time,available:rs.length>0,
+   temperatureSourceCount:pairs.filter(x=>hasNumericValue(x.row.temp)).length,
+   feelSourceCount:pairs.filter(x=>hasNumericValue(x.row.feel)).length,
+   rainProbabilitySourceCount:pairs.filter(x=>hasNumericValue(x.row.rain)).length,
+   rainAmountSourceCount:pairs.filter(x=>hasNumericValue(x.row.mm)).length,
    temp:weightedTemp===null?get("temp"):weightedTemp,
    feel:get("feel"),
    rain:weightedProbability===null?get("rain"):weightedProbability,
@@ -3249,9 +3253,11 @@ let amountWeights=null,probabilityWeights=null,variableWeights={},temperatureBia
  $("v26Stats").innerHTML=[["成功模型數",`${names.length}/6`],["降雨機率最大分歧",rainSpread===null?"—":`${rainSpread.toFixed(0)} 個百分點`],["氣溫最大分歧",tempSpread===null?"—":`${tempSpread.toFixed(1)} °C`],["陣風最大分歧",gustSpread===null?"—":`${gustSpread.toFixed(1)} km/h`]].map(([a,b])=>`<div class="v26-stat"><small>${a}</small><b>${b}</b></div>`).join("");
  const uncertainty="以系集成員估算；尚未完成台灣球場歷史校準";
  $("v26Interpretation").textContent=`模型分歧判讀：${uncertainty}。最高降雨機率改以系集成員比例估算；六個確定性模式僅比較可用欄位；AIFS 缺少原生降雨機率與陣風；最高氣溫分歧 ${tempSpread===null?"無法計算":tempSpread.toFixed(1)+" °C"}；最高陣風分歧 ${gustSpread===null?"無法計算":gustSpread.toFixed(1)+" km/h"}。模型一致不代表一定準確，仍須參考雷達、官方警特報及球場公告。`;
- $("tableNote").textContent=`${date}｜06:00–18:00逐時資料｜雨量融合：${weightingLabel}；${base.some(x=>x.probabilityWeightingApplied)?"降雨機率採歷史 Brier 加權。":"降雨機率採系集成員統計。"} 成功取得 ${names.length}/6 組模型。`;
+ const availableSourceCount=Number(active.v2SourceCount||names.length);
+ const sourceStatusText=providerNames.map(label=>label+":"+(active.v2ProviderStatus?.[label]?.usable?"成功":"缺資料／不可用")).join("、");
+ $("tableNote").textContent=`${date}｜06:00–18:00逐時資料｜預報來源 ${availableSourceCount}/11（數值模式 ${names.length}/6）；雨量融合：${weightingLabel}；${base.some(x=>x.probabilityWeightingApplied)?"降雨機率採歷史 Brier 加權。":"降雨機率採系集成員統計。"} 外部來源狀態：${sourceStatusText}。各時段氣溫／體感／降雨機率／雨量實際來源數見時間欄。`;
  loadVerificationDashboard(p.name,leadDays);
- $("status").textContent=`預報完成｜${names.length}/6 模式`;$("status").style.display="none";
+ $("status").textContent=`預報完成｜來源 ${availableSourceCount}/11（模式 ${names.length}/6）`;$("status").style.display="none";
  $("courseAutoStatus").textContent=`${p.name}｜${date}｜座標 ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}｜${forecastSource}${modelErrors.length?"；部分模型失敗，詳見 API 診斷":""}`;
  loadAndRenderDailyForecast(p);
  loadRadar(p.lat,p.lon);
