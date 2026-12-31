@@ -335,7 +335,7 @@ def archive_forecast_vintage(now: datetime) -> dict:
         "source_hour_alignment": {
             "Open-Meteo": "preceding-hour",
             "Visual Crossing": "timestamped-hour-period",
-            "Foreca": "timestamped-hour-period",
+            "Foreca": "preceding-hour",
             "WWO": "timestamped-hour-period",
             "Xweather": "timestamped-hour-period",
             "WeatherAPI": "timestamped-hour-period",
