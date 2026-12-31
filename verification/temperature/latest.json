@@ -10,7 +10,10 @@
     "Canada GEM",
     "ECMWF AIFS",
     "Visual Crossing",
-    "Foreca"
+    "Foreca",
+    "WWO",
+    "Xweather",
+    "WeatherAPI"
   ],
   "verification_window_days": 60,
   "lead_days": [
