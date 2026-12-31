@@ -3,7 +3,7 @@ name: Forecast history and CWA verification (57 courses)
 on:
   workflow_dispatch:
   push:
-    branches: [main, dev/v33-all-source-cwa-20261231]
+    branches: [main, dev/v33-10source-cwa-verification-20270103]
     paths:
       - 'scripts/verification_history.py'
       - 'index.html'
