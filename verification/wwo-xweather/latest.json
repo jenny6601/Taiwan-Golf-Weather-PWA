@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-31T02:39:52.102919+08:00",
+  "generated_at": "2027-01-01T02:56:35.376623+08:00",
   "status": "warming_up",
   "scope": "57 Taiwan golf courses",
   "cwa_observation_method": "verification_history.py quality-controlled hourly CWA pairing",
@@ -16,14 +16,16 @@
   "not_verifiable_from_CWA": [
     "feels_like_c"
   ],
-  "archived_forecast_vintages": 1,
-  "completed_forecast_vintages": 0,
+  "archived_forecast_vintages": 2,
+  "completed_forecast_vintages": 1,
   "archived_course_count": 57,
   "successful_course_count_by_provider": {
     "WWO": 57,
     "Xweather": 57
   },
-  "past_valid_dates": [],
+  "past_valid_dates": [
+    "2026-12-31"
+  ],
   "minimum_vintages_before_weighting": 20,
   "fusion_weights_changed": false,
   "providers": {
@@ -59,11 +61,11 @@
             "Brier_score": null
           },
           "temperature": {
-            "sample_count": 0,
-            "distinct_vintage_count": 0,
-            "MAE": null,
-            "RMSE": null,
-            "Bias": null
+            "sample_count": 113,
+            "distinct_vintage_count": 1,
+            "MAE": 2.294,
+            "RMSE": 2.898,
+            "Bias": -1.878
           }
         },
         "2": {
@@ -622,7 +624,7 @@
           }
         }
       },
-      "paired_course_count": 0
+      "paired_course_count": 57
     },
     "Xweather": {
       "lead_days": {
@@ -656,11 +658,11 @@
             "Brier_score": null
           },
           "temperature": {
-            "sample_count": 0,
-            "distinct_vintage_count": 0,
-            "MAE": null,
-            "RMSE": null,
-            "Bias": null
+            "sample_count": 113,
+            "distinct_vintage_count": 1,
+            "MAE": 2.439,
+            "RMSE": 3.255,
+            "Bias": -1.773
           }
         },
         "2": {
@@ -1219,7 +1221,7 @@
           }
         }
       },
-      "paired_course_count": 0
+      "paired_course_count": 57
     }
   }
 }
