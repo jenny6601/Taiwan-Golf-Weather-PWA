@@ -1,0 +1,27 @@
+name: V33 all-source fusion engine tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - dev/all-source-cwa-engine-20261231
+    paths:
+      - "pwa/forecast-fusion-engine.js"
+      - "tests/all-source-fusion.test.js"
+      - ".github/workflows/all-source-fusion-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: dev/all-source-cwa-engine-20261231
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run missing-value and normalization tests
+        run: node --experimental-default-type=module tests/all-source-fusion.test.js
