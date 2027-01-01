@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01T02:56:35.376623+08:00",
+  "generated_at": "2027-01-02T02:58:28.530262+08:00",
   "status": "warming_up",
   "scope": "57 Taiwan golf courses",
   "cwa_observation_method": "verification_history.py quality-controlled hourly CWA pairing",
@@ -16,15 +16,16 @@
   "not_verifiable_from_CWA": [
     "feels_like_c"
   ],
-  "archived_forecast_vintages": 2,
-  "completed_forecast_vintages": 1,
+  "archived_forecast_vintages": 3,
+  "completed_forecast_vintages": 2,
   "archived_course_count": 57,
   "successful_course_count_by_provider": {
     "WWO": 57,
     "Xweather": 57
   },
   "past_valid_dates": [
-    "2026-12-31"
+    "2026-12-31",
+    "2027-01-01"
   ],
   "minimum_vintages_before_weighting": 20,
   "fusion_weights_changed": false,
@@ -61,11 +62,11 @@
             "Brier_score": null
           },
           "temperature": {
-            "sample_count": 113,
-            "distinct_vintage_count": 1,
-            "MAE": 2.294,
-            "RMSE": 2.898,
-            "Bias": -1.878
+            "sample_count": 226,
+            "distinct_vintage_count": 2,
+            "MAE": 1.854,
+            "RMSE": 2.508,
+            "Bias": -0.478
           }
         },
         "2": {
@@ -98,11 +99,11 @@
             "Brier_score": null
           },
           "temperature": {
-            "sample_count": 0,
-            "distinct_vintage_count": 0,
-            "MAE": null,
-            "RMSE": null,
-            "Bias": null
+            "sample_count": 113,
+            "distinct_vintage_count": 1,
+            "MAE": 1.424,
+            "RMSE": 2.064,
+            "Bias": 0.815
           }
         },
         "3": {
@@ -658,11 +659,11 @@
             "Brier_score": null
           },
           "temperature": {
-            "sample_count": 113,
-            "distinct_vintage_count": 1,
-            "MAE": 2.439,
-            "RMSE": 3.255,
-            "Bias": -1.773
+            "sample_count": 226,
+            "distinct_vintage_count": 2,
+            "MAE": 2.012,
+            "RMSE": 2.744,
+            "Bias": -0.515
           }
         },
         "2": {
@@ -695,11 +696,11 @@
             "Brier_score": null
           },
           "temperature": {
-            "sample_count": 0,
-            "distinct_vintage_count": 0,
-            "MAE": null,
-            "RMSE": null,
-            "Bias": null
+            "sample_count": 113,
+            "distinct_vintage_count": 1,
+            "MAE": 1.539,
+            "RMSE": 2.073,
+            "Bias": 0.631
           }
         },
         "3": {
