@@ -1,11 +1,11 @@
 {
-  "generated_at": "2027-01-02T15:01:42.535301+08:00",
-  "latest_observation_snapshot_at": "2027-01-02T07:00:48.519998+00:00",
+  "generated_at": "2027-01-02T22:23:12.158177+08:00",
+  "latest_observation_snapshot_at": "2027-01-02T14:20:38.187863+00:00",
   "observation_archive": {
     "status": "archived",
-    "snapshot_at": "2027-01-02T07:00:48.519998+00:00",
+    "snapshot_at": "2027-01-02T14:20:38.187863+00:00",
     "course_count": 57,
-    "age_minutes": 0.9,
+    "age_minutes": 2.6,
     "coverage": {
       "weather_courses": 57,
       "rainfall_courses": 57,
